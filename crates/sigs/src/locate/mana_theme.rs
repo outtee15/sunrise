@@ -938,11 +938,18 @@ fn locate_sync_theme(ix: &Index<'_>, set_global: usize) -> Found<usize> {
       .iter()
       .map(|f| f.start)
       .collect();
+   // 2.0.101989 loads the shadows in a function the sync calls.
+   let loads_shadows = |func: usize| {
+      shadow_loaders.binary_search(&func).is_ok()
+         || ix.func(func).is_ok_and(|func| {
+            func.calls().iter().any(|call| shadow_loaders.binary_search(call).is_ok())
+         })
+   };
    let mut next_callees = Vec::new();
    for caller in func.callers() {
       let calls = caller.calls();
       for pair in calls.windows(2) {
-         if pair[0] == set_global && shadow_loaders.binary_search(&pair[1]).is_ok() {
+         if pair[0] == set_global && loads_shadows(pair[1]) {
             next_callees.push(pair[1]);
          }
       }
