@@ -902,21 +902,31 @@ fn logging() {
          if self.enabled(record.metadata()) {
             // `eprintln!` panics when stderr is gone, a closed terminal or
             // a broken pipe, and a panic here takes Discord down.
-            let _ = writeln!(
-               std::io::stderr(),
-               "[phoenix {}] {}",
-               record.level(),
-               record.args()
-            );
+            let line = format!("[phoenix {}] {}\n", record.level(), record.args());
+            let _ = std::io::stderr().write_all(line.as_bytes());
+            // A launched Discord's stderr goes nowhere, and a crash takes the
+            // debug shell's ring buffer with it.
+            if let Some(file) = LOG_FILE.get_or_init(|| {
+               let path = std::env::var_os("SUNRISE_LOG_FILE")?;
+               let file = std::fs::OpenOptions::new().create(true).append(true).open(path);
+               file.ok().map(std::sync::Mutex::new)
+            }) && let Ok(mut file) = file.lock()
+            {
+               let _ = file.write_all(line.as_bytes());
+            }
          }
       }
 
       fn flush(&self) {}
    }
 
+   static LOG_FILE: std::sync::OnceLock<Option<std::sync::Mutex<std::fs::File>>> =
+      std::sync::OnceLock::new();
+
    if log::set_logger(&Tee(Stderr)).is_ok() {
       log::set_max_level(log::LevelFilter::Info);
    }
+   std::panic::set_hook(Box::new(|info| log::error!("{info}")));
 }
 
 /// Resolves Android's app `files` directory before `Application` exists:
