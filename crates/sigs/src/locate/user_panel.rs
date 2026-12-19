@@ -124,6 +124,7 @@ pub const MOST_ARGS: usize = 8;
 /// locals, the stack `Div` and the `Rc`, as its arguments, set up by the steps
 /// just before it.
 fn wrap_call(isa: Isa, steps: &[Step]) -> Result<(usize, usize), String> {
+   let all = steps;
    let (Some(slot_reg), Some(div_reg), Some(rc_reg)) =
       (isa.slot(), isa.slot_arg(0), isa.slot_arg(1))
    else {
@@ -169,12 +170,19 @@ fn wrap_call(isa: Isa, steps: &[Step]) -> Result<(usize, usize), String> {
    };
    // Whether `reg` holds the address of one of the frame's locals, which
    // arm64 forms in two adds past 4 KB.
-   let local = |steps: &[Step], reg: Reg| {
-      let mut steps = steps;
+   // Windows 2.0.101989 forms the stack `Div`'s address before an earlier call
+   // and moves it in from the callee-saved register holding it.
+   let local = |setup: &[Step], reg: Reg| {
+      let (mut steps, mut reg, mut moved) = (setup, reg, false);
       loop {
          match last_write(steps, reg) {
             Some((_, Op::Offset { base, .. })) if frames.contains(&Some(base)) => return true,
             Some((at, Op::Offset { base, .. })) if base == reg => steps = &steps[..at],
+            Some((at, Op::Move { src, .. })) if !moved => {
+               let end = steps[at].at;
+               let before = all.partition_point(|step| step.at < end);
+               (steps, reg, moved) = (&all[..before], src, true);
+            },
             _ => return false,
          }
       }
