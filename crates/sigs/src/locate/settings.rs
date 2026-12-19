@@ -349,13 +349,13 @@ pub enum SectionArgs {
 /// loading ids, and the page byte it reads first.
 ///
 /// The byte is read off `self` or a copy of it, at an offset a page byte sits
-/// at. 2.0.100825 dropped `account-loading`, which this used to find it by
-/// alone.
+/// at. 2.0.100825 dropped `account-loading` and 2.0.101989 `privacy-loading`,
+/// which this used to find it by.
 pub fn settings_section(ix: &Index<'_>) -> Found<Section> {
    const HEAD: usize = 96;
 
    let func = ix
-      .literal(b"privacy-loading")
+      .literal(b"family-center-loading")
       .one("settings page loading ids load")?;
    // The hidden return pointer takes the first argument register on x86-64
    // and x8 on arm64, so `self` arrives second or first.
@@ -1093,13 +1093,21 @@ pub fn settings_page_changed(ix: &Index<'_>, page_offset: usize) -> Found<usize>
       .filter(|handler| {
          let setters = handler.callers().into_iter().filter(|setter| {
             let steps = setter.steps();
-            setter
-               .calls_at()
-               .into_iter()
-               .filter(|&(_, callee)| callee == handler.start)
-               .any(|(site, _)| {
+            let calls = setter.calls_at();
+            calls
+               .iter()
+               .filter(|&&(_, callee)| callee == handler.start)
+               .any(|&(site, _)| {
                   let call = steps.partition_point(|step| step.at < site);
+                  let from = steps[call.saturating_sub(REACH)].at;
                   steps[call.saturating_sub(REACH)..call].iter().any(stores)
+                     // 2.0.101989 stores the page in a helper every setter
+                     // calls right before the handler.
+                     || calls.iter().any(|&(at, helper)| {
+                        (from..site).contains(&at)
+                           && helper != handler.start
+                           && ix.func(helper).is_ok_and(|func| func.steps().iter().any(stores))
+                     })
                })
          });
          setters.count() >= SETTERS
@@ -1165,12 +1173,69 @@ pub fn settings_page_select(
          gated.push((setter, selects));
       }
    }
+   if gated.is_empty()
+      && let Some(pages) = helper_page_select(ix, offset, changed)
+   {
+      return Ok(pages);
+   }
    let [(setter, selects)] = <[_; 1]>::try_from(gated)
       .map_err(|gated| format!("settings page setter matched {} times", gated.len()))?;
    Ok(PageSelect {
       setter,
       select: only(selects, "settings page select")?,
    })
+}
+
+/// 2.0.101989's shape: every row click calls one helper, `fn(state, page, cx)`,
+/// that compares and stores the page, then runs the handler. The helper takes
+/// the select's place, and the setter is the short caller of the handler that
+/// makes just those two calls.
+fn helper_page_select(ix: &Index<'_>, offset: isize, changed: usize) -> Option<PageSelect> {
+   // The setter is two calls and a couple of stores (63 bytes on Windows).
+   const SETTER: usize = 0x80;
+   const SHARED: usize = 3;
+
+   let stores_page = |helper: usize| {
+      ix.func(helper).is_ok_and(|func| {
+         func
+            .steps()
+            .iter()
+            .any(|step| matches!(step.op, Op::Store { offset: at, size: 1, .. } if at == offset))
+      })
+   };
+   let callers = ix.func(changed).ok()?.callers();
+   let helper_of = |func: &Func<'_>| {
+      let calls = func.calls_at();
+      calls
+         .iter()
+         .position(|&(_, callee)| callee == changed)
+         .and_then(|at| at.checked_sub(1))
+         .map(|before| calls[before].1)
+         .filter(|&helper| stores_page(helper))
+   };
+   let helpers = callers.iter().filter_map(helper_of).collect::<Vec<_>>();
+   let mut setters = callers
+      .iter()
+      .filter(|func| func.size() < SETTER)
+      .filter_map(|func| {
+         let calls = func.calls_at();
+         // Windows ends the setter with a tail jump, which counts as a call.
+         let [(_, select), (_, last), ref rest @ ..] = calls[..] else {
+            return None;
+         };
+         (last == changed
+            && rest.len() <= 1
+            && stores_page(select)
+            && helpers.iter().filter(|&&helper| helper == select).count() >= SHARED)
+            .then_some((func.start, select))
+      })
+      .collect::<Vec<_>>();
+   setters.sort_unstable();
+   setters.dedup();
+   let [(setter, select)] = setters[..] else {
+      return None;
+   };
+   Some(PageSelect { setter, select })
 }
 
 /// The calls `setter`'s callers make right before calling it, within `reach`
