@@ -28,6 +28,9 @@
 //!   sits on another build, from what both builds' functions load and call
 //!   (`matcher.rs`).
 //! - `colors`: a mobile library's color tables for `scripts/mobile-colors.py`.
+//! - `arity <addr>...`: how many arguments each function reads (or a call
+//!   site's callee), to compare a hooked function with its detour after an
+//!   update.
 //!   Its last line says whether the slot list Sunrise ships fits them.
 //!
 //! Addresses are hex at the file's preferred base. One below the base is an
@@ -166,6 +169,8 @@ enum Command {
       old_check: PathBuf,
       new_check: Option<PathBuf>,
    },
+   /// stack arguments each function reads, or for a call site its callee's
+   Arity { addrs: Vec<Addr> },
    /// print a mobile library's color tables
    Colors,
 }
@@ -293,6 +298,13 @@ fn scan(cli: Cli) -> misstep::Result<()> {
          new_check,
       } => match_builds(&index(), &new, &old_check, new_check.as_deref()),
       Command::Colors => colors(&index()),
+      Command::Arity { addrs } => {
+         let ix = index();
+         for addr in addrs {
+            arity(&ix, addr.resolve(base));
+         }
+         Ok(())
+      },
       Command::Strings { text } => tools.strings(&text),
       Command::Scan { pattern } => tools.scan(&pattern.join(" ")),
       Command::Refs { addr, end } => {
@@ -397,6 +409,26 @@ fn match_builds(
       old_check,
       new_check,
    )
+}
+
+/// `arity <addr>`: the arguments the function at `addr` reads, or for a call
+/// site the callee's.
+fn arity(ix: &Index<'_>, addr: usize) {
+   let call = ix.function(addr).and_then(|func| {
+      func.steps().iter().find(|step| step.at == addr).and_then(|step| match step.op {
+         sunrise_sigs::index::Op::Call(target) => Some(target),
+         _ => None,
+      })
+   });
+   match call.map_or_else(|| ix.function(addr), |target| ix.func(target).ok()) {
+      Some(func) => println!(
+         "{addr:#x}{} fn {:#x} args {:?}",
+         call.map_or(String::new(), |target| format!(" calls {target:#x}")),
+         func.start,
+         sunrise_sigs::locate::stack_arity(ix, &func)
+      ),
+      None => println!("{addr:#x} is in no function"),
+   }
 }
 
 /// What the function holding `addr` is reachable from: the panic locations,
