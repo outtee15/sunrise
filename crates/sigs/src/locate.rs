@@ -2267,7 +2267,13 @@ pub const LOCATORS: &[Locator] = &[
       families: DESKTOP,
       run:      |ix| {
          let parse = ready_parse(ix)?;
-         hookable(ix, ready::ready_text(ix, &parse)?)
+         match ready::ready_text(ix, &parse) {
+            Ok(text) => hookable(ix, text),
+            // Nothing hooks the text parse itself, and walking builds have none.
+            Err(err) => ready::ready_source_walk(ix, &parse)
+               .map(|source| format!("none, READY is walked by {:#x}", source.handler))
+               .map_err(|walk| format!("{err}; {walk}")),
+         }
       },
    },
    #[cfg(desktop_locators)]
@@ -2288,7 +2294,7 @@ pub const LOCATORS: &[Locator] = &[
       families: DESKTOP,
       run:      |ix| {
          let parse = ready_parse(ix)?;
-         let source = ready::ready_source(ix, ready::ready_text(ix, &parse)?)?;
+         let source = ready::ready_source_of(ix, &parse)?;
          Ok(format!(
             "{} (text {})",
             hookable(ix, source.handler)?,

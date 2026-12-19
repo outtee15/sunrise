@@ -68,6 +68,46 @@ pub fn ready_text(ix: &Index<'_>, parse: &Func<'_>) -> Found<usize> {
       .map(|func| func.start)
 }
 
+/// [`ReadySource`] on builds that walk READY (2.0.101989): the session's
+/// handler no longer calls a text parse. It reads the frame's text through
+/// the accessor as its first call, keeps it in its state, and calls the walk
+/// the registry's parse also calls.
+pub fn ready_source_walk(ix: &Index<'_>, parse: &Func<'_>) -> Found<ReadySource> {
+   /// The accessor only clones out the frame's `&str`.
+   const ACCESSOR: usize = 0x100;
+   let mut found = Vec::new();
+   for walk in parse.calls() {
+      // The walk has just the two callers, where helpers have hundreds.
+      let callers = ix.func(walk)?.callers();
+      if callers.len() != 2 {
+         continue;
+      }
+      for handler in callers.iter() {
+         if handler.start == parse.start {
+            continue;
+         }
+         let Some(&text) = handler.calls().first() else {
+            continue;
+         };
+         if ix.func(text).is_ok_and(|func| func.size() < ACCESSOR) {
+            found.push((handler.start, text));
+         }
+      }
+   }
+   found.sort_unstable();
+   found.dedup();
+   let (handler, text) = crate::only(found, "READY walk handler")?;
+   Ok(ReadySource { handler, text })
+}
+
+/// [`ready_source`] through the text parse, or [`ready_source_walk`] where
+/// the session walks READY.
+pub fn ready_source_of(ix: &Index<'_>, parse: &Func<'_>) -> Found<ReadySource> {
+   ready_text(ix, parse)
+      .and_then(|text| ready_source(ix, text))
+      .or_else(|err| ready_source_walk(ix, parse).map_err(|walk| format!("{err}; {walk}")))
+}
+
 /// The session's READY handler and the gateway frame's text accessor it reads
 /// READY's text through.
 #[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
