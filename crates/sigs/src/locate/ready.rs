@@ -68,8 +68,9 @@ pub fn ready_text(ix: &Index<'_>, parse: &Func<'_>) -> Found<usize> {
       .map(|func| func.start)
 }
 
-/// [`ReadySource`] on builds that walk READY (2.0.101989): the session's
-/// handler no longer calls a text parse. It reads the frame's text through
+/// [`ReadySource`] on builds that walk READY (2.0.101989).
+///
+/// The session's handler no longer calls a text parse. It reads the frame's text through
 /// the accessor as its first call, keeps it in its state, and calls the walk
 /// the registry's parse also calls.
 pub fn ready_source_walk(ix: &Index<'_>, parse: &Func<'_>) -> Found<ReadySource> {

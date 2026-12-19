@@ -596,6 +596,7 @@ pub struct ChannelToolbar {
 /// The function loading the id builds the button with the first call that
 /// takes the id, sets its click handler, and appends it to the toolbar it
 /// returns with the last call before its first return past the build.
+#[expect(clippy::too_many_lines, reason = "one walk over the builder's steps")]
 pub fn channel_toolbar(ix: &Index<'_>) -> Found<ChannelToolbar> {
    let id_arg = ix.isa.slot_arg(0).ok_or("no id argument register")?;
    // 2.0.101989 also loads the id elsewhere, but only the toolbar loads it
