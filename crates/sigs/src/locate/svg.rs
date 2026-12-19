@@ -188,7 +188,8 @@ pub fn asset_load(ix: &Index<'_>) -> Found<usize> {
          .filter(|_| (3..=200).contains(&len) && index < 100_000)?;
       path
          .iter()
-         .all(|byte| byte.is_ascii_alphanumeric() || b"/._-".contains(byte))
+         // 2.0.101989 names some modules with a colon (`conjure:home`).
+         .all(|byte| byte.is_ascii_alphanumeric() || b"/._-:".contains(byte))
          .then_some(())
    };
    let mut slots = ix
