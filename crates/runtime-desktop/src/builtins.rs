@@ -79,6 +79,19 @@ const WORD: usize = size_of::<usize>();
 type CollectFn = unsafe extern "C" fn(*mut u8, *mut usize) -> *mut u8;
 type ConvertFn = unsafe extern "C" fn(*mut u8, Word, *const u8, Word, Word) -> *mut u8;
 type LookupFn = unsafe extern "C" fn(*mut u8, Word, Word, *const u8, usize, Word, Word) -> *mut u8;
+/// The matcher with 2.0.101989's two extra words; an older 7-word matcher
+/// never reads the last two, which are still the caller's stack.
+type MatcherFn = unsafe extern "C" fn(
+   *mut u8,
+   Word,
+   Word,
+   *const u8,
+   usize,
+   Word,
+   Word,
+   Word,
+   Word,
+) -> *mut u8;
 type SubmitFn = unsafe extern "C" fn(*mut u8, Word, u64, *const u8, usize, Word) -> *mut u8;
 type ExecuteFn =
    unsafe extern "C" fn(*mut u8, Word, Word, *const u8, usize, Word, *mut u8) -> *mut u8;
@@ -144,7 +157,7 @@ static CHOICES_FIT: AtomicU8 = AtomicU8::new(UNSURE);
 static IDS_FIT: AtomicU8 = AtomicU8::new(UNSURE);
 
 static COLLECT: OnceLock<CollectFn> = OnceLock::new();
-static MATCHER: OnceLock<LookupFn> = OnceLock::new();
+static MATCHER: OnceLock<MatcherFn> = OnceLock::new();
 static BY_ID: OnceLock<LookupFn> = OnceLock::new();
 static SUBMIT: OnceLock<SubmitFn> = OnceLock::new();
 static EXECUTE: OnceLock<ExecuteFn> = OnceLock::new();
@@ -1364,10 +1377,16 @@ unsafe extern "C" fn matcher(
    channel: Word,
    text: *const u8,
    len: usize,
-   intl: Word,
-   intl_vtable: Word,
+   a5: Word,
+   a6: Word,
+   a7: Word,
+   a8: Word,
 ) -> *mut u8 {
    let orig = orig(&MATCHER);
+   let (intl, intl_vtable) = match STATE.get() {
+      Some(located) if located.code.matcher_args == 9 => (a7, a8),
+      _ => (a5, a6),
+   };
    // SAFETY: the composer's text, `len` bytes.
    let typed = unsafe { text_at(text, len) };
    let found = std::panic::catch_unwind(|| {
@@ -1390,7 +1409,7 @@ unsafe extern "C" fn matcher(
    });
    let Ok(Some((located, entry, command, rest, section))) = found else {
       // SAFETY: forwards the matcher's arguments.
-      return unsafe { orig(out, state, channel, text, len, intl, intl_vtable) };
+      return unsafe { orig(out, state, channel, text, len, a5, a6, a7, a8) };
    };
    let tail = located.code.command_size;
    // SAFETY: `out` holds a whole match: the command, the section's `String`
@@ -2480,6 +2499,7 @@ mod tests {
          convert:      callee,
          make:         callee,
          matcher:      callee,
+         matcher_args: 7,
          by_id:        callee,
          command_size: 0x238,
          id_at:        0x190,

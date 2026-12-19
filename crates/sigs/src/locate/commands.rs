@@ -319,6 +319,9 @@ pub struct BuiltinCode {
    /// Option<Matched>`, `Matched` being the command, the section's `String`,
    /// a flag byte, then the `&str` after the name.
    pub matcher:      Callee,
+   /// How many words `matcher` takes: 2.0.101989 put a word and a flag byte
+   /// before `intl`, making it 9.
+   pub matcher_args: usize,
    /// `by_id(out, state, channel, id, len, intl, intl_vtable) ->
    /// Option<Command>` for a `-{kind}` id.
    pub by_id:        Callee,
@@ -359,10 +362,14 @@ pub fn builtin_code(ix: &Index<'_>, table: &BuiltinTable) -> Found<BuiltinCode> 
          ![collect.start, matcher.func].contains(&func.start) && !collected.contains(&func.start)
       })
       .one("built-in command by id")?;
+   let matcher_args = match reached_arity(ix, &ix.func(matcher.func)?) {
+      Some(8 | 9) => 9,
+      _ => 7,
+   };
    for (func, most, what) in [
       (collect.start, 2, "collect"),
       (make.start, 5, "convert"),
-      (matcher.func, 7, "matcher"),
+      (matcher.func, matcher_args, "matcher"),
       (by_id.start, 7, "lookup by id"),
    ] {
       at_most(ix, func, most, what)?;
@@ -372,6 +379,7 @@ pub fn builtin_code(ix: &Index<'_>, table: &BuiltinTable) -> Found<BuiltinCode> 
       convert: Callee::of(ix, &convert),
       make: Callee::of(ix, &make),
       matcher,
+      matcher_args,
       by_id: Callee::of(ix, &by_id),
       command_size,
       id_at,
