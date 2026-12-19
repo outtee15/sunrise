@@ -28,11 +28,13 @@ use sunrise_sigs::locate::{
 /// GPUI's restart script, relaunching through the launcher that started this
 /// Discord so Sunrise loads again. Without one it restarts Discord as GPUI
 /// would.
-const RESTART_SCRIPT: &str = r#"$oldPid = $env:ZED_RESTART_PID
-$exePath = $env:ZED_RESTART_EXECUTABLE
-$arguments = $env:ZED_RESTART_ARGUMENTS
+const RESTART_SCRIPT: &str = r#"$p = if ($env:GPUI_RESTART_PID) { 'GPUI' } else { 'ZED' }
+$get = { param($n) [Environment]::GetEnvironmentVariable("${p}_RESTART_$n") }
+$oldPid = & $get 'PID'
+$exePath = & $get 'EXECUTABLE'
+$arguments = & $get 'ARGUMENTS'
 foreach ($name in 'PID','EXECUTABLE','ARGUMENTS') {
-    Remove-Item "Env:ZED_RESTART_$name" -ErrorAction SilentlyContinue
+    Remove-Item "Env:${p}_RESTART_$name" -ErrorAction SilentlyContinue
 }
 $launcher = $env:SUNRISE_RESTART_EXE
 if ($launcher -and (Test-Path -LiteralPath $launcher -PathType Leaf)) {
@@ -78,10 +80,10 @@ pub fn install(image: &Image<'static>) {
 }
 
 fn redirect_script(image: &Image<'static>) {
-   let addr = match crate::located::get("locate::windows_restart_script", || {
+   let found = match crate::located::get("locate::windows_restart_script", || {
       windows_restart_script(image)
    }) {
-      Ok(addr) => addr,
+      Ok(found) => found,
       Err(err) => {
          log::warn!("could not redirect Discord restart: {err}");
          return;
@@ -92,10 +94,10 @@ fn redirect_script(image: &Image<'static>) {
    }
    // GPUI passes the script as a Rust string slice, so keep its original
    // length.
-   let mut script = [b' '; WINDOWS_RESTART_SCRIPT.len()];
+   let mut script = vec![b' '; found.len];
    script[..RESTART_SCRIPT.len()].copy_from_slice(RESTART_SCRIPT.as_bytes());
    // SAFETY: the locator matched the script and Discord has yet to start.
-   if let Err(err) = unsafe { image.write_code(addr, &script) } {
+   if let Err(err) = unsafe { image.write_code(found.at, &script) } {
       log::warn!("could not redirect Discord restart: {err}");
    }
 }

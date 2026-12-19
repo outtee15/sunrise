@@ -2439,13 +2439,29 @@ pub const WINDOWS_RESTART_SCRIPT: &str = r#"
             }
             "#;
 
-/// Where [`WINDOWS_RESTART_SCRIPT`] sits, read from the image alone.
+/// Where GPUI's restart script sits, and its length.
 #[cfg(desktop_locators)]
-pub fn windows_restart_script(image: &Image<'_>) -> Found<usize> {
-   crate::one(
-      "Windows restart script",
-      &image.find_data(WINDOWS_RESTART_SCRIPT.as_bytes()),
-   )
+#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
+pub struct RestartScript {
+   pub at:  usize,
+   pub len: usize,
+}
+
+/// Where [`WINDOWS_RESTART_SCRIPT`] sits, read from the image alone. 2.0.101989
+/// renamed its `ZED_` variables `GPUI_`.
+#[cfg(desktop_locators)]
+pub fn windows_restart_script(image: &Image<'_>) -> Found<RestartScript> {
+   let found = ["ZED_", "GPUI_"]
+      .into_iter()
+      .flat_map(|prefix| {
+         let script = WINDOWS_RESTART_SCRIPT.replace("ZED_", prefix);
+         image
+            .find_data(script.as_bytes())
+            .into_iter()
+            .map(move |at| RestartScript { at, len: script.len() })
+      })
+      .collect::<Vec<_>>();
+   crate::one("Windows restart script", &found)
 }
 
 /// The `ClientAccessGate` read the runtime makes answer "no gate".
