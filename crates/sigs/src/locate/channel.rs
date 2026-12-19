@@ -597,11 +597,27 @@ pub struct ChannelToolbar {
 /// takes the id, sets its click handler, and appends it to the toolbar it
 /// returns with the last call before its first return past the build.
 pub fn channel_toolbar(ix: &Index<'_>) -> Found<ChannelToolbar> {
-   let (load, members_id) = exact_load(ix, TOOLBAR_MEMBERS_ID)?;
+   let id_arg = ix.isa.slot_arg(0).ok_or("no id argument register")?;
+   // 2.0.101989 also loads the id elsewhere, but only the toolbar loads it
+   // straight into the builder's id argument.
+   let (load, members_id) = exact_load(ix, TOOLBAR_MEMBERS_ID).or_else(|err| {
+      let loads = ix
+         .text(TOOLBAR_MEMBERS_ID)
+         .into_iter()
+         .flat_map(|at| ix.loads_of(at..at + 1))
+         .filter(|&(site, _)| {
+            ix.function(site).is_some_and(|func| {
+               func.steps().iter().any(|step| {
+                  step.at == site && matches!(step.op, Op::Addr { reg, .. } if reg == id_arg)
+               })
+            })
+         })
+         .collect::<Vec<_>>();
+      one("tb-members id load", &loads).map_err(|one| format!("{err}; {one}"))
+   })?;
    let toolbar = ix
       .function(load)
       .ok_or_else(|| format!("the members button id load at {load:#x} is in no function"))?;
-   let id_arg = ix.isa.slot_arg(0).ok_or("no id argument register")?;
    let steps = toolbar.flat_steps();
 
    let mut builds = Vec::new();
