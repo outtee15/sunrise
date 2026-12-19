@@ -22,7 +22,7 @@
 set -eu
 
 main() {
-   site=${SUNRISE_SITE:-https://assets.sunbird.tools}
+   site=${SUNRISE_SITE:?set SUNRISE_SITE to your own update site (Sunrise never uses Sunbird servers)}
    sunrise=1
    update=
    uninstall=
@@ -529,10 +529,7 @@ $1"
       fi
    }
    trap cleanup EXIT
-   pins=$(curl -fsSL "$builds" 2>/dev/null) || {
-      [ "$channel" = stable ] && builds=https://update.sunbird.tools/discord.json &&
-         pins=$(curl -fsSL "$builds")
-   } || pins=
+   pins=$(curl -fsSL "$builds" 2>/dev/null) || pins=
    # Each pin nests the build it replaced, whose fields would otherwise win.
    pin=$(printf '%s' "$pins" | tr -d '\n' | sed 's/"previous": *{[^}]*}//g' |
       sed -n "s/.*\"$os-$arch\": *{\([^}]*\)}.*/\1/p")

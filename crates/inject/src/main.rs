@@ -32,6 +32,7 @@
 
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+mod blocked;
 #[cfg(windows)] mod channel;
 #[cfg(windows)] mod discord;
 #[cfg(windows)] mod distro;
@@ -193,7 +194,15 @@ mod windows {
    /// points it at a local server for testing; anything else must be https,
    /// since what it serves is loaded into Discord.
    fn site() -> misstep::Result<String> {
-      let site = env::var("SUNRISE_SITE").unwrap_or_else(|_| SITE.to_owned());
+      // No default: Sunbird's site would replace Sunrise with upstream's
+      // loader, so updates come only from a site of your own.
+      let site = env::var("SUNRISE_SITE")
+         .ok()
+         .filter(|site| !site.trim().is_empty())
+         .context("no update site is set (SUNRISE_SITE), so the installed loader is used")?;
+      if crate::blocked::is_sunbird(&site) {
+         misstep::bail!("SUNRISE_SITE points at Sunbird's servers, which Sunrise never uses");
+      }
       if !site_allowed(&site) {
          misstep::bail!("SUNRISE_SITE must be https:// or a localhost server, not {site}");
       }
@@ -1528,9 +1537,10 @@ mod windows {
          Ok(false) => Ok(None),
          Err(err) if !dll.is_file() => {
             Err(err.context(
-               "Sunrise couldn't download its files, so Discord wasn't started.\n\nCheck your \
-                internet connection, then open Sunrise again. A Wi-Fi sign-in page, an \
-                antivirus, or a DNS or web filter can also block the download.",
+               "Sunrise has no sunrise.dll installed, so Discord wasn't started.\n\nBuild it \
+                (scripts\\dev.ps1 -Desktop, or cargo build --release -p sunrise-loader) and \
+                copy it into %LOCALAPPDATA%\\Sunrise, or set SUNRISE_SITE to your own update \
+                site.",
             ))
          },
          _ => Ok(Some(dll)),

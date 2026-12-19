@@ -27,7 +27,7 @@
 # groups) can't come along, so the copy may ask you to log in once.
 set -eu
 
-site=${SUNRISE_SITE:-https://assets.sunbird.tools}
+site=${SUNRISE_SITE:?set SUNRISE_SITE to your own update site (Sunrise never uses Sunbird servers)}
 home="$HOME/Library/Application Support/Sunrise"
 launcher_only=
 channel=${SUNRISE_CHANNEL:-}

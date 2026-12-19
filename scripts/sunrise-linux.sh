@@ -20,7 +20,7 @@
 # SUNRISE_SITE points it at a local server for testing.
 set -eu
 
-site=${SUNRISE_SITE:-https://assets.sunbird.tools}
+site=${SUNRISE_SITE:?set SUNRISE_SITE to your own update site (Sunrise never uses Sunbird servers)}
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 home=$data/sunrise
 terminal_entry=$HOME/.local/bin/sunrise

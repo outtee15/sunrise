@@ -409,6 +409,9 @@ struct Target<'url> {
 
 impl<'url> Target<'url> {
    fn parse(url: &'url str) -> misstep::Result<Self> {
+      if crate::blocked::is_sunbird(url) {
+         misstep::bail!("{url} is one of Sunbird's servers, which Sunrise never fetches from");
+      }
       let (secure, rest) = match url.split_once("://") {
          Some(("https", rest)) => (true, rest),
          Some(("http", rest)) => (false, rest),
@@ -864,9 +867,10 @@ mod tests {
    #[test]
    fn parses_the_urls_the_launcher_fetches() {
       let loader =
-         Target::parse("https://assets.sunbird.tools/plugins/sunrise-windows-x86_64.dll").unwrap();
+         Target::parse("https://updates.example.com/plugins/sunrise-windows-x86_64.dll").unwrap();
       assert!(loader.secure);
-      assert_eq!(loader.host, "assets.sunbird.tools");
+      assert_eq!(loader.host, "updates.example.com");
+      assert!(Target::parse("https://assets.sunbird.tools/version.json").is_err());
       assert_eq!(loader.port, 443);
       assert_eq!(loader.path, "/plugins/sunrise-windows-x86_64.dll");
 
@@ -889,10 +893,10 @@ mod tests {
    #[test]
    fn refuses_urls_winhttp_cannot_connect_to() {
       for bad in [
-         "ftp://assets.sunbird.tools/version.json",
+         "ftp://updates.example.com/version.json",
          "https:///version.json",
-         "https://assets.sunbird.tools?x=1",
-         "https://user@assets.sunbird.tools/version.json",
+         "https://updates.example.com?x=1",
+         "https://user@updates.example.com/version.json",
          "https://[]/x",
          "https://[::1]junk/x",
          "https://2001:db8::1/x",
