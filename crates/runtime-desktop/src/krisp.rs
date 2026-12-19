@@ -28,7 +28,7 @@ use std::{
    },
 };
 
-use phoenix_hook::image::{
+use sunrise_hook::image::{
    Image,
    swap_words,
 };

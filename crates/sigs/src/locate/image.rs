@@ -14,7 +14,7 @@
 
 use std::collections::HashMap;
 
-use phoenix_hook::{
+use sunrise_hook::{
    arm64::Insn,
    image::Image,
 };
@@ -415,7 +415,7 @@ fn img_new(ix: &Index<'_>, interactivity: usize) -> Found<(usize, Vec<usize>)> {
 
 #[cfg(test)]
 mod tests {
-   use phoenix_hook::arm64::Insn;
+   use sunrise_hook::arm64::Insn;
 
    use super::{
       reads_before_writing,

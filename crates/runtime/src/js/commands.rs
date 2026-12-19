@@ -1,4 +1,4 @@
-//! The parameters and subcommands a `phoenix.commands.register` call declares,
+//! The parameters and subcommands a `sunrise.commands.register` call declares,
 //! and the `ctx.options` and `ctx.subcommand` its `execute` gets, on every
 //! platform.
 

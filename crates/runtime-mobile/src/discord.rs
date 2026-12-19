@@ -33,7 +33,7 @@ use std::{
    },
 };
 
-use phoenix_runtime::{
+use sunrise_runtime::{
    console::url_encoded,
    discord::{
       AUTHORIZE_TIMEOUT,
@@ -54,7 +54,7 @@ use phoenix_runtime::{
    },
    fetch::Response,
 };
-use phoenix_wire::{
+use sunrise_wire::{
    DispatchEvent,
    HostCall,
    Key,
@@ -185,7 +185,7 @@ pub fn wants(head: &[u8]) -> bool {
 }
 
 /// Hands one of Phoenix's own API requests to the shared session and
-/// `phoenix.discord.onRequest` hooks.
+/// `sunrise.discord.onRequest` hooks.
 pub fn intercept_call(frame: &[u8]) -> Action {
    let Some(keys) = Numbers::get() else {
       return Action::Pass;
@@ -276,7 +276,7 @@ fn observe_call(call: &HostCall, keys: Numbers, method: &str, url: &str) {
 }
 
 /// Takes the `@http` replies to phoenix's requests out of a `nativeDispatch`
-/// call, and defers replies matched by `phoenix.discord.onResponse` hooks.
+/// call, and defers replies matched by `sunrise.discord.onResponse` hooks.
 pub fn filter(bytes: &[u8]) -> Action {
    let Some(keys) = Numbers::get() else {
       return Action::Pass;
@@ -358,7 +358,7 @@ pub fn filter(bytes: &[u8]) -> Action {
    }
 }
 
-/// Runs matched `phoenix.discord.onResponse` hooks off the `wasm-guest` thread,
+/// Runs matched `sunrise.discord.onResponse` hooks off the `wasm-guest` thread,
 /// then re-dispatches the `@http` frame with the body they return.
 fn redispatch(in_flight: InFlight, status: i32, frame: Vec<u8>, body: Vec<u8>) {
    let head = frame.len().saturating_sub(body.len());

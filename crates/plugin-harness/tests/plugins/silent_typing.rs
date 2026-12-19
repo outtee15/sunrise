@@ -1,4 +1,4 @@
-use phoenix_runtime::MountSlot;
+use sunrise_runtime::MountSlot;
 use plugin_harness::{
    Host,
    Routine,

@@ -7,8 +7,8 @@
 
 use std::cell::RefCell;
 
-use exports::sunbird::plugin::ui_handler;
-use sunbird::plugin::{
+use exports::sunrise::plugin::ui_handler;
+use sunrise::plugin::{
    entities::Message,
    gateway::{
       Filter,
@@ -45,7 +45,7 @@ use sunbird::plugin::{
       mount,
    },
 };
-use sunbird_sdk::{
+use sunrise_sdk::{
    Decoration,
    Event,
    Slot,
@@ -135,9 +135,9 @@ fn button(at: usize, slot: Slot) -> Result<(Node, Mounted), String> {
 
 struct Canary;
 
-#[sunbird_sdk::plugin(
+#[sunrise_sdk::plugin(
    grants: [gateway],
-   description: "Reports which plugin surfaces this Discord build still has, for Sunbird's own checks",
+   description: "Reports which plugin surfaces this Discord build still has, for Sunrise's own checks",
    version: "0.1.0",
    author: "amaanq",
    enabled: false,

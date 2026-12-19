@@ -1,4 +1,4 @@
-use phoenix_runtime::{
+use sunrise_runtime::{
    FolderAct,
    Tweak,
 };

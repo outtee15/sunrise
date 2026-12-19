@@ -13,7 +13,7 @@ use std::{
    },
 };
 
-use phoenix_sigs::locate::gpui::{
+use sunrise_sigs::locate::gpui::{
    AppBorrow,
    EntitySlots,
    PostUpdateArg,
@@ -135,7 +135,7 @@ static QUEUE: OnceLock<Mutex<Queue>> = OnceLock::new();
 static APP: OnceLock<App> = OnceLock::new();
 static WAKE: OnceLock<transport::Wake> = OnceLock::new();
 
-pub fn install(image: &phoenix_hook::image::Image<'static>, ix: &crate::located::LazyIndex<'_>) {
+pub fn install(image: &sunrise_hook::image::Image<'static>, ix: &crate::located::LazyIndex<'_>) {
    #[cfg(not(target_os = "linux"))]
    let _ = image;
    let found = crate::located::VIEW_NOTIFY
@@ -542,7 +542,7 @@ mod transport {
    pub(super) struct Wake(isize);
 
    const HWND_MESSAGE: isize = -3;
-   const WM_SUNBIRD_NOTIFY: u32 = 0x0400 + 0x42;
+   const WM_SUNRISE_NOTIFY: u32 = 0x0400 + 0x42;
    const WM_TIMER: u32 = 0x0113;
    const RETRY_TIMER: usize = 1;
    const RETRY_MS: u32 = 10;
@@ -597,7 +597,7 @@ mod transport {
    fn create_wake_window() -> isize {
       // SAFETY: null selects the executable instance in this process.
       let instance = unsafe { GetModuleHandleW(ptr::null()) };
-      let name = "SunbirdRedraw\0".encode_utf16().collect::<Vec<_>>();
+      let name = "SunriseRedraw\0".encode_utf16().collect::<Vec<_>>();
       let class = WindowClass {
          style: 0,
          proc: window_proc,
@@ -642,7 +642,7 @@ mod transport {
 
       pub(super) fn post(&self) -> bool {
          // SAFETY: PostMessage takes a cross-thread HWND and queues the callback.
-         (unsafe { PostMessageW(self.0, WM_SUNBIRD_NOTIFY, 0, 0) }) != 0
+         (unsafe { PostMessageW(self.0, WM_SUNRISE_NOTIFY, 0, 0) }) != 0
       }
 
       pub(super) fn retry(&self) -> bool {
@@ -658,7 +658,7 @@ mod transport {
       lparam: isize,
    ) -> isize {
       if super::WAKE.get().is_some_and(|wake| wake.0 == hwnd) {
-         if msg == WM_SUNBIRD_NOTIFY {
+         if msg == WM_SUNRISE_NOTIFY {
             drain();
             return 0;
          }
@@ -748,8 +748,8 @@ mod transport {
       sync::OnceLock,
    };
 
-   use phoenix_hook::image::Image;
-   use phoenix_sigs::locate::gpui::LinuxEventLoop;
+   use sunrise_hook::image::Image;
+   use sunrise_sigs::locate::gpui::LinuxEventLoop;
 
    use super::{
       APP,

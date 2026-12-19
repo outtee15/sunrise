@@ -12,7 +12,7 @@
 //! 4-byte `u32` color in its epilogue while `get_mut` returns `&mut u32`
 //! directly.
 
-use phoenix_hook::{
+use sunrise_hook::{
    arm64::Insn,
    image::Format,
 };
@@ -90,7 +90,7 @@ pub struct ManaTheme {
    /// Field and `Arc` payload offsets decoded from `drop_in_place` and `eq`.
    pub layout:        ManaThemeLayout,
    /// Where a Nitro gradient keeps its colors, or `None` where they don't
-   /// decode, which leaves Sunbird's surfaces untinted.
+   /// decode, which leaves Sunrise's surfaces untinted.
    pub gradient:      Option<GradientLayout>,
 }
 

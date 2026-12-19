@@ -1,5 +1,5 @@
 //! What each patch [`crate::prepare`] installed came to. A critical patch
-//! failing means Sunbird can't work on this Discord build (most likely Discord
+//! failing means Sunrise can't work on this Discord build (most likely Discord
 //! updated first), which [`crate::recovery`] offers to fix. A feature patch
 //! failing only turns that feature off.
 
@@ -12,7 +12,7 @@ use std::sync::{
    },
 };
 
-use phoenix_runtime::MountSlot;
+use sunrise_runtime::MountSlot;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -126,9 +126,9 @@ pub fn record(name: &'static str, kind: Kind, outcome: Result<(), String>) {
 // harmless fallback reads as failed and one that fails silently reads as ok.
 // Have installers return their outcome when that matters.
 pub fn feature(name: &'static str, install: impl FnOnce()) {
-   let before = phoenix_runtime::console::problems();
+   let before = sunrise_runtime::console::problems();
    install();
-   let logged = phoenix_runtime::console::problems().wrapping_sub(before);
+   let logged = sunrise_runtime::console::problems().wrapping_sub(before);
    let outcome = if logged == 0 {
       Ok(())
    } else {

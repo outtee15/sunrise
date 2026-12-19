@@ -1,5 +1,5 @@
-//! The desktop share of the `phoenix` object: `phoenix.ui` and message
-//! accessories, and `phoenix.native` for the console.
+//! The desktop share of the `phoenix` object: `sunrise.ui` and message
+//! accessories, and `sunrise.native` for the console.
 
 pub mod commands;
 pub mod fonts;
@@ -12,7 +12,7 @@ use std::{
    collections::HashMap,
 };
 
-use phoenix_runtime::ShortcutSpec as Shortcut;
+use sunrise_runtime::ShortcutSpec as Shortcut;
 use rquickjs::{
    Ctx,
    Function,
@@ -53,7 +53,7 @@ pub struct PanelHandlers<'js> {
    pub on_minimize: Option<Function<'js>>,
 }
 
-/// The `phoenix.ui.openPage` page on screen and the plugin that opened it,
+/// The `sunrise.ui.openPage` page on screen and the plugin that opened it,
 /// which unloading that plugin closes.
 pub struct OpenPage {
    pub plugin: String,
@@ -97,19 +97,19 @@ pub struct HeaderPress<'js> {
 /// next to the core's registry.
 #[derive(Default)]
 pub struct Desktop<'js> {
-   /// `phoenix.ui.addMessageAccessory` callbacks.
+   /// `sunrise.ui.addMessageAccessory` callbacks.
    pub accessories:      RefCell<Vec<DesktopAccessory<'js>>>,
-   /// `phoenix.ui.addMemberDecoration` callbacks.
+   /// `sunrise.ui.addMemberDecoration` callbacks.
    pub members:          RefCell<Vec<DesktopMember<'js>>>,
-   /// `phoenix.ui.addMessageHeaderDecoration` callbacks.
+   /// `sunrise.ui.addMessageHeaderDecoration` callbacks.
    pub headers:          RefCell<Vec<DesktopMember<'js>>>,
-   /// `phoenix.ui.addServerTooltip` callbacks.
+   /// `sunrise.ui.addServerTooltip` callbacks.
    pub server_tooltips:  RefCell<Vec<DesktopMember<'js>>>,
-   /// `phoenix.ui.addChannelDecoration` callbacks.
+   /// `sunrise.ui.addChannelDecoration` callbacks.
    pub channels:         RefCell<Vec<DesktopMember<'js>>>,
-   /// `phoenix.ui.addMessageAction` callbacks.
+   /// `sunrise.ui.addMessageAction` callbacks.
    pub actions:          RefCell<Vec<DesktopAction<'js>>>,
-   /// Active `phoenix.ui.openPage` button callbacks, keyed by button ID.
+   /// Active `sunrise.ui.openPage` button callbacks, keyed by button ID.
    pub page_buttons:     RefCell<HashMap<u64, (u64, String, Function<'js>)>>,
    /// The handler of a page's or floating panel's track, switch, field or
    /// select, keyed by page and place so a drag or keystroke keeps one
@@ -120,34 +120,34 @@ pub struct Desktop<'js> {
    /// older row runs nothing. Apart from `page_controls`, since a header is
    /// replaced on its own.
    pub panel_headers:    RefCell<HashMap<(u64, usize), HeaderPress<'js>>>,
-   /// `phoenix.ui.notify` `onPress` callbacks, keyed by banner ID.
+   /// `sunrise.ui.notify` `onPress` callbacks, keyed by banner ID.
    pub notices:          RefCell<HashMap<u64, (String, Function<'js>)>>,
-   /// `phoenix.ui.showFloatingPanel` panels, keyed by floating panel id.
+   /// `sunrise.ui.showFloatingPanel` panels, keyed by floating panel id.
    pub floating_panels:  RefCell<HashMap<u64, PanelHandlers<'js>>>,
-   /// The newest `phoenix.ui.openPage` page: a page replaces the one before.
+   /// The newest `sunrise.ui.openPage` page: a page replaces the one before.
    pub open_page:        RefCell<Option<OpenPage>>,
-   /// `phoenix.messages.onEmojiPick` handlers by id and plugin. Desktop has
+   /// `sunrise.messages.onEmojiPick` handlers by id and plugin. Desktop has
    /// no picker presses to give them, only the unlock they turn on.
    pub emoji_pickers:    RefCell<Vec<(u64, String)>>,
-   /// `phoenix.messages.onStickerPick` handlers by id and plugin.
+   /// `sunrise.messages.onStickerPick` handlers by id and plugin.
    pub sticker_pickers:  RefCell<Vec<(u64, String, Function<'js>)>>,
-   /// `phoenix.ui.onEvent("rowDoubleTap")` handlers by id and plugin.
+   /// `sunrise.ui.onEvent("rowDoubleTap")` handlers by id and plugin.
    pub double_taps:      RefCell<Vec<(u64, String, Function<'js>)>>,
-   /// `phoenix.ui.onEvent("rowClick")` handlers by id and plugin.
+   /// `sunrise.ui.onEvent("rowClick")` handlers by id and plugin.
    pub row_clicks:       RefCell<Vec<(u64, String, Function<'js>)>>,
-   /// `phoenix.ui.addHeaderButton` handlers by id and plugin.
+   /// `sunrise.ui.addHeaderButton` handlers by id and plugin.
    pub header_buttons:   RefCell<Vec<(u64, String, Function<'js>)>>,
-   /// `phoenix.ui.addComposerButton` presses by id and plugin.
+   /// `sunrise.ui.addComposerButton` presses by id and plugin.
    pub composer_buttons: RefCell<Vec<(u64, String, Function<'js>)>>,
-   /// `phoenix.ui.addServerListButton` presses by id and plugin.
+   /// `sunrise.ui.addServerListButton` presses by id and plugin.
    pub rail_buttons:     RefCell<Vec<(u64, String, Function<'js>)>>,
-   /// `phoenix.ui.addShortcut` handlers by id and plugin.
+   /// `sunrise.ui.addShortcut` handlers by id and plugin.
    pub shortcuts:        RefCell<Vec<(u64, String, Shortcut, Function<'js>)>>,
-   /// `phoenix.ui.addUserPanel` panels by id and plugin.
+   /// `sunrise.ui.addUserPanel` panels by id and plugin.
    pub user_panels:      RefCell<Vec<(u64, String)>>,
    /// The presses of those panels' buttons.
    pub user_panel_buttons: RefCell<Vec<ui::UserPanelPress<'js>>>,
-   /// `phoenix.commands.register` commands by lowercase name.
+   /// `sunrise.commands.register` commands by lowercase name.
    pub commands:         RefCell<HashMap<String, Registered<'js>>>,
 }
 

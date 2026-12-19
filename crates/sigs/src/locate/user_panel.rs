@@ -1,4 +1,4 @@
-//! The user area's panel stack, where `phoenix.ui.addUserPanel` draws.
+//! The user area's panel stack, where `sunrise.ui.addUserPanel` draws.
 //!
 //! `discord-desktop/src/ui/user_panel.rs` renders the stack that holds the
 //! voice, activity and account panels above the channel list's foot, a div it

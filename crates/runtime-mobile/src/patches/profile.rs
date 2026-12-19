@@ -6,7 +6,7 @@ use std::sync::atomic::{
 };
 
 use memchr::memmem;
-use phoenix_ui_mobile::{
+use sunrise_ui_mobile::{
    Op,
    Prop,
    ViewKind,
@@ -14,7 +14,7 @@ use phoenix_ui_mobile::{
    mirror::Mirror,
    prop,
 };
-use phoenix_wire::Value;
+use sunrise_wire::Value;
 
 use crate::{
    js::page::ui_block,
@@ -238,7 +238,7 @@ impl Patches {
    }
 
    /// Label `text`'s `worklet` and `color` as Phoenix last sent them: the
-   /// mirror never sees the ones Sunbird sends over them.
+   /// mirror never sees the ones Sunrise sends over them.
    fn restore_label(&self, text: i32) -> Option<Op> {
       let props = self.mirror.props(text)?;
       let worklet =
@@ -400,7 +400,7 @@ pub fn send(contribution: ContributionId, place: &Place, index: u32) -> Vec<Op> 
    let input = state.input_node(contribution, place, index);
    let text = state.typed.remove(&(contribution, place.clone(), index));
    drop(state);
-   if let Some(engine) = phoenix_runtime::engine() {
+   if let Some(engine) = sunrise_runtime::engine() {
       ui_block(
          &engine,
          contribution,
@@ -419,7 +419,7 @@ pub fn block(
    text: Option<String>,
    input: Option<i32>,
 ) -> Vec<Op> {
-   if let Some(engine) = phoenix_runtime::engine() {
+   if let Some(engine) = sunrise_runtime::engine() {
       ui_block(&engine, contribution, place, index, text);
    }
    input.map_or_default(|input| vec![commands::force_text(input, "")])

@@ -7,7 +7,7 @@ use std::sync::{
    },
 };
 
-use phoenix_ui_mobile::{
+use sunrise_ui_mobile::{
    Node,
    Op,
    Prop,
@@ -16,7 +16,7 @@ use phoenix_ui_mobile::{
    mirror::Created,
    prop,
 };
-use phoenix_wire::{
+use sunrise_wire::{
    Key,
    Value,
    encode_view_event,
@@ -73,8 +73,8 @@ pub fn remove_command(name: &str) {
 static WASM_COMMANDS: Mutex<Vec<(u64, String, String)>> = Mutex::new(Vec::new());
 
 pub fn add_wasm_command(
-   command: &phoenix_runtime::WasmCommand,
-) -> Result<(), phoenix_runtime::CommandRefusal> {
+   command: &sunrise_runtime::WasmCommand,
+) -> Result<(), sunrise_runtime::CommandRefusal> {
    ACTIVE.store(true, Ordering::Release);
    let mut state = patches();
    if state
@@ -82,7 +82,7 @@ pub fn add_wasm_command(
       .iter()
       .any(|existing| existing.name == command.name)
    {
-      return Err(phoenix_runtime::CommandRefusal::Taken);
+      return Err(sunrise_runtime::CommandRefusal::Taken);
    }
    state.commands.push(Command {
       name:        command.name.clone(),
@@ -119,7 +119,7 @@ pub fn remove_wasm_command(id: u64) {
 
 /// Queues appending `text` to the open message box on the patches worker and
 /// waits for whether a message box was open.
-pub fn queue_insert_composer(text: &str) -> Result<(), phoenix_runtime::UiRefusal> {
+pub fn queue_insert_composer(text: &str) -> Result<(), sunrise_runtime::UiRefusal> {
    let (tx, rx) = std::sync::mpsc::sync_channel(1);
    queue(Job::InsertComposer {
       text:   text.to_owned(),
@@ -127,7 +127,7 @@ pub fn queue_insert_composer(text: &str) -> Result<(), phoenix_runtime::UiRefusa
    });
    match rx.recv_timeout(std::time::Duration::from_secs(2)) {
       Ok(true) => Ok(()),
-      Ok(false) | Err(_) => Err(phoenix_runtime::UiRefusal::Failed),
+      Ok(false) | Err(_) => Err(sunrise_runtime::UiRefusal::Failed),
    }
 }
 
@@ -334,7 +334,7 @@ impl Patches {
       );
       row.set(
          Prop::ACCESSIBILITY_ID,
-         Some(Value::Str(format!("phoenix.command.{name}"))),
+         Some(Value::Str(format!("sunrise.command.{name}"))),
       );
       if let [image, middle, right] = row.kids.as_mut_slice() {
          image.set(Prop::URI, Some(Value::Str(icon.to_owned())));
@@ -388,34 +388,34 @@ pub fn submit(input: i32, text: &str, frame: &[u8]) -> Vec<Op> {
    let context = press_context(&Place::Screen);
    let wasm_command = text.strip_prefix('/').and_then(|rest| {
       let (name, args) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
-      if phoenix_runtime::engine().is_some_and(|engine| messages::has_command(&engine, name)) {
+      if sunrise_runtime::engine().is_some_and(|engine| messages::has_command(&engine, name)) {
          return None;
       }
       let channel = context.channel_id.as_deref().and_then(|id| id.parse().ok());
-      phoenix_runtime::wasm::commands::run(
+      sunrise_runtime::wasm::commands::run(
          name,
-         phoenix_runtime::arguments::Input::Typed(args),
+         sunrise_runtime::arguments::Input::Typed(args),
          channel,
       )
    });
    let sent = match wasm_command {
-      Some(phoenix_runtime::CommandOutcome::Send(outgoing)) => {
-         phoenix_runtime::wasm_on_send(outgoing, context.channel_id.as_deref())
+      Some(sunrise_runtime::CommandOutcome::Send(outgoing)) => {
+         sunrise_runtime::wasm_on_send(outgoing, context.channel_id.as_deref())
             .map_or(Sent::Cancel, Sent::Text)
       },
-      Some(phoenix_runtime::CommandOutcome::Nothing) => Sent::Cancel,
+      Some(sunrise_runtime::CommandOutcome::Nothing) => Sent::Cancel,
       None => {
-         let scripted = phoenix_runtime::engine().map_or(Sent::Unchanged, |engine| {
+         let scripted = sunrise_runtime::engine().map_or(Sent::Unchanged, |engine| {
             messages::submit(&engine, text, &context)
          });
          match scripted {
             Sent::Cancel => Sent::Cancel,
             Sent::Text(edited) => {
-               phoenix_runtime::wasm_on_send(edited, context.channel_id.as_deref())
+               sunrise_runtime::wasm_on_send(edited, context.channel_id.as_deref())
                   .map_or(Sent::Cancel, Sent::Text)
             },
             Sent::Unchanged => {
-               match phoenix_runtime::wasm_on_send(text.to_owned(), context.channel_id.as_deref())
+               match sunrise_runtime::wasm_on_send(text.to_owned(), context.channel_id.as_deref())
                {
                   None => Sent::Cancel,
                   Some(edited) if edited == text => Sent::Unchanged,

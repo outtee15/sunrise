@@ -1,6 +1,6 @@
 use std::cell::RefCell;
 
-use sunbird::plugin::{
+use sunrise::plugin::{
    log::{
       Level,
       write,
@@ -10,7 +10,7 @@ use sunbird::plugin::{
       take,
    },
 };
-use sunbird_sdk::Tweak;
+use sunrise_sdk::Tweak;
 
 thread_local! {
    static HELD: RefCell<Option<Held>> = const { RefCell::new(None) };
@@ -18,13 +18,13 @@ thread_local! {
 
 struct PlainFolderIcons;
 
-#[sunbird_sdk::plugin(
+#[sunrise_sdk::plugin(
    platform: "desktop",
    grants: [],
    description: "Shows a plain folder icon on collapsed server folders instead of their servers' icons (Desktop)",
    version: "0.1.1",
    author: "bilgi42",
-   min_sunbird: "2026.12.13.2208",
+   min_sunrise: "2026.12.13.2208",
    enabled: false,
 )]
 impl Plugin for PlainFolderIcons {

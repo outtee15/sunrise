@@ -1,4 +1,4 @@
-use phoenix_runtime::codecs::{
+use sunrise_runtime::codecs::{
    Codec,
    select,
 };

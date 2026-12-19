@@ -8,7 +8,7 @@ name: discord
 # submits it after trying the build on a phone, since these checks miss
 # behaviour changes (layouts, hooks that resolve but misbehave).
 #
-# The bot is the sunbird-bot Gerrit account, and its SSH key is the
+# The bot is the sunrise-bot Gerrit account, and its SSH key is the
 # GERRIT_SSH_KEY secret.
 on:
   schedule:
@@ -93,19 +93,19 @@ jobs:
           GERRIT_HOST_KEY: '[review-ssh.sunbird.tools]:67 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBnsUBEEJthyF0w7/y+jomCFzeCyqOOhJCL1nKOqZtR1'
           VERSION: ${{ needs.verify.outputs.version }}
         run: |
-          remote=ssh://sunbird-bot@review-ssh.sunbird.tools:67/sunbird-tools/sunbird
+          remote=ssh://sunrise-bot@review-ssh.sunbird.tools:67/sunbird-tools/sunrise
           (umask 077; printf '%s\n' "$GERRIT_SSH_KEY" > "$RUNNER_TEMP/key")
           printf '%s\n' "$GERRIT_HOST_KEY" > "$RUNNER_TEMP/known_hosts"
           ssh=(ssh -p 67 -i "$RUNNER_TEMP/key" -o IdentitiesOnly=yes -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts")
           export GIT_SSH_COMMAND="${ssh[*]}"
           # One Change-Id per version, so the next run sees its change instead of uploading another.
           change="I$(printf 'discord %s' "$VERSION" | sha1sum | cut -c1-40)"
-          if "${ssh[@]}" sunbird-bot@review-ssh.sunbird.tools gerrit query --format=JSON "change:$change" | grep -q '"project"'; then
+          if "${ssh[@]}" sunrise-bot@review-ssh.sunbird.tools gerrit query --format=JSON "change:$change" | grep -q '"project"'; then
             echo "change $change already exists"
             exit 0
           fi
-          git config user.name sunbird-bot
-          git config user.email sunbird-bot@review.sunbird.tools
+          git config user.name sunrise-bot
+          git config user.email sunrise-bot@review.sunbird.tools
           git commit --quiet web/discord.json \
             --message "web: offer discord $VERSION" \
             --message "Discord $VERSION is signed by Discord, passes \`sigscan check\`, keeps the props.in indices and has every host name the runtime uses. Submit it after patching it on a phone and checking that the bundled plugins and settings work, since it offers the build to every phone and makes it the site's default." \

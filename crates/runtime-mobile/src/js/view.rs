@@ -1,9 +1,9 @@
-//! Raw view tree access: `phoenix.ui.onEvent`, `dispatch`, `onNode`,
+//! Raw view tree access: `sunrise.ui.onEvent`, `dispatch`, `onNode`,
 //! `patchProps`, `hide`, `update` and the node queries.
 
 use std::str::FromStr;
 
-use phoenix_runtime::js::{
+use sunrise_runtime::js::{
    Engine,
    restart_budget,
 };
@@ -44,19 +44,19 @@ use crate::{
 pub struct EventHook<'js> {
    pub id:        u64,
    pub plugin:    String,
-   pub key:       phoenix_wire::Key,
+   pub key:       sunrise_wire::Key,
    pub intercept: bool,
    pub function:  Function<'js>,
 }
 
-/// Runs `phoenix.ui.onEvent` handlers matching `event`. When `intercepted`
+/// Runs `sunrise.ui.onEvent` handlers matching `event`. When `intercepted`
 /// is true, returns whether any intercepting handler consumed the event
 /// (true) or all returned `false` (false, re-injecting to Phoenix).
 pub fn view_event(
    engine: &Engine,
    node: i32,
-   event: phoenix_wire::Key,
-   payload: &phoenix_wire::Value,
+   event: sunrise_wire::Key,
+   payload: &sunrise_wire::Value,
    aid: Option<&str>,
    context: Option<&UiContext>,
    intercepted: bool,
@@ -79,7 +79,7 @@ pub fn view_event(
       let Ok(ev) = Object::new(ctx.clone()) else {
          return false;
       };
-      let event_name = phoenix_ui_mobile::PROPS
+      let event_name = sunrise_ui_mobile::PROPS
          .get(usize::from(event.get()))
          .copied()
          .unwrap_or_default();
@@ -116,7 +116,7 @@ pub fn view_event(
    })
 }
 
-/// Runs `phoenix.ui.onNode` watchers for a newly created node.
+/// Runs `sunrise.ui.onNode` watchers for a newly created node.
 pub fn node_created(engine: &Engine, watcher_ids: &[u64], info: &NodeInfo) {
    engine.with(|ctx| {
       let Some(registry) = ctx.userdata::<Mobile<'_>>() else {
@@ -180,14 +180,14 @@ pub fn add_view_hooks<'js>(
       Function::new(
          ctx.clone(),
          |ctx: Ctx<'js>, node: i32, event: String, payload: Opt<Value<'js>>| {
-            let prop = phoenix_ui_mobile::Prop::from_str(&event).map_err(|_| {
+            let prop = sunrise_ui_mobile::Prop::from_str(&event).map_err(|_| {
                Exception::throw_type(&ctx, &format!("unknown Phoenix event {event:?}"))
             })?;
             let wire = match payload.0 {
                Some(value) if !value.is_undefined() && !value.is_null() => {
                   js_to_wire(&ctx, &value)?
                },
-               _ => phoenix_wire::Value::Obj(Vec::new()),
+               _ => sunrise_wire::Value::Obj(Vec::new()),
             };
             Ok::<_, rquickjs::Error>(patches::events::dispatch_event(node, prop.key(), &wire))
          },
@@ -345,7 +345,7 @@ fn on_view_event<'js>(
 ) -> rquickjs::Result<Function<'js>> {
    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
 
-   let prop = phoenix_ui_mobile::Prop::from_str(event)
+   let prop = sunrise_ui_mobile::Prop::from_str(event)
       .map_err(|_| Exception::throw_type(ctx, &format!("unknown Phoenix event {event:?}")))?;
    let intercept = options
       .and_then(|opts| opts.get::<_, Option<bool>>("intercept").ok().flatten())

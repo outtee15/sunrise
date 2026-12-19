@@ -3,7 +3,7 @@
 
 use std::collections::HashSet;
 
-use phoenix_runtime::{
+use sunrise_runtime::{
    repos::{
       self,
       Fetch,
@@ -65,13 +65,13 @@ pub(super) fn render_tab(
    let mut buttons = b.h_row(2.0, false);
    for (id, icon, label, action) in [
       (
-         "sunbird-catalog-add-repo",
+         "sunrise-catalog-add-repo",
          "PlusLarge",
          "Add Repository",
          Action::AddRepository,
       ),
       (
-         "sunbird-catalog-refresh",
+         "sunrise-catalog-refresh",
          "Refresh",
          "Refresh",
          Action::RefreshCatalog,
@@ -134,7 +134,7 @@ pub(super) fn render_tab(
 /// Adds the Hide Installed tick box to `row`, or on a build without
 /// Discord's `Checkbox` a button that does the same.
 fn hide_installed(b: &Builder, row: RawDiv, installed: Installed) -> RawDiv {
-   const ID: &str = "sunbird-catalog-hide-installed";
+   const ID: &str = "sunrise-catalog-hide-installed";
    let (hidden, press) = match installed {
       Installed::Shown => (false, Action::SetCatalogInstalled(Installed::Hidden)),
       Installed::Hidden => (true, Action::SetCatalogInstalled(Installed::Shown)),
@@ -191,7 +191,7 @@ fn official_items(b: &Builder, root: RawDiv) -> (RawDiv, Vec<Listed>) {
          message = b.push_div(
             message,
             b.action_row(
-               "sunbird-catalog-retry",
+               "sunrise-catalog-retry",
                "Could not reach catalog",
                &err,
                "Retry",
@@ -214,7 +214,7 @@ fn repositories(b: &Builder, added: &[Repo]) -> RawDiv {
       card,
       b.text_block(
          "Plugin Repositories",
-         "Sunbird does not review plugins from these. Install only from people you trust.",
+         "Sunrise does not review plugins from these. Install only from people you trust.",
       ),
    );
    for (index, repo) in added.iter().enumerate() {
@@ -251,7 +251,7 @@ fn repositories(b: &Builder, added: &[Repo]) -> RawDiv {
       let mut row = b.h_row(12.0, true);
       row = b.push_div(row, text);
       if let Some(mut remove) = b.tool_button(
-         &format!("sunbird-repo-remove-{index}"),
+         &format!("sunrise-repo-remove-{index}"),
          "Trash",
          "Remove Repository",
          b.theme.danger,
@@ -304,7 +304,7 @@ fn item_card(b: &Builder, item: &Listed, installed: bool) -> RawDiv {
    if item.platform.supported() {
       controls = b.push_button(
          controls,
-         &format!("sunbird-cat-{}", item.name),
+         &format!("sunrise-cat-{}", item.name),
          if installed { "Reinstall" } else { "Install" },
          variant,
          BtnSize::Small,

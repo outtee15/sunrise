@@ -10,12 +10,12 @@ let
   apple = import ./apple.nix { inherit pkgs fenix crane; };
   members = import ./members.nix { inherit lib; };
   macos = [
-    "phoenix-hook"
-    "phoenix-sigs"
-    "phoenix-runtime"
-    "phoenix-runtime-desktop"
-    "phoenix-ui-desktop"
-    "phoenix-loader"
+    "sunrise-hook"
+    "sunrise-sigs"
+    "sunrise-runtime"
+    "sunrise-runtime-desktop"
+    "sunrise-ui-desktop"
+    "sunrise-loader"
   ];
   pin = (lib.importJSON ../web/discord.json).distros.macos-aarch64;
   harness = apple.check {
@@ -57,11 +57,11 @@ lib.fix (self: {
     profile = "dev-fast";
     tests = true;
     cargoExtraArgs = "--locked ${members.flags macos}";
-    loader = "dev-fast/libphoenix.dylib";
+    loader = "dev-fast/libsunrise.dylib";
     buildPhaseCargoCommand = ''
       cargoWithProfile clippy $cargoExtraArgs -p sigscan --no-deps -- -D warnings
       cargoWithProfile test $cargoExtraArgs
-      cargoWithProfile build --locked -p phoenix-loader
+      cargoWithProfile build --locked -p sunrise-loader
     '';
   };
 

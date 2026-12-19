@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use phoenix_wire::Value;
+use sunrise_wire::Value;
 
 use crate::host::{
    self,

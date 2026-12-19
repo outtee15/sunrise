@@ -1,4 +1,4 @@
-//! Collapsing the channel sidebar, for `phoenix.ui.collapseChannels`.
+//! Collapsing the channel sidebar, for `sunrise.ui.collapseChannels`.
 //!
 //! The workspace sizes the sidebar from `SidebarResize`'s width, which the
 //! resize handle clamps to 264..432 px, so the width itself can't reach the
@@ -23,8 +23,8 @@ use std::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::locate::{
+use sunrise_hook::image::Image;
+use sunrise_sigs::locate::{
    CodePatch,
    apply_all,
    channel::HandleGate,
@@ -185,7 +185,7 @@ pub fn collapse(hold: bool) -> bool {
    };
    let collapsed = *holders > 0;
    let changed = COLLAPSED.swap(collapsed, Ordering::AcqRel) != collapsed;
-   if changed && let (Some(patch), Some(state)) = (FLAG.get(), phoenix_runtime::state()) {
+   if changed && let (Some(patch), Some(state)) = (FLAG.get(), sunrise_runtime::state()) {
       // SAFETY: the patch is one aligned arm64 load or one x86 immediate
       // byte, so a thread there runs the old or the new one whole, and both
       // keep the render's own paths.

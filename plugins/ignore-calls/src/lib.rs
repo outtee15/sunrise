@@ -9,11 +9,11 @@ use std::{
    },
 };
 
-use exports::sunbird::plugin::{
+use exports::sunrise::plugin::{
    commands_handler::Outcome,
    rewrite_handler::Verdict,
 };
-use sunbird::plugin::{
+use sunrise::plugin::{
    commands::{
       Command,
       register,
@@ -52,7 +52,7 @@ use sunbird::plugin::{
       toast,
    },
 };
-use sunbird_sdk::Event;
+use sunrise_sdk::Event;
 
 /// The SDK names no `CALL_UPDATE`, which carries the rings Discord sends again
 /// into a call already going.
@@ -64,7 +64,7 @@ const UNREADABLE: &str = "ignored.unreadable";
 /// Added to a reply when the change couldn't be saved.
 const UNSAVED: &str = " (couldn't save it, so it lasts until Discord restarts)";
 
-#[derive(sunbird_sdk::Settings)]
+#[derive(sunrise_sdk::Settings)]
 struct Options {
    #[setting(
       key = "all",
@@ -91,7 +91,7 @@ struct Options {
    notice: bool,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, sunbird_sdk::Tag)]
+#[derive(Clone, Copy, PartialEq, Eq, sunrise_sdk::Tag)]
 enum Hook {
    CallCreate,
    CallUpdate,
@@ -103,7 +103,7 @@ enum Hook {
    Notice,
 }
 
-#[derive(sunbird_sdk::FromJson, sunbird_sdk::ToJson)]
+#[derive(sunrise_sdk::FromJson, sunrise_sdk::ToJson)]
 struct Saved {
    ids: Vec<String>,
 }
@@ -344,7 +344,7 @@ fn row(tag: Hook, label: &str) -> Option<Action> {
 
 struct IgnoreCalls;
 
-#[sunbird_sdk::plugin(
+#[sunrise_sdk::plugin(
    tags: Hook,
    settings: Options,
    grants: [rewrite],

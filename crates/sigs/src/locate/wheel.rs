@@ -13,7 +13,7 @@
 //! Both handlers take `(self, &ScrollWheelEvent, phase, &mut Window, &mut
 //! App)` and load the 53/3 from one `f64` constant no other code reads.
 
-use phoenix_hook::image::Format;
+use sunrise_hook::image::Format;
 
 use crate::{
    Found,

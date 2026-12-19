@@ -1,4 +1,4 @@
-//! `phoenix.ui.unlockStreamQuality`: while held, `store.can_use_hd_stream`
+//! `sunrise.ui.unlockStreamQuality`: while held, `store.can_use_hd_stream`
 //! answers true (the SD/HD toggle, Nitro banner and upsell) and `perks(out,
 //! store)` sets its two stream booleans (1080p, 1440p, Source and 60 FPS). Both
 //! also require a Nitro tier, so perk bits alone don't unlock them.
@@ -11,8 +11,8 @@ use std::sync::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::locate::stream::{
+use sunrise_hook::image::Image;
+use sunrise_sigs::locate::stream::{
    HdGate,
    STREAM_FEATURES,
 };

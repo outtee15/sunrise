@@ -1,5 +1,5 @@
 //! Mute, deafen and leave voice through Discord's own buttons' functions
-//! ([`phoenix_sigs::locate::voice_controls`]).
+//! ([`sunrise_sigs::locate::voice_controls`]).
 
 use std::{
    ffi::c_void,
@@ -15,11 +15,11 @@ use std::{
    time::Duration,
 };
 
-use phoenix_runtime::{
+use sunrise_runtime::{
    VoiceAction,
    discord::DiscordError,
 };
-use phoenix_sigs::locate::voice_controls::{
+use sunrise_sigs::locate::voice_controls::{
    LEAVE_LABEL,
    VoiceControls,
 };

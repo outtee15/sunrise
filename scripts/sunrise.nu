@@ -22,7 +22,7 @@ def main [--fast, ...apks: path] {
    let abi = $abis | where {|abi| $"lib/($abi.android)/liblibdiscord_wasm_host.so" in $libs } | first
 
    with-env {$"BINDGEN_EXTRA_CLANG_ARGS_($abi.rust)": $"--target=($abi.rust)($API) --sysroot=($sysroot)"} {
-      ^cargo ndk -t $abi.android -P $API --link-builtins build --profile $profile -p phoenix-loader
+      ^cargo ndk -t $abi.android -P $API --link-builtins build --profile $profile -p sunrise-loader
    }
    ^cargo build --release -p patcher
 
@@ -34,7 +34,7 @@ def main [--fast, ...apks: path] {
    rm -rf $plugins
    ^node web/tools/bundle-plugins.ts --out $plugins
    let bundled = glob $"($plugins)/*.{js,wasm}" | each {|plugin| [--plugin $plugin] } | flatten
-   ^($root | path join target release patcher) --out $out --loader ($built | path join libphoenix.so) --lib $probe ...$bundled ...$apks
+   ^($root | path join target release patcher) --out $out --loader ($built | path join libsunrise.so) --lib $probe ...$bundled ...$apks
 
    ^adb install-multiple -r --abi $abi.android ...(glob $"($out)/*.apk")
    ^adb shell am force-stop $PACKAGE

@@ -15,8 +15,8 @@ use std::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::locate::http;
+use sunrise_hook::image::Image;
+use sunrise_sigs::locate::http;
 
 /// `Client::new`'s future poll, Rust ABI.
 type ClientPollFn = unsafe fn(*mut u8, *mut c_void) -> ClientPoll;
@@ -95,8 +95,8 @@ pub fn kept() -> bool {
 /// changing another account's settings.
 pub fn for_front() -> Option<usize> {
    let kept = KEPT.lock().unwrap_or_else(PoisonError::into_inner).clone();
-   let front = phoenix_runtime::state()
-      .and_then(|state| phoenix_runtime::store::front_account(&state.files_dir()))
+   let front = sunrise_runtime::state()
+      .and_then(|state| sunrise_runtime::store::front_account(&state.files_dir()))
       .and_then(|id| id.parse::<u64>().ok());
    if let Some(user) = front
       && let Some(arc) = kept
@@ -148,7 +148,7 @@ pub fn runs(user: u64) -> bool {
 /// alive. Reads go through `read_memory`, so a field Discord swaps meanwhile
 /// fails the comparison instead of faulting.
 fn credentials_in(arc: usize, user: u64) -> Vec<Vec<u8>> {
-   let Some(client) = phoenix_hook::x86::read_memory(arc, SESSION_SPAN) else {
+   let Some(client) = sunrise_hook::x86::read_memory(arc, SESSION_SPAN) else {
       return Vec::new();
    };
    let words = client
@@ -171,7 +171,7 @@ fn shared_string(inner: usize) -> Option<Vec<u8>> {
    if inner == 0 || !inner.is_multiple_of(8) {
       return None;
    }
-   let header = phoenix_hook::x86::read_memory(inner, 0x28).filter(|bytes| bytes.len() == 0x28)?;
+   let header = sunrise_hook::x86::read_memory(inner, 0x28).filter(|bytes| bytes.len() == 0x28)?;
    let word = |at: usize| {
       header[at..at + 8]
          .try_into()
@@ -186,7 +186,7 @@ fn shared_string(inner: usize) -> Option<Vec<u8>> {
    if !shaped {
       return None;
    }
-   phoenix_hook::x86::read_memory(ptr, len).filter(|bytes| bytes.len() == len)
+   sunrise_hook::x86::read_memory(ptr, len).filter(|bytes| bytes.len() == len)
 }
 
 #[cfg(test)]

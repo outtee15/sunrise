@@ -32,8 +32,8 @@ use std::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::locate::favorite_media::{
+use sunrise_hook::image::Image;
+use sunrise_sigs::locate::favorite_media::{
    AnimatedTest,
    ClickFlag,
    FavoriteMedia,
@@ -800,7 +800,7 @@ unsafe fn star_layer(
       s.float(s.at.opacity, 0.0);
    });
    let shown = |s: &gpui::Style| s.float(s.at.opacity, 1.0);
-   if !gpui::hover_style(&mut layer, "sunbird-video-star", shown)
+   if !gpui::hover_style(&mut layer, "sunrise-video-star", shown)
       || !gpui::push_any(&mut layer, &mut star)
    {
       // ponytail: leaks this Div and star, then stops trying.
@@ -1018,7 +1018,7 @@ unsafe fn add_poster_star(node: usize, media: Media, found: &FavoriteMedia) -> O
    let poster = found.poster.as_ref()?;
    // SAFETY: forwarded from the caller.
    let star = unsafe { Star::new(media, found, poster) }?;
-   let key = format!("sunbird-star-{:x}", key(&star.favorite.src));
+   let key = format!("sunrise-star-{:x}", key(&star.favorite.src));
    // Discord frees the `Rc`, and drops the Star through `STAR_VTABLE`.
    let rc = gpui::alloc_rc_u64(Box::into_raw(star) as u64)?;
    let mut element = Scratch::<POSTER_ELEMENT_CAP>::zeroed();
@@ -1121,7 +1121,7 @@ unsafe extern "C" fn call_star(
 
 #[cfg(test)]
 mod tests {
-   use phoenix_sigs::locate::favorite_media::GifLayout;
+   use sunrise_sigs::locate::favorite_media::GifLayout;
 
    use super::{
       Favorite,

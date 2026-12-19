@@ -1,4 +1,4 @@
-//! Discord's selectable text ([`phoenix_sigs::locate::selectable`]), for page
+//! Discord's selectable text ([`sunrise_sigs::locate::selectable`]), for page
 //! text people copy from. A text only selects inside a selection region, and
 //! the region's handle holds the selection, so it lives as long as its page.
 
@@ -12,7 +12,7 @@ use std::{
    },
 };
 
-use phoenix_sigs::locate::selectable::{
+use sunrise_sigs::locate::selectable::{
    Handle,
    Selectable,
 };
@@ -70,7 +70,7 @@ pub fn install(ix: &crate::located::LazyIndex<'_>) {
 }
 
 /// Copies the open page's selection to the clipboard, as Discord's
-/// `CopySelection` action does in its own views, whose key context Sunbird's
+/// `CopySelection` action does in its own views, whose key context Sunrise's
 /// pages lack. Returns whether a selection was copied.
 ///
 /// # Safety

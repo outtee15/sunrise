@@ -42,7 +42,7 @@ use std::{
 };
 
 use log::Level;
-use phoenix_sigs::registry::{
+use sunrise_sigs::registry::{
    EventId,
    GatewayRegistry,
 };
@@ -316,16 +316,16 @@ pub struct Registry<'js> {
    /// The plugin, resolve and reject of each promise a worker thread will
    /// settle, by id.
    pending:            RefCell<HashMap<u64, (String, Function<'js>, Function<'js>)>>,
-   /// `phoenix.discord.onRequest` interceptors, by id.
+   /// `sunrise.discord.onRequest` interceptors, by id.
    request_hooks:      RefCell<HashMap<u64, (String, Function<'js>)>>,
-   /// `phoenix.discord.onResponse` interceptors, by id.
+   /// `sunrise.discord.onResponse` interceptors, by id.
    response_hooks:     RefCell<HashMap<u64, (String, Function<'js>)>>,
    gateway_send_hooks: RefCell<HashMap<u64, (String, Function<'js>)>>,
    /// What each loaded plugin may reach, for the checks platform code makes by
    /// plugin name.
    granted:            RefCell<HashMap<String, Arc<Permissions>>>,
    seen:               RefCell<SeenUrls>,
-   /// `phoenix.messages.onSend` interceptors in registration order, by id.
+   /// `sunrise.messages.onSend` interceptors in registration order, by id.
    pub interceptors:   RefCell<Vec<(u64, String, Function<'js>)>>,
 }
 
@@ -342,7 +342,7 @@ unsafe impl<'js> JsLifetime<'js> for Registry<'js> {
 pub fn compile<'js>(ctx: &Ctx<'js>, source: &str) -> rquickjs::Result<Function<'js>> {
    ctx.globals()
       .get::<_, Function<'js>>("Function")?
-      .call(("phoenix", source))
+      .call(("sunrise", source))
 }
 
 #[expect(clippy::needless_pass_by_value, reason = "used as a map_err callback")]
@@ -541,9 +541,9 @@ impl Engine {
          .then_some(source)
          .ok_or_else(|| Error::Js(format!("the name {CONSOLE} belongs to the debug shell")))
          .and_then(|source| {
-            if let Some(min) = loaded.header.min_sunbird.as_deref().filter(|min| outdated(min)) {
+            if let Some(min) = loaded.header.min_sunrise.as_deref().filter(|min| outdated(min)) {
                return Err(Error::Js(format!(
-                  "needs Sunbird {min}, update Sunbird first"
+                  "needs Sunrise {min}, update Sunrise first"
                )));
             }
             if let Some(min) = loaded
@@ -851,12 +851,12 @@ impl Engine {
       self.budget.restart();
       let result = self.console.with(|ctx| {
          let run = || -> rquickjs::Result<String> {
-            if !ctx.globals().contains_key("phoenix")? {
+            if !ctx.globals().contains_key("sunrise")? {
                let phoenix = api(&ctx, CONSOLE, &Arc::new(Permissions::Console))?;
                if let Some(platform) = crate::platform() {
                   platform.console(&ctx, &phoenix)?;
                }
-               ctx.globals().set("phoenix", phoenix)?;
+               ctx.globals().set("sunrise", phoenix)?;
             }
             let result = ctx.eval::<Value<'_>, _>(code)?;
             if let Some(text) = result.as_string() {
@@ -1006,7 +1006,7 @@ fn registry<'js>(
    })
 }
 
-/// `MESSAGE_CREATE` to `messageCreate`, the key plugins and `phoenix.d.ts` use.
+/// `MESSAGE_CREATE` to `messageCreate`, the key plugins and `sunrise.d.ts` use.
 fn camel_case(name: &str) -> String {
    name
       .split('_')
@@ -1144,7 +1144,7 @@ fn api<'js>(
    Ok(api)
 }
 
-/// `phoenix.log`, whose lines carry the plugin's name.
+/// `sunrise.log`, whose lines carry the plugin's name.
 fn log_object<'js>(ctx: &Ctx<'js>, plugin: &str) -> rquickjs::Result<Object<'js>> {
    let log = Object::new(ctx.clone())?;
    for (method, level) in [

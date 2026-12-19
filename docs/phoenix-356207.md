@@ -54,7 +54,7 @@
 
 ## 4. Host Modules & Methods (`hh.jb` — 79 modules, 433 methods)
 
-Call via `phoenix.bridge.invoke(moduleId, methodId, args, body)`.
+Call via `sunrise.bridge.invoke(moduleId, methodId, args, body)`.
 
 | Module | ID | Methods (`name: id`) |
 | --- | ---: | --- |
@@ -144,7 +144,7 @@ Call via `phoenix.bridge.invoke(moduleId, methodId, args, body)`.
 
 ## 6. Known `accessibilityId` Patterns (30)
 
-`Record Voice Message`, `composer.expressions`, `composer.gift`, `expression.emoji:custom:`, `expression.search`, `message.actions.`, `message.actions.copy_id`, `message.actions.copy_link`, `message.actions.copy_text`, `message.actions.delete`, `message.actions.edit`, `message.actions.mark_unread`, `message.actions.mention`, `message.actions.reply`, `message.actions.report`, `message.actions.root`, `message.author:`, `message.content:`, `message.timestamp:`, `phoenix.command.{name}`, `phoenix.in-app-notification`, `phoenix.in-app-notification.body`, `phoenix.in-app-notification.dismiss`, `phoenix.{}.{}`, `profile-tab-pages`, `search.entry`, `send`, `settings.row.logout`, `suggestions`, `xp-tabs-control:segment:1`
+`Record Voice Message`, `composer.expressions`, `composer.gift`, `expression.emoji:custom:`, `expression.search`, `message.actions.`, `message.actions.copy_id`, `message.actions.copy_link`, `message.actions.copy_text`, `message.actions.delete`, `message.actions.edit`, `message.actions.mark_unread`, `message.actions.mention`, `message.actions.reply`, `message.actions.report`, `message.actions.root`, `message.author:`, `message.content:`, `message.timestamp:`, `sunrise.command.{name}`, `phoenix.in-app-notification`, `phoenix.in-app-notification.body`, `phoenix.in-app-notification.dismiss`, `phoenix.{}.{}`, `profile-tab-pages`, `search.entry`, `send`, `settings.row.logout`, `suggestions`, `xp-tabs-control:segment:1`
 
 ## 7. Mana Icons (`res://ic_mana_*` — 286 total)
 

@@ -19,13 +19,13 @@ use std::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_runtime::located::{
+use sunrise_hook::image::Image;
+use sunrise_runtime::located::{
    rebase,
    span,
    stamp,
 };
-use phoenix_sigs::{
+use sunrise_sigs::{
    Found,
    index::{
       Index,
@@ -155,7 +155,7 @@ pub fn get<T: Serialize + DeserializeOwned>(
       && cache.changed
    {
       cache.changed = false;
-      if let Err(err) = phoenix_runtime::located::save(&cache.path, &cache.saved) {
+      if let Err(err) = sunrise_runtime::located::save(&cache.path, &cache.saved) {
          log::warn!("locators: could not save {}: {err}", cache.path.display());
       }
    }
@@ -166,7 +166,7 @@ pub fn get<T: Serialize + DeserializeOwned>(
 /// What was saved for `image`, moved to its base, or an empty cache when
 /// nothing usable was.
 fn load(image: &Image<'_>) -> Option<Cache> {
-   let home = &phoenix_runtime::state()?.home;
+   let home = &sunrise_runtime::state()?.home;
    let (base, end) = span(image)?;
    // An APK path ends `.apk!/lib/<abi>/<name>.so`.
    let key = stamp(

@@ -2,8 +2,8 @@ use plugin_harness::scenario;
 
 scenario!(sends_links_through_the_default_mirrors, |app| {
    assert_eq!(
-      app.send("https://x.com/sunbird/status/1").as_deref(),
-      Some("https://fixupx.com/sunbird/status/1")
+      app.send("https://x.com/sunrise/status/1").as_deref(),
+      Some("https://fixupx.com/sunrise/status/1")
    );
    assert_eq!(
       app.send("https://www.instagram.com/reel/abc/").as_deref(),
@@ -15,8 +15,8 @@ scenario!(leaves_a_site_that_is_switched_off, |app| {
    app.setting("twitter").switch(false);
 
    assert_eq!(
-      app.send("https://x.com/sunbird/status/1").as_deref(),
-      Some("https://x.com/sunbird/status/1")
+      app.send("https://x.com/sunrise/status/1").as_deref(),
+      Some("https://x.com/sunrise/status/1")
    );
 });
 
@@ -24,8 +24,8 @@ scenario!(prefers_a_custom_mirror, |app| {
    app.setting("customTwitterDomain").text("example.org");
 
    assert_eq!(
-      app.send("https://twitter.com/sunbird/status/1").as_deref(),
-      Some("https://example.org/sunbird/status/1")
+      app.send("https://twitter.com/sunrise/status/1").as_deref(),
+      Some("https://example.org/sunrise/status/1")
    );
 });
 
@@ -35,9 +35,9 @@ scenario!(rewrites_tiktok_and_keeps_its_short_link_prefix, |app| {
       Some("https://vm.tnktok.com/ZM123/")
    );
    assert_eq!(
-      app.send("https://www.tiktok.com/@sunbird/video/1")
+      app.send("https://www.tiktok.com/@sunrise/video/1")
          .as_deref(),
-      Some("https://www.tnktok.com/@sunbird/video/1")
+      Some("https://www.tnktok.com/@sunrise/video/1")
    );
 });
 
@@ -45,8 +45,8 @@ scenario!(sends_through_the_mirror_picked_from_the_list, |app| {
    app.setting("twitterDomain").pick("vxtwitter.com");
 
    assert_eq!(
-      app.send("https://x.com/sunbird/status/1").as_deref(),
-      Some("https://vxtwitter.com/sunbird/status/1")
+      app.send("https://x.com/sunrise/status/1").as_deref(),
+      Some("https://vxtwitter.com/sunrise/status/1")
    );
 });
 
@@ -54,8 +54,8 @@ scenario!(uses_the_default_mirror_for_custom_with_none_set, |app| {
    app.setting("tiktokDomain").pick("custom");
 
    assert_eq!(
-      app.send("https://m.tiktok.com/@sunbird/video/1").as_deref(),
-      Some("https://m.tnktok.com/@sunbird/video/1")
+      app.send("https://m.tiktok.com/@sunrise/video/1").as_deref(),
+      Some("https://m.tnktok.com/@sunrise/video/1")
    );
 });
 
@@ -90,7 +90,7 @@ scenario!(rewrites_every_link_but_not_a_lookalike, |app| {
 
 scenario!(rewrites_a_tiktok_link_with_no_prefix, |app| {
    assert_eq!(
-      app.send("https://tiktok.com/@sunbird/video/1").as_deref(),
-      Some("https://tnktok.com/@sunbird/video/1")
+      app.send("https://tiktok.com/@sunrise/video/1").as_deref(),
+      Some("https://tnktok.com/@sunrise/video/1")
    );
 });

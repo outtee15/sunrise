@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use phoenix_runtime::Decoration;
+use sunrise_runtime::Decoration;
 use plugin_harness::{
    App,
    Event,

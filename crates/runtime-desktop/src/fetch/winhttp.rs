@@ -7,7 +7,7 @@ use std::{
    ptr,
 };
 
-use phoenix_runtime::fetch::{
+use sunrise_runtime::fetch::{
    FetchError,
    LIMIT,
    Request,
@@ -246,7 +246,7 @@ pub fn send(request: &Request) -> Result<Response, FetchError> {
    full_path.extend_from_slice(&extra_buf[..parts.extra_info_len as usize]);
    full_path.push(0);
 
-   let agent = wide("Sunbird");
+   let agent = wide("Sunrise");
    // SAFETY: WinHTTP session lifecycle managed by RAII `Handle`.
    let session = Handle(unsafe {
       WinHttpOpen(

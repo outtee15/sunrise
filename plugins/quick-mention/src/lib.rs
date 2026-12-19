@@ -3,7 +3,7 @@
 
 use std::cell::RefCell;
 
-use sunbird::plugin::{
+use sunrise::plugin::{
    entities::Message,
    types::Icon,
    ui::{
@@ -16,7 +16,7 @@ use sunbird::plugin::{
    },
 };
 
-#[derive(Clone, Copy, sunbird_sdk::Tag)]
+#[derive(Clone, Copy, sunrise_sdk::Tag)]
 enum Hook {
    Message,
 }
@@ -31,7 +31,7 @@ thread_local! {
 
 struct QuickMention;
 
-#[sunbird_sdk::plugin(
+#[sunrise_sdk::plugin(
    tags: Hook,
    grants: [],
    description: "Adds Quick Mention to the message menu",

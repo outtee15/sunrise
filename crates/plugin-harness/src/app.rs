@@ -11,7 +11,7 @@ use std::{
    },
 };
 
-use phoenix_runtime::{
+use sunrise_runtime::{
    ButtonSpec,
    ButtonStyle,
    Chosen,
@@ -68,7 +68,7 @@ const POLL: Duration = Duration::from_millis(10);
 const ANSWER: Duration = Duration::from_millis(100);
 
 /// Names the client a child process runs a scenario as.
-const AS: &str = "SUNBIRD_TEST_HOST";
+const AS: &str = "SUNRISE_TEST_HOST";
 
 /// An HTTP method of Discord's API.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1259,7 +1259,7 @@ impl App {
    #[must_use]
    pub fn send(&self, text: &str) -> Option<String> {
       let open = RECORDER.discord(|discord| discord.open().map(|channel| channel.to_string()));
-      phoenix_runtime::wasm_on_send(text.to_owned(), open.as_deref())
+      sunrise_runtime::wasm_on_send(text.to_owned(), open.as_deref())
    }
 
    /// Sends `draft` the way the client does, the text past the plugin's send
@@ -1475,14 +1475,14 @@ impl App {
    /// it to Discord.
    #[must_use]
    pub fn double_tap(&self, message: &Message) -> Option<Gesture> {
-      phoenix_runtime::wasm_double_tap(&message.json(), None)
+      sunrise_runtime::wasm_double_tap(&message.json(), None)
    }
 
    /// Clicks `message` holding `held`, and whether a plugin took the click
    /// from Discord, once what the plugin started from it has settled.
    pub fn click(&self, message: &Message, held: HeldKeys) -> bool {
       RECORDER.hold(held);
-      let taken = phoenix_runtime::wasm_message_click(&message.json());
+      let taken = sunrise_runtime::wasm_message_click(&message.json());
       RECORDER.hold(HeldKeys::default());
       self.session.wait().expect("the plugin settles");
       taken
@@ -1608,7 +1608,7 @@ impl App {
    /// Whether a click on voice channel `channel` joins it.
    #[must_use]
    pub fn joins_voice(&self, channel: Channel) -> bool {
-      phoenix_runtime::wasm_voice_join(channel.0)
+      sunrise_runtime::wasm_voice_join(channel.0)
    }
 
    /// The panel the plugin draws above the account's own, when it draws one.
@@ -1630,7 +1630,7 @@ impl App {
 
    /// Sends a DM list header interaction event to the plugin and waits until settled.
    pub fn dm_section(&self, event: DmSectionEvent) {
-      phoenix_runtime::wasm_dm_section(None, event);
+      sunrise_runtime::wasm_dm_section(None, event);
       self.settle();
    }
 
@@ -1676,9 +1676,9 @@ impl App {
    #[must_use]
    pub fn decorations(&self, spot: Decoration, id: u64) -> Vec<Rendered> {
       // The first draw can start work that ends in a redraw.
-      drop(phoenix_runtime::wasm_decorate(spot, id));
+      drop(sunrise_runtime::wasm_decorate(spot, id));
       self.session.wait().expect("the plugin settles");
-      phoenix_runtime::wasm_decorate(spot, id)
+      sunrise_runtime::wasm_decorate(spot, id)
    }
 
    /// The requests the plugin sent to Discord's API, in order.
@@ -1957,7 +1957,7 @@ impl Page<'_> {
          .filter(|node| matches!(node.kind, PageKind::Input { .. }))
          .map(|node| node.key)
          .collect::<Vec<u32>>();
-      phoenix_runtime::wasm_page_event(self.id, PageEvent::Typed(keys[input], text.to_owned()));
+      sunrise_runtime::wasm_page_event(self.id, PageEvent::Typed(keys[input], text.to_owned()));
       self.app.settle();
    }
 
@@ -1983,7 +1983,7 @@ impl Page<'_> {
          "select {select} has no option with value {value:?} (available: {:?})",
          entries.iter().map(|e| e.value.as_str()).collect::<Vec<_>>()
       );
-      phoenix_runtime::wasm_page_event(self.id, PageEvent::Typed(key, value.to_owned()));
+      sunrise_runtime::wasm_page_event(self.id, PageEvent::Typed(key, value.to_owned()));
       self.app.settle();
    }
 
@@ -1996,7 +1996,7 @@ impl Page<'_> {
    /// seconds later.
    pub fn press(&self, button: usize) {
       let (key, _) = self.buttons_with_keys()[button];
-      phoenix_runtime::wasm_page_event(self.id, PageEvent::Pressed(key));
+      sunrise_runtime::wasm_page_event(self.id, PageEvent::Pressed(key));
       self.app.settle();
    }
 }
@@ -2009,7 +2009,7 @@ pub struct Setting<'app> {
 
 impl Setting<'_> {
    fn choose(&self, value: Chosen) {
-      phoenix_runtime::set_setting(self.app.session.name(), self.key, value);
+      sunrise_runtime::set_setting(self.app.session.name(), self.key, value);
       self.app.settle();
    }
 
@@ -2055,7 +2055,7 @@ impl Setting<'_> {
    ///
    /// When the plugin is still running ten seconds later.
    pub fn press(&self) {
-      phoenix_runtime::press(self.app.session.name(), self.key);
+      sunrise_runtime::press(self.app.session.name(), self.key);
       self.app.settle();
    }
 }
@@ -2084,7 +2084,7 @@ impl Button<'_> {
    ///
    /// When the plugin is still running ten seconds later.
    pub fn press(&self) {
-      phoenix_runtime::wasm_button_pressed(self.id);
+      sunrise_runtime::wasm_button_pressed(self.id);
       self.app.session.wait().expect("the plugin settles");
    }
 }
@@ -2109,7 +2109,7 @@ impl Action<'_> {
    /// When the plugin could not be asked.
    #[must_use]
    pub fn shown_on(&self, message: &Message) -> bool {
-      phoenix_runtime::wasm_action_asked(self.id, &message.json())
+      sunrise_runtime::wasm_action_asked(self.id, &message.json())
          .expect("the plugin answers whether its row shows")
    }
 
@@ -2120,7 +2120,7 @@ impl Action<'_> {
    ///
    /// When the plugin is still running ten seconds later.
    pub fn press(&self, message: &Message) {
-      phoenix_runtime::wasm_action_press(self.id, None, &message.json());
+      sunrise_runtime::wasm_action_press(self.id, None, &message.json());
       self.app.settle();
    }
 
@@ -2130,7 +2130,7 @@ impl Action<'_> {
    ///
    /// When the plugin is still running ten seconds later.
    pub fn press_row(&self, row: u32, message: &Message) {
-      phoenix_runtime::wasm_action_press(self.id, Some(row), &message.json());
+      sunrise_runtime::wasm_action_press(self.id, Some(row), &message.json());
       self.app.settle();
    }
 }
@@ -2155,7 +2155,7 @@ impl UserAction<'_> {
    /// When the plugin could not be asked.
    #[must_use]
    pub fn shown_on(&self, user: User) -> bool {
-      phoenix_runtime::wasm_menu_asked(self.id, MenuTarget::User, user.0)
+      sunrise_runtime::wasm_menu_asked(self.id, MenuTarget::User, user.0)
          .expect("the plugin answers whether its row shows")
    }
 
@@ -2166,14 +2166,14 @@ impl UserAction<'_> {
    ///
    /// When the plugin is still running ten seconds later.
    pub fn press(&self, user: User) {
-      phoenix_runtime::wasm_menu_press(self.id, None, MenuTarget::User, user.0);
+      sunrise_runtime::wasm_menu_press(self.id, None, MenuTarget::User, user.0);
       self.app.settle();
    }
 
    /// Submenu row labels this action returns for `user`.
    #[must_use]
    pub fn children(&self, user: User) -> Vec<String> {
-      phoenix_runtime::wasm_menu_children(self.id, MenuTarget::User, user.0)
+      sunrise_runtime::wasm_menu_children(self.id, MenuTarget::User, user.0)
          .expect("the plugin answers its submenu rows")
          .into_iter()
          .map(|choice| choice.label)
@@ -2182,7 +2182,7 @@ impl UserAction<'_> {
 
    /// Presses submenu `row` in this action's menu on `user` and waits.
    pub fn press_row(&self, row: u32, user: User) {
-      phoenix_runtime::wasm_menu_press(self.id, Some(row), MenuTarget::User, user.0);
+      sunrise_runtime::wasm_menu_press(self.id, Some(row), MenuTarget::User, user.0);
       self.app.settle();
    }
 }
@@ -2203,20 +2203,20 @@ impl ChannelAction<'_> {
    /// Whether the row shows in the menu on `channel`.
    #[must_use]
    pub fn shown_on(&self, channel: Channel) -> bool {
-      phoenix_runtime::wasm_menu_asked(self.id, MenuTarget::Channel, channel.0)
+      sunrise_runtime::wasm_menu_asked(self.id, MenuTarget::Channel, channel.0)
          .expect("the plugin answers whether its row shows")
    }
 
    /// Presses the row in the menu on `channel` and waits for the plugin to finish.
    pub fn press(&self, channel: Channel) {
-      phoenix_runtime::wasm_menu_press(self.id, None, MenuTarget::Channel, channel.0);
+      sunrise_runtime::wasm_menu_press(self.id, None, MenuTarget::Channel, channel.0);
       self.app.settle();
    }
 
    /// Submenu row labels this action returns for `channel`.
    #[must_use]
    pub fn children(&self, channel: Channel) -> Vec<String> {
-      phoenix_runtime::wasm_menu_children(self.id, MenuTarget::Channel, channel.0)
+      sunrise_runtime::wasm_menu_children(self.id, MenuTarget::Channel, channel.0)
          .expect("the plugin answers its submenu rows")
          .into_iter()
          .map(|choice| choice.label)
@@ -2225,7 +2225,7 @@ impl ChannelAction<'_> {
 
    /// Presses submenu `row` in this action's menu on `channel` and waits.
    pub fn press_row(&self, row: u32, channel: Channel) {
-      phoenix_runtime::wasm_menu_press(self.id, Some(row), MenuTarget::Channel, channel.0);
+      sunrise_runtime::wasm_menu_press(self.id, Some(row), MenuTarget::Channel, channel.0);
       self.app.settle();
    }
 }
@@ -2234,7 +2234,7 @@ impl ChannelAction<'_> {
 /// named after its plugin.
 ///
 /// The runtime starts once per process, so the test's own process only
-/// starts one child per client `SUNBIRD_EVENTS` has a Discord build for,
+/// starts one child per client `SUNRISE_EVENTS` has a Discord build for,
 /// each running this test alone, and the child starts the plugin and runs
 /// `body`. A client the plugin's manifest leaves out is skipped.
 ///
@@ -2277,7 +2277,7 @@ pub fn run(test: &str, body: impl FnOnce(&App)) {
 
    let this = env::current_exe().expect("the test binary has a path");
    let hosts = Paths::hosts().unwrap_or_else(|err| panic!("{err}"));
-   assert!(!hosts.is_empty(), "SUNBIRD_EVENTS has no <host>.events");
+   assert!(!hosts.is_empty(), "SUNRISE_EVENTS has no <host>.events");
    let failures = thread::scope(|scope| {
       hosts
          .into_iter()

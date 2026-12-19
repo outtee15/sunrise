@@ -46,8 +46,8 @@ use std::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_runtime::{
+use sunrise_hook::image::Image;
+use sunrise_runtime::{
    Align,
    ButtonStyle,
    DialogSize,
@@ -66,11 +66,11 @@ use phoenix_runtime::{
    js::At,
 };
 #[cfg(arm64_desktop)]
-use phoenix_sigs::locate::{
+use sunrise_sigs::locate::{
    gpui_layout::DivLayout,
    modal,
 };
-use phoenix_sigs::{
+use sunrise_sigs::{
    layout,
    locate::{
       fields::{
@@ -153,15 +153,15 @@ const SYNTAX_LIGHT: SyntaxColors = SyntaxColors {
 };
 
 fn col_muted() -> u32 {
-   crate::mana_theme::color_to_argb(crate::mana_theme::sunbird_palette().text_muted)
+   crate::mana_theme::color_to_argb(crate::mana_theme::sunrise_palette().text_muted)
 }
 
 fn col_error() -> u32 {
-   crate::mana_theme::color_to_argb(crate::mana_theme::sunbird_palette().danger)
+   crate::mana_theme::color_to_argb(crate::mana_theme::sunrise_palette().danger)
 }
 
 fn col_ok() -> u32 {
-   crate::mana_theme::color_to_argb(crate::mana_theme::sunbird_palette().positive)
+   crate::mana_theme::color_to_argb(crate::mana_theme::sunrise_palette().positive)
 }
 
 // ---------------------------------------------------------------------------
@@ -169,7 +169,7 @@ fn col_ok() -> u32 {
 // ---------------------------------------------------------------------------
 
 /// A clickable action button inside a native GPUI page modal
-/// (`phoenix.ui.openPage`).
+/// (`sunrise.ui.openPage`).
 #[derive(Clone)]
 pub struct ModalButton {
    pub label:    String,
@@ -188,7 +188,7 @@ pub struct ModalButton {
 /// What pressing an element on a page does, run on a worker thread.
 pub type OnPress = Arc<dyn Fn() + Send + Sync>;
 
-/// A section inside a native GPUI page modal (`phoenix.ui.openPage`).
+/// A section inside a native GPUI page modal (`sunrise.ui.openPage`).
 #[derive(Clone)]
 pub enum ModalSection {
    /// Starts the settings rows on the built-in plugin page.
@@ -302,7 +302,7 @@ pub enum ModalSection {
    },
 }
 
-/// Specification for a native GPUI plugin page (`phoenix.ui.openPage`).
+/// Specification for a native GPUI plugin page (`sunrise.ui.openPage`).
 #[derive(Clone)]
 pub struct PageModalSpec {
    pub title:    String,
@@ -336,7 +336,7 @@ pub enum SectionAlign {
    Spread,
 }
 
-/// A native `phoenix.ui.choose` / `showSheet` dialog whose answer a waiting
+/// A native `sunrise.ui.choose` / `showSheet` dialog whose answer a waiting
 /// worker thread reads.
 pub struct Choice {
    picked: Mutex<Option<i32>>,
@@ -463,7 +463,7 @@ pub struct SettingField {
    pub then:   OnPress,
 }
 
-/// A one-line field a plugin asks for, like `phoenix.ui.addProfileTab`'s
+/// A one-line field a plugin asks for, like `sunrise.ui.addProfileTab`'s
 /// input block.
 #[derive(Clone)]
 pub struct Prompt {
@@ -562,7 +562,7 @@ type OverlayRenderFn = unsafe extern "C" fn(
 static OVERLAY_ARGS: AtomicUsize = AtomicUsize::new(5);
 
 /// The main window's scope when the hooked render serves other windows too.
-static OVERLAY_SCOPE: OnceLock<phoenix_sigs::locate::modal::Scope> = OnceLock::new();
+static OVERLAY_SCOPE: OnceLock<sunrise_sigs::locate::modal::Scope> = OnceLock::new();
 
 type ModalNewFn = unsafe extern "C" fn(*mut RawModal, *const SharedString) -> *mut RawModal;
 type ModalIntoAnyFn = unsafe extern "C" fn(*mut RawAnyElement, *mut RawModal) -> *mut RawAnyElement;
@@ -682,7 +682,7 @@ type DismissBuildFn = unsafe extern "C" fn(*mut u8, *const u8, usize, u8, *const
 type DismissRegisterFn = unsafe extern "C" fn(*mut u8, *mut c_void, *mut c_void);
 
 /// What [`register_dismiss`] calls, from
-/// [`phoenix_sigs::locate::dismiss_stack::dismiss_stack`].
+/// [`sunrise_sigs::locate::dismiss_stack::dismiss_stack`].
 struct DismissStack {
    build:    DismissBuildFn,
    register: DismissRegisterFn,
@@ -1109,7 +1109,7 @@ fn wrap_scale_fade(
    raw.put(at.element_id + at.element_id_key, instance_id);
    raw.put(
       at.element_id + at.element_id_str,
-      SharedString::from_static("sunbird-modal-scale"),
+      SharedString::from_static("sunrise-modal-scale"),
    );
    raw.put(at.progress, progress);
    raw.put(at.scale_from, MODAL_SCALE_FROM);
@@ -1275,7 +1275,7 @@ fn field_id(owner: u64, at: usize) -> String {
       *next
    });
    drop(held);
-   format!("sunbird-page-{owner}-{at}-{life}")
+   format!("sunrise-page-{owner}-{at}-{life}")
 }
 
 /// Gives each text box in `sections` its key once the plugin's getters have
@@ -1299,7 +1299,7 @@ fn forget_field_lives(owner: u64, kept: &HashSet<usize>) -> Vec<String> {
       .retain(|&(of, at), &mut life| {
          let keep = of != owner || kept.contains(&at);
          if !keep {
-            forgotten.push(format!("sunbird-page-{owner}-{at}-{life}"));
+            forgotten.push(format!("sunrise-page-{owner}-{at}-{life}"));
          }
          keep
       });
@@ -1312,9 +1312,9 @@ fn forget_field_lives(owner: u64, kept: &HashSet<usize>) -> Vec<String> {
 /// the counters overlap and a wrong key would free another page's boxes.
 pub fn recycle_fields(sections: Option<u64>, nodes: &[u64]) {
    let prefixes: Vec<String> = sections
-      .map(|page| format!("sunbird-page-{page}-"))
+      .map(|page| format!("sunrise-page-{page}-"))
       .into_iter()
-      .chain(nodes.iter().map(|page| format!("sunbird-tree-{page}-")))
+      .chain(nodes.iter().map(|page| format!("sunrise-tree-{page}-")))
       .collect();
    if prefixes.is_empty() {
       return;
@@ -1364,7 +1364,7 @@ pub fn kept_fields(sections: &[ModalSection]) -> Vec<KeptField> {
 /// panel now draws) does not hold. A box keeps what was typed while its
 /// field stays.
 pub fn keep_page_fields(owner: u64, kept: &[KeptField]) {
-   let prefix = format!("sunbird-page-{owner}-");
+   let prefix = format!("sunrise-page-{owner}-");
    let kept_places = kept
       .iter()
       .map(|field| field.at)
@@ -1465,7 +1465,7 @@ static PAGE_SLIDERS: LazyLock<Mutex<PageSliders>> = LazyLock::new(|| {
 
 /// Hands page `page`'s slider states to the sliders drawn next.
 pub fn recycle_sliders(page: u64) {
-   let prefix = format!("sunbird-tree-{page}-");
+   let prefix = format!("sunrise-tree-{page}-");
    let mut sliders = PAGE_SLIDERS.lock().unwrap_or_else(PoisonError::into_inner);
    let PageSliders { live, free } = &mut *sliders;
    live.retain(|id, slider| {
@@ -1495,7 +1495,7 @@ pub fn retire_sliders(page: u64, tree: Option<&PageNode>) {
    if let Some(tree) = tree {
       sliders(tree, &mut kept);
    }
-   let prefix = format!("sunbird-tree-{page}-");
+   let prefix = format!("sunrise-tree-{page}-");
    let mut held = PAGE_SLIDERS.lock().unwrap_or_else(PoisonError::into_inner);
    let PageSliders { live, free } = &mut *held;
    live.retain(|id, slider| {
@@ -1520,7 +1520,7 @@ pub fn page_work(job: impl FnOnce() + Send + 'static) {
    let worker = WORKER.get_or_init(|| {
       let (tx, rx) = mpsc::channel::<PageJob>();
       std::thread::Builder::new()
-         .name("sunbird-page-work".to_owned())
+         .name("sunrise-page-work".to_owned())
          .spawn(move || {
             while let Ok(job) = rx.recv() {
                if std::panic::catch_unwind(std::panic::AssertUnwindSafe(job)).is_err() {
@@ -1694,7 +1694,7 @@ pub fn prime_page(spec: &PageModalSpec, app: *mut c_void, window: *mut c_void) {
 }
 
 /// Which kept field entity a field draws: the modals' one-line and multiline
-/// fields, or the Sunbird page's search box.
+/// fields, or the Sunrise page's search box.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum FieldSlot {
    Secret,
@@ -1709,7 +1709,7 @@ pub struct PageField {
    pub text:    String,
 }
 
-/// The Sunbird page's search box, which keeps its text while the page is
+/// The Sunrise page's search box, which keeps its text while the page is
 /// closed.
 pub fn search_field(app: *mut c_void, window: *mut c_void) -> Option<PageField> {
    const PLACEHOLDER: &str = "Search for a plugin...";
@@ -2430,9 +2430,9 @@ fn run_action(action: ModalAction, app: *mut c_void) {
       ModalAction::Switch(_) | ModalAction::Select(_) | ModalAction::Thumb(_) => {},
       ModalAction::CopyCode => {
          if let Some(code) = read_field(app, FieldSlot::Code) {
-            match phoenix_ui_desktop::copy(&code) {
-               Ok(()) => phoenix_ui_desktop::toast("Copied plugin source"),
-               Err(err) => phoenix_ui_desktop::toast(&format!("Copy failed: {err}")),
+            match sunrise_ui_desktop::copy(&code) {
+               Ok(()) => sunrise_ui_desktop::toast("Copied plugin source"),
+               Err(err) => sunrise_ui_desktop::toast(&format!("Copy failed: {err}")),
             }
          }
       },
@@ -2482,10 +2482,10 @@ fn run_action(action: ModalAction, app: *mut c_void) {
             "Downloading and installing plugin...".to_owned(),
          ));
          std::thread::spawn(move || {
-            match phoenix_runtime::install(&url) {
+            match sunrise_runtime::install(&url) {
                Ok(installed) => {
                   close_active();
-                  phoenix_ui_desktop::toast(&installed.to_string());
+                  sunrise_ui_desktop::toast(&installed.to_string());
                },
                Err(err) => {
                   set_install_status(FieldStatus::Failed(err.to_string()));
@@ -2503,7 +2503,7 @@ fn run_action(action: ModalAction, app: *mut c_void) {
 /// `Div::id`'s address, for hooks on the ids Discord gives its own divs.
 pub static DIV_ID: AtomicUsize = AtomicUsize::new(0);
 
-/// Opens a native GPUI modal for `phoenix.ui.openPage` and triggers a GPUI
+/// Opens a native GPUI modal for `sunrise.ui.openPage` and triggers a GPUI
 /// redraw immediately.
 pub fn open_page(spec: PageModalSpec) -> u64 {
    open_page_closing(spec, None)
@@ -2875,7 +2875,7 @@ fn edit_secret(page: u64, key: &str, action: SecretAction, app: *mut c_void) {
          }
          drop(guard);
          let Some(text) = read_field(app, FieldSlot::Secret) else {
-            phoenix_ui_desktop::toast("Could not read the text field");
+            sunrise_ui_desktop::toast("Could not read the text field");
             return;
          };
          guard = active_modal();
@@ -2896,10 +2896,10 @@ fn edit_secret(page: u64, key: &str, action: SecretAction, app: *mut c_void) {
    drop(guard);
    if let Some(value) = value {
       page_work(move || {
-         phoenix_runtime::set_setting(
+         sunrise_runtime::set_setting(
             &field.plugin,
             &field.key,
-            phoenix_runtime::Chosen::Text(value),
+            sunrise_runtime::Chosen::Text(value),
          );
          (field.then)();
       });
@@ -2964,21 +2964,21 @@ fn toggle_preview(app: *mut c_void) {
 /// Parses `code` before it replaces `plugin`'s, so a typo shows where it is
 /// without reloading anything, then saves and reloads it.
 fn save_code(plugin: &str, code: &str) {
-   let saved = phoenix_runtime::installer::check(plugin, code)
-      .and_then(|()| phoenix_runtime::save_source(plugin, code.to_owned()));
+   let saved = sunrise_runtime::installer::check(plugin, code)
+      .and_then(|()| sunrise_runtime::save_source(plugin, code.to_owned()));
    let err = match saved {
       Ok(()) => {
          close_active();
-         phoenix_ui_desktop::toast(&format!("Saved & reloaded {plugin}"));
+         sunrise_ui_desktop::toast(&format!("Saved & reloaded {plugin}"));
          return;
       },
       Err(err) => err,
    };
    let (message, excerpt) = match err {
-      phoenix_runtime::Error::PluginSyntax { error, .. } => {
+      sunrise_runtime::Error::PluginSyntax { error, .. } => {
          (format!("Not saved: {error}"), Excerpt::of(code, error.at))
       },
-      phoenix_runtime::Error::PluginStart { error, .. } => {
+      sunrise_runtime::Error::PluginStart { error, .. } => {
          (
             format!("Not saved, it failed to start: {error}"),
             Excerpt::of(code, error.at),
@@ -3016,7 +3016,7 @@ pub fn force_redraw() {
 #[cfg(windows)]
 pub fn install_redraw(ix: &crate::located::LazyIndex<'_>) {
    match crate::located::get("gpui::window_validation", || {
-      phoenix_sigs::locate::gpui::window_validation(ix)
+      sunrise_sigs::locate::gpui::window_validation(ix)
    }) {
       Ok(offset) => {
          WINDOW_VAL_OFFSET.store(offset, Ordering::Release);
@@ -3808,7 +3808,7 @@ fn push_modal(sret: *mut RawVecAny, window: *mut c_void, cx: *mut c_void) {
       let app = unsafe { *(cx.cast::<*mut c_void>()) };
       if let Some(scrim) = build_overlay(window, app) {
          push_overlay(sret, scrim);
-         register_dismiss("sunbird-modal", window, app);
+         register_dismiss("sunrise-modal", window, app);
          MODAL_RENDERED.store(true, Ordering::Release);
       }
    });
@@ -3862,7 +3862,7 @@ unsafe extern "C" fn settings_layer_detour(
             None
          };
          if scrim.is_some() {
-            register_dismiss("sunbird-modal-over-settings", window, app);
+            register_dismiss("sunrise-modal-over-settings", window, app);
          }
          // Settings draws over the workspace's overlays, so banners go on it too.
          // SAFETY: Discord's live window and app during the Settings render.
@@ -4069,7 +4069,7 @@ fn coalesce<'a>(tokens: impl Iterator<Item = (u32, &'a str)>) -> Vec<(u32, Strin
 /// The plain text color and the syntax palette for code, light or dark with
 /// Discord's theme.
 fn code_colors() -> (u32, &'static SyntaxColors) {
-   let pal = crate::mana_theme::sunbird_palette();
+   let pal = crate::mana_theme::sunrise_palette();
    let syntax = if pal.bg_code.relative_luminance() > 0.35 {
       &SYNTAX_LIGHT
    } else {
@@ -4090,7 +4090,7 @@ const fn js_color(kind: Kind, syntax: &SyntaxColors, plain: u32) -> u32 {
 
 /// The rounded, scrolling box code sections draw in.
 fn code_frame(msym: &ModalSymbols, box_id: &str, monospace: bool) -> Option<RawDiv> {
-   let pal = crate::mana_theme::sunbird_palette();
+   let pal = crate::mana_theme::sunrise_palette();
    let mut box_div = gpui::v_stack(1.0)?;
    box_div = div_with_id(msym, box_div, box_id);
    gpui::style_div(&mut box_div, |s| {
@@ -4368,7 +4368,7 @@ fn build_page_body(
          gpui::style_div(&mut divider, |s| {
             s.length(s.at.size[1], gpui_px(1.0));
             s.solid_background(crate::mana_theme::color_to_hsla(
-               crate::mana_theme::sunbird_palette().border,
+               crate::mana_theme::sunrise_palette().border,
                Some(0.35),
             ));
          });
@@ -4387,7 +4387,7 @@ fn build_page_body(
          } => {
             let control = push_modal_button(
                gpui::h_row(0.0, false)?,
-               &format!("sunbird-setting-{sec_idx}"),
+               &format!("sunrise-setting-{sec_idx}"),
                &button.label,
                if button.danger {
                   BtnVariant::Critical
@@ -4445,7 +4445,7 @@ fn build_page_body(
                   };
                   push_modal_button(
                      row,
-                     &format!("sunbird-modal-btn-{sec_idx}-{btn_idx}"),
+                     &format!("sunrise-modal-btn-{sec_idx}-{btn_idx}"),
                      &b.label,
                      variant,
                      size,
@@ -4495,7 +4495,7 @@ fn build_page_body(
             danger,
          } => {
             let mut block = gpui::v_stack(6.0)?;
-            let pal = crate::mana_theme::sunbird_palette();
+            let pal = crate::mana_theme::sunrise_palette();
             gpui::style_div(&mut block, |s| {
                s.length(s.at.size[0], W_FULL);
                s.lengths(&s.at.padding, gpui_px(12.0));
@@ -4535,7 +4535,7 @@ fn build_page_body(
             highlight,
          } => {
             let mut block = titled_block(6.0, None, title.as_deref())?;
-            let id = format!("sunbird-code-{sec_idx}");
+            let id = format!("sunrise-code-{sec_idx}");
             if let Some(code_box) = build_code_box(msym, &id, text, *monospace, *highlight) {
                block = push_code_box(block, code_box, &id, page, sec_idx as u64);
             }
@@ -4694,7 +4694,7 @@ fn secret_control(
    let button = |row, label, variant, action| {
       push_modal_button(
          row,
-         &format!("sunbird-secret-{key}-{label}"),
+         &format!("sunrise-secret-{key}-{label}"),
          label,
          variant,
          BtnSize::Small,
@@ -4741,7 +4741,7 @@ fn masked_input(app: *mut c_void, window: *mut c_void, pending: &AtomicBool) -> 
    } else {
       read_field(app, FieldSlot::Secret)?.chars().take(16).count()
    };
-   let pal = crate::mana_theme::sunbird_palette();
+   let pal = crate::mana_theme::sunrise_palette();
    let mut field = gpui::h_row(0.0, false)?;
    gpui::style_div(&mut field, |s| {
       s.length(s.at.size[0], gpui_px(180.0));
@@ -4783,7 +4783,7 @@ struct Keybind<'a> {
 
 impl Keybind<'_> {
    fn build(&self) -> Option<RawDiv> {
-      let pal = crate::mana_theme::sunbird_palette();
+      let pal = crate::mana_theme::sunrise_palette();
       let mut field = gpui::h_row(8.0, true)?;
       gpui::style_div(&mut field, |s| {
          s.length(s.at.size[0], W_FULL);
@@ -4815,7 +4815,7 @@ impl Keybind<'_> {
       if let Some(on_reset) = self.on_reset {
          buttons = push_modal_button(
             buttons,
-            &format!("sunbird-keybind-{}-reset", self.id),
+            &format!("sunrise-keybind-{}-reset", self.id),
             "Reset",
             BtnVariant::Secondary,
             BtnSize::Small,
@@ -4829,7 +4829,7 @@ impl Keybind<'_> {
       };
       buttons = push_modal_button(
          buttons,
-         &format!("sunbird-keybind-{}-edit", self.id),
+         &format!("sunrise-keybind-{}-edit", self.id),
          label,
          variant,
          BtnSize::Small,
@@ -4839,7 +4839,7 @@ impl Keybind<'_> {
    }
 }
 
-/// Discord's own single select where this build has one, else Sunbird's
+/// Discord's own single select where this build has one, else Sunrise's
 /// dropdown showing `chosen`, with its menu of `options` (label, whether
 /// chosen, what picking it does) under it while `open`, checkmarks on chosen
 /// options when `checks`, and `toggle` opening and closing it.
@@ -4904,7 +4904,7 @@ impl Select<'_> {
    }
 }
 
-/// The page selects whose Sunbird dropdown is open, by page and node key (or
+/// The page selects whose Sunrise dropdown is open, by page and node key (or
 /// section place for a JS page). Discord's own select keeps its menu open
 /// itself.
 static OPEN_SELECTS: Mutex<BTreeSet<(u64, u32)>> = Mutex::new(BTreeSet::new());
@@ -4994,7 +4994,7 @@ fn icon_button(
       return None;
    }
    let path = icon.and_then(crate::icons::path);
-   let pal = crate::mana_theme::sunbird_palette();
+   let pal = crate::mana_theme::sunrise_palette();
    let filled = size.is_some() && (active || matches!(style, ButtonStyle::Primary));
    let color = |color| crate::mana_theme::color_to_hsla(color, None);
    let text = match style {
@@ -5075,7 +5075,7 @@ fn icon_button(
 
 impl Tree<'_> {
    fn id(&self, node: &PageNode) -> String {
-      format!("sunbird-tree-{}-{}", self.page, node.key)
+      format!("sunrise-tree-{}-{}", self.page, node.key)
    }
 
    fn children(&self, mut div: RawDiv, node: &PageNode) -> RawDiv {
@@ -5100,7 +5100,7 @@ impl Tree<'_> {
       if actions.is_empty() {
          return Some(row);
       }
-      let pal = crate::mana_theme::sunbird_palette();
+      let pal = crate::mana_theme::sunrise_palette();
       // Discord's message toolbar: a strip of icon buttons, each lit on
       // hover. Drawn from the dialog's own background and text, since a
       // theme's border colour can be anything.
@@ -5145,7 +5145,7 @@ impl Tree<'_> {
       let wrap = self.build(image)?;
       let mut ring = gpui::raw_div()?;
       let mut dot = gpui::raw_div()?;
-      let bg = crate::mana_theme::sunbird_palette().bg_surface;
+      let bg = crate::mana_theme::sunrise_palette().bg_surface;
       gpui::style_div(&mut ring, |s| {
          s.set(s.at.position, POSITION_ABSOLUTE);
          s.lengths(&[s.at.inset[1], s.at.inset[2]], gpui_px(-1.0));
@@ -5289,7 +5289,7 @@ impl Tree<'_> {
          },
          PageKind::Divider => {
             let mut line = gpui::raw_div()?;
-            let pal = crate::mana_theme::sunbird_palette();
+            let pal = crate::mana_theme::sunrise_palette();
             gpui::style_div(&mut line, |s| {
                s.length(s.at.size[0], W_FULL);
                s.length(s.at.size[1], gpui_px(1.0));
@@ -5320,7 +5320,7 @@ impl Tree<'_> {
             let fp = select_fingerprint(entries.iter().map(|e| (e.value.as_str(), e.label.as_str())));
             let action = register_select_action(&self.id(node), fp, self.picks(node, entries));
             let mut group = gpui::hosted::radio(
-               "sunbird-radio",
+               "sunrise-radio",
                self.element_key(node),
                &labels,
                picked,
@@ -5605,7 +5605,7 @@ impl Tree<'_> {
    /// A ghost button as a row of a list like Discord's settings sidebar:
    /// full width, flat, and filled while `active`.
    fn list_row(&self, node: &PageNode, label: &str, active: bool, disabled: bool) -> Option<RawDiv> {
-      let pal = crate::mana_theme::sunbird_palette();
+      let pal = crate::mana_theme::sunrise_palette();
       let color = |color, alpha| crate::mana_theme::color_to_hsla(color, alpha);
       let text = if active { color(pal.text, None) } else { color(pal.text_muted, None) };
       let mut row = gpui::h_row(8.0, false)?;
@@ -5849,7 +5849,7 @@ fn push_section(body: RawDiv, mut section: RawDiv, frame: SectionFrame) -> RawDi
 /// are the drag's while a hand holds a thumb, so the page's own spec never
 /// pulls it back mid-drag.
 fn slider_row(row: &SliderRow<'_>) -> Option<RawDiv> {
-   let pal = crate::mana_theme::sunbird_palette();
+   let pal = crate::mana_theme::sunrise_palette();
    // A value outside the scale is drawn and reported at the end it is past,
    // so a drag of the other thumb never hands the plugin back a value the
    // track does not reach.
@@ -5919,7 +5919,7 @@ fn rail(
    start: f32,
    span: f32,
    filled: bool,
-   pal: &crate::mana_theme::SunbirdPalette,
+   pal: &crate::mana_theme::SunrisePalette,
 ) -> Option<RawDiv> {
    let mut part = gpui::raw_div()?;
    gpui::style_div(&mut part, |s| {
@@ -5947,7 +5947,7 @@ fn thumb(
    // The pair as drawn, so a press during a settle starts from what is on
    // screen rather than a spec the plugin has yet to update.
    held: crate::slider::Held,
-   pal: &crate::mana_theme::SunbirdPalette,
+   pal: &crate::mana_theme::SunrisePalette,
 ) -> Option<RawDiv> {
    let (low, high) = held.at;
    let value = match which {
@@ -6271,7 +6271,7 @@ fn build_overlay(window: *mut c_void, app: *mut c_void) -> Option<RawDiv> {
          let mut footer = Vec::new();
          if dialog {
             footer.extend(footer_button(
-               "sunbird-modal-close",
+               "sunrise-modal-close",
                "Cancel",
                BtnVariant::Secondary,
                ModalAction::Close,
@@ -6286,7 +6286,7 @@ fn build_overlay(window: *mut c_void, app: *mut c_void) -> Option<RawDiv> {
                BtnVariant::Secondary
             };
             footer.extend(footer_button(
-               &format!("sunbird-page-footer-{index}"),
+               &format!("sunrise-page-footer-{index}"),
                &button.label,
                variant,
                ModalAction::PageButton(Arc::clone(&button.on_press)),
@@ -6294,7 +6294,7 @@ fn build_overlay(window: *mut c_void, app: *mut c_void) -> Option<RawDiv> {
          }
          if close {
             footer.extend(footer_button(
-               "sunbird-modal-close",
+               "sunrise-modal-close",
                "Close",
                BtnVariant::Secondary,
                ModalAction::Close,
@@ -6333,7 +6333,7 @@ fn build_overlay(window: *mut c_void, app: *mut c_void) -> Option<RawDiv> {
                         BtnVariant::Secondary
                      };
                      footer.extend(footer_button(
-                        &format!("sunbird-choice-{index}"),
+                        &format!("sunrise-choice-{index}"),
                         &button.label,
                         variant,
                         ModalAction::PageButton(button.on_press),
@@ -6364,7 +6364,7 @@ fn build_overlay(window: *mut c_void, app: *mut c_void) -> Option<RawDiv> {
             if let Some(excerpt) = &ed.excerpt
                && let Some(lines) = numbered_code_box(
                   msym,
-                  "sunbird-edit-excerpt",
+                  "sunrise-edit-excerpt",
                   excerpt.first,
                   &CodeLines::of(&excerpt.text),
                   excerpt.caret,
@@ -6373,7 +6373,7 @@ fn build_overlay(window: *mut c_void, app: *mut c_void) -> Option<RawDiv> {
                append(b, lines);
             }
             if let Some(code) = &ed.preview {
-               if let Some(view) = numbered_code_box(msym, "sunbird-edit-preview", 1, code, None) {
+               if let Some(view) = numbered_code_box(msym, "sunrise-edit-preview", 1, code, None) {
                   append(b, view);
                }
             } else if let Some(tf) = FIELD_SYM.get()
@@ -6414,25 +6414,25 @@ fn build_overlay(window: *mut c_void, app: *mut c_void) -> Option<RawDiv> {
          };
          let footer = [
             footer_button(
-               "sunbird-edit-cancel",
+               "sunrise-edit-cancel",
                "Cancel",
                BtnVariant::Secondary,
                ModalAction::Close,
             ),
             footer_button(
-               "sunbird-edit-copy",
+               "sunrise-edit-copy",
                "Copy Source",
                BtnVariant::Secondary,
                ModalAction::CopyCode,
             ),
             footer_button(
-               "sunbird-edit-preview",
+               "sunrise-edit-preview",
                preview,
                BtnVariant::Secondary,
                ModalAction::TogglePreview,
             ),
             footer_button(
-               "sunbird-edit-save",
+               "sunrise-edit-save",
                "Save & Reload",
                BtnVariant::Primary,
                ModalAction::SaveCode(ed.plugin.clone()),
@@ -6485,7 +6485,7 @@ fn build_overlay(window: *mut c_void, app: *mut c_void) -> Option<RawDiv> {
             }
          }
          let mut footer = Vec::from_iter(footer_button(
-            "sunbird-url-cancel",
+            "sunrise-url-cancel",
             "Cancel",
             BtnVariant::Secondary,
             ModalAction::Close,
@@ -6496,7 +6496,7 @@ fn build_overlay(window: *mut c_void, app: *mut c_void) -> Option<RawDiv> {
                FieldTarget::Prompt(_) => "Send",
             };
             footer.extend(footer_button(
-               "sunbird-url-install",
+               "sunrise-url-install",
                submit,
                BtnVariant::Primary,
                ModalAction::SubmitInstallUrl,
@@ -6508,7 +6508,7 @@ fn build_overlay(window: *mut c_void, app: *mut c_void) -> Option<RawDiv> {
                (
                   "Install Plugin from URL".to_owned(),
                   Some(
-                     "Paste an https:// URL pointing to a Sunbird .js or .wasm plugin.".to_owned(),
+                     "Paste an https:// URL pointing to a Sunrise .js or .wasm plugin.".to_owned(),
                   ),
                )
             },
@@ -6593,7 +6593,7 @@ fn build_overlay(window: *mut c_void, app: *mut c_void) -> Option<RawDiv> {
 mod tests {
    #[test]
    fn an_update_retires_only_the_sliders_it_dropped() {
-      use phoenix_runtime::{
+      use sunrise_runtime::{
          Align,
          PageKind,
          PageNode,
@@ -6635,10 +6635,10 @@ mod tests {
       let freed = {
          let mut held = PAGE_SLIDERS.lock().unwrap();
          for id in [
-            format!("sunbird-tree-{page}-1"),
-            format!("sunbird-tree-{page}-2"),
-            format!("sunbird-tree-{page}-3"),
-            format!("sunbird-tree-{other}-2"),
+            format!("sunrise-tree-{page}-1"),
+            format!("sunrise-tree-{page}-2"),
+            format!("sunrise-tree-{page}-3"),
+            format!("sunrise-tree-{other}-2"),
          ] {
             held.live.insert(id, state());
          }
@@ -6655,10 +6655,10 @@ mod tests {
       };
       retire_sliders(page, Some(&tree));
       let held = PAGE_SLIDERS.lock().unwrap();
-      assert!(held.live.contains_key(&format!("sunbird-tree-{page}-1")));
-      assert!(!held.live.contains_key(&format!("sunbird-tree-{page}-2")));
-      assert!(!held.live.contains_key(&format!("sunbird-tree-{page}-3")));
-      assert!(held.live.contains_key(&format!("sunbird-tree-{other}-2")));
+      assert!(held.live.contains_key(&format!("sunrise-tree-{page}-1")));
+      assert!(!held.live.contains_key(&format!("sunrise-tree-{page}-2")));
+      assert!(!held.live.contains_key(&format!("sunrise-tree-{page}-3")));
+      assert!(held.live.contains_key(&format!("sunrise-tree-{other}-2")));
       assert_eq!(held.free.len(), freed + 2);
    }
 
@@ -6733,7 +6733,7 @@ mod tests {
 
    #[test]
    fn code_lines_keep_a_comment_across_lines() {
-      use phoenix_runtime::highlight::Kind::{
+      use sunrise_runtime::highlight::Kind::{
          Comment,
          Plain,
       };
@@ -6766,7 +6766,7 @@ mod tests {
       let first_counter = Arc::clone(&first_hits);
       let fp = super::select_fingerprint([("recent", "Most recent"), ("custom", "Custom")]);
       let id = super::register_select_action(
-         "sunbird-set-pin-dms-pinOrder",
+         "sunrise-set-pin-dms-pinOrder",
          fp,
          vec![Arc::new(move || {
             first_counter.fetch_add(1, Ordering::Relaxed);
@@ -6786,7 +6786,7 @@ mod tests {
       let second_hits = Arc::new(AtomicUsize::new(0));
       let second_counter = Arc::clone(&second_hits);
       let same_id = super::register_select_action(
-         "sunbird-set-pin-dms-pinOrder",
+         "sunrise-set-pin-dms-pinOrder",
          fp,
          vec![Arc::new(move || {
             second_counter.fetch_add(1, Ordering::Relaxed);
@@ -6806,7 +6806,7 @@ mod tests {
       let reordered_fp =
          super::select_fingerprint([("custom", "Custom"), ("recent", "Most recent")]);
       let new_id = super::register_select_action(
-         "sunbird-set-pin-dms-pinOrder",
+         "sunrise-set-pin-dms-pinOrder",
          reordered_fp,
          vec![Arc::new(|| {})],
       );

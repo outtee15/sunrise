@@ -2,7 +2,7 @@
 //! of anyone Discord has not loaded into the "You don't have access to this
 //! link" modal.
 
-use phoenix_hook::arm64::Insn;
+use sunrise_hook::arm64::Insn;
 
 use crate::{
    Found,

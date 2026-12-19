@@ -1,5 +1,5 @@
-//! `phoenix.ui.patchView`: plugin rows drawn around a GPUI view Discord
-//! renders, found by its Rust type name ([`phoenix_sigs::locate::views`]).
+//! `sunrise.ui.patchView`: plugin rows drawn around a GPUI view Discord
+//! renders, found by its Rust type name ([`sunrise_sigs::locate::views`]).
 //!
 //! Each view renders through a cached-view closure whose entry writes the
 //! finished `AnyElement` to its return slot. The entries a patch names are
@@ -24,7 +24,7 @@ use std::{
    },
 };
 
-use phoenix_sigs::locate::views::ViewEntry;
+use sunrise_sigs::locate::views::ViewEntry;
 
 use crate::gpui::{
    self,
@@ -62,7 +62,7 @@ pub fn install(ix: &crate::located::LazyIndex<'_>) {
          log::info!("views: {} named render entries", found.entries.len());
          let _ = FOUND.set(found.entries);
       },
-      Err(err) => log::warn!("views: {err}, phoenix.ui.patchView stays off"),
+      Err(err) => log::warn!("views: {err}, sunrise.ui.patchView stays off"),
    }
 }
 
@@ -185,7 +185,7 @@ macro_rules! detours {
 detours!(0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31);
 
 /// Hooks render entry `entry`, once. A hook goes in while Discord runs, as
-/// `phoenix.native.hook` does.
+/// `sunrise.native.hook` does.
 fn hook(entry: usize) -> Result<(), String> {
    let _held = HOOKING.lock().unwrap_or_else(PoisonError::into_inner);
    if SLOTS
@@ -198,8 +198,8 @@ fn hook(entry: usize) -> Result<(), String> {
       .iter()
       .position(|(hooked, _)| hooked.load(Ordering::Acquire) == 0)
       .ok_or("every view hook is taken")?;
-   let image = &phoenix_runtime::state()
-      .ok_or("Sunbird has not started")?
+   let image = &sunrise_runtime::state()
+      .ok_or("Sunrise has not started")?
       .image;
    // SAFETY: `entry` is a render entry `sigs` decoded, with `RenderFn`'s
    // signature, and the detour forwards every argument to the original.

@@ -1,4 +1,4 @@
-//! Checks a running client through its debug shell: that Sunbird's hooks
+//! Checks a running client through its debug shell: that Sunrise's hooks
 //! landed, that its plugins started, and that the rows of its cache the
 //! plugins read still parse as the rows the harness's Discord writes.
 //!
@@ -24,7 +24,7 @@ use std::{
    },
 };
 
-use phoenix_runtime::{
+use sunrise_runtime::{
    Chosen,
    MountSlot,
 };
@@ -142,7 +142,7 @@ pub fn ask(shell: &str, token: &str, method: &str, path: &str, body: &[u8]) -> R
    stream.set_read_timeout(Some(WAIT)).map_err(failed)?;
    write!(
       stream,
-      "{method} {path} HTTP/1.1\r\nHost: {shell}\r\nX-Sunbird-Token: {token}\r\nContent-Length: \
+      "{method} {path} HTTP/1.1\r\nHost: {shell}\r\nX-Sunrise-Token: {token}\r\nContent-Length: \
        {}\r\nConnection: close\r\n\r\n",
       body.len()
    )
@@ -248,7 +248,7 @@ pub fn count(shell: &str, token: &str, query: &str) -> Result<usize, Error> {
       shell,
       token,
       "counting cache rows",
-      &format!("return (await phoenix.stores.sql({query:?})).length;"),
+      &format!("return (await sunrise.stores.sql({query:?})).length;"),
    )?;
    found.parse().map_err(|_| {
       Error::Shape {
@@ -274,7 +274,7 @@ fn blank_rows(shell: &str, token: &str, table: Table) -> Result<Vec<String>, Err
                : typeof value === "string" ? ""
                : typeof value === "number" ? 0
                : value;
-            const rows = await phoenix.stores.sql({query:?});
+            const rows = await sunrise.stores.sql({query:?});
             return JSON.stringify(rows.map(row => JSON.stringify(blank(JSON.parse(row.v)))));"#
       ),
    )?;
@@ -464,7 +464,7 @@ pub fn record_elements(shell: &str, token: &str, record: bool) -> Result<(), Err
    ask(shell, token, "POST", PATH, &body).map(drop)
 }
 
-/// A slot whose buttons Sunbird names.
+/// A slot whose buttons Sunrise names.
 struct Place {
    slot:   &'static str,
    /// The hook that draws them.
@@ -479,19 +479,19 @@ const PLACES: [Place; 3] = [
    Place {
       slot:   "composer-actions",
       hook:   "composer_buttons",
-      prefix: "sunbird-composer-",
+      prefix: "sunrise-composer-",
       anchor: "emoji-tooltip",
    },
    Place {
       slot:   "account-actions",
       hook:   "user_panel",
-      prefix: "sunbird-account-",
+      prefix: "sunrise-account-",
       anchor: "account-row",
    },
    Place {
       slot:   "header-actions",
       hook:   "toolbar",
-      prefix: "sunbird-header-",
+      prefix: "sunrise-header-",
       anchor: "channel-header",
    },
 ];

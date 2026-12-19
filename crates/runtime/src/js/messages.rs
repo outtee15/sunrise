@@ -1,4 +1,4 @@
-//! `phoenix.messages`, local-only messages.
+//! `sunrise.messages`, local-only messages.
 
 use rquickjs::{
    Ctx,
@@ -11,7 +11,7 @@ use serde_json::value::RawValue;
 
 use crate::local;
 
-/// `phoenix.messages`, local-only messages.
+/// `sunrise.messages`, local-only messages.
 pub fn messages_object<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<Object<'js>> {
    let messages = Object::new(ctx.clone())?;
    messages.set(

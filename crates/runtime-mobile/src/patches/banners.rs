@@ -12,13 +12,13 @@ use std::{
    },
 };
 
-use phoenix_ui_mobile::{
+use sunrise_ui_mobile::{
    Op,
    Prop,
    ViewKind,
    prop,
 };
-use phoenix_wire::Value;
+use sunrise_wire::Value;
 
 use crate::{
    bridge,
@@ -483,7 +483,7 @@ pub fn busy() -> bool {
 
 pub fn dismiss(id: u32) -> Vec<Op> {
    let (ops, notify_js) = patches().close_banner(id);
-   if notify_js && let Some(engine) = phoenix_runtime::engine() {
+   if notify_js && let Some(engine) = sunrise_runtime::engine() {
       banner_closed(&engine, id);
    }
    ops
@@ -494,11 +494,11 @@ pub fn pressed(id: u32) -> Vec<Op> {
    match action {
       BannerAction::None => {},
       BannerAction::ApplyUpdate => {
-         phoenix_runtime::update::apply();
+         sunrise_runtime::update::apply();
       },
       BannerAction::OpenSite => {
-         if let Err(err) = crate::picker::open(phoenix_runtime::update::SITE) {
-            log::error!("opening {}: {err}", phoenix_runtime::update::SITE);
+         if let Err(err) = crate::picker::open(sunrise_runtime::update::SITE) {
+            log::error!("opening {}: {err}", sunrise_runtime::update::SITE);
          }
       },
       BannerAction::OpenDiscordUpdate => {
@@ -506,7 +506,7 @@ pub fn pressed(id: u32) -> Vec<Op> {
          crate::discord_update::open_page();
       },
       BannerAction::JsCallback => {
-         if let Some(engine) = phoenix_runtime::engine() {
+         if let Some(engine) = sunrise_runtime::engine() {
             banner_press(&engine, id);
          }
       },

@@ -9,8 +9,8 @@ use std::{
    sync::OnceLock,
 };
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::locate::{
+use sunrise_hook::image::Image;
+use sunrise_sigs::locate::{
    Frame,
    profiles::{
       FriendRow,
@@ -95,7 +95,7 @@ pub fn install(image: &Image<'static>, ix: &crate::located::LazyIndex<'_>) {
 /// Island code handing the detour `frame` after the target's `args`
 /// arguments, then `kept`.
 fn island(image: &Image<'_>, args: usize, frame: Frame, kept: Option<Frame>) -> Vec<u8> {
-   let abi = phoenix_hook::x86::Abi::of(image);
+   let abi = sunrise_hook::x86::Abi::of(image);
    let mut code = frame.island(abi.arg(args));
    if let Some(kept) = kept {
       code.extend(kept.island(abi.arg(args + 1)));

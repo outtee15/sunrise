@@ -6,7 +6,7 @@ use std::{
    ops::Range,
 };
 
-use phoenix_hook::arm64::Insn;
+use sunrise_hook::arm64::Insn;
 
 use crate::{
    Found,

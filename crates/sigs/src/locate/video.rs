@@ -1,7 +1,7 @@
 //! Linux video playback's decoder allowlist and HTTP source check.
 
 use iced_x86::Mnemonic;
-use phoenix_hook::{
+use sunrise_hook::{
    arm64::Insn,
    image::Image,
 };

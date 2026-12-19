@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")"
 live=$PWD
 data=$live/data
-app=$live/Sunbird.app
+app=$live/Sunrise.app
 
 case ${1-} in
 trust)
@@ -24,26 +24,26 @@ desktop) ;;
 *) exec sudo launchctl asuser "$(id -u)" sudo -u "$(id -un)" sh "$live/guest.sh" desktop ;;
 esac
 
-mkdir -p "$data/sunbird/plugins"
+mkdir -p "$data/sunrise/plugins"
 cp fake/*.json "$data/"
-cp plugins/*.wasm "$data/sunbird/plugins/"
-# The probe installs the canary itself, and a first start would open Sunbird's welcome dialog.
-rm "$data/sunbird/plugins/canary.wasm"
-echo onboarded=true > "$data/sunbird/launcher.conf"
+cp plugins/*.wasm "$data/sunrise/plugins/"
+# The probe installs the canary itself, and a first start would open Sunrise's welcome dialog.
+rm "$data/sunrise/plugins/canary.wasm"
+echo onboarded=true > "$data/sunrise/launcher.conf"
 
-# The copy sunbird-macos.sh makes: Discord's own signature refuses DYLD_INSERT_LIBRARIES.
+# The copy sunrise-macos.sh makes: Discord's own signature refuses DYLD_INSERT_LIBRARIES.
 cp -cR discord "$app"
 plist=$app/Contents/Info.plist
 plutil -insert LSEnvironment -xml '<dict/>' "$plist" 2> /dev/null || true
-plutil -replace LSEnvironment.DYLD_INSERT_LIBRARIES -string "$live/libphoenix.dylib" "$plist"
-plutil -replace LSEnvironment.SUNBIRD -string "$app" "$plist"
-plutil -replace LSEnvironment.SUNBIRD_DEVTOOLS -string 1 "$plist"
+plutil -replace LSEnvironment.DYLD_INSERT_LIBRARIES -string "$live/libsunrise.dylib" "$plist"
+plutil -replace LSEnvironment.SUNRISE -string "$app" "$plist"
+plutil -replace LSEnvironment.SUNRISE_DEVTOOLS -string 1 "$plist"
 plutil -replace LSEnvironment.LIBDISCORD_DATA_DIR -string "$data" "$plist"
 codesign --force --sign - "$app" 2> /dev/null
 
 # Discord reads the default keychain, and macOS asks for a keychain's password before it hands
 # an item to a program that is neither on the item's list nor in its partitions.
-keychain=$HOME/Library/Keychains/sunbird-live.keychain-db
+keychain=$HOME/Library/Keychains/sunrise-live.keychain-db
 token=$(printf '%070d' 0)
 secrets="{\"v\":1,\"entries\":{\"1\":{\"token\":\"$token\"},\"multi:1\":{\"token\":\"$token\"}}}"
 hash=$(codesign -dvvv "$app" 2>&1 | sed -n 's/^CDHash=//p')

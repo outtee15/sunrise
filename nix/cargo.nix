@@ -96,7 +96,7 @@ in
   common = {
     inherit src version;
     cargoVendorDir = vendor craneNightly;
-    pname = "sunbird";
+    pname = "sunrise";
     strictDeps = true;
     CARGO_PROFILE = "dev";
     nativeBuildInputs = [
@@ -135,8 +135,8 @@ in
     };
 
   windowsApps = [
-    "phoenix-loader"
-    "phoenix-inject"
+    "sunrise-loader"
+    "sunrise-inject"
   ];
   windows =
     arch: rustflags:

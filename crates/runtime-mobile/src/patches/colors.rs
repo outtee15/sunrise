@@ -1,4 +1,4 @@
-//! `phoenix.ui.remapColors`: colour swaps applied to every batch Rust sends.
+//! `sunrise.ui.remapColors`: colour swaps applied to every batch Rust sends.
 //!
 //! The map applies in the sink, so it reaches the screens no other patch
 //! targets (settings pages, sheets, menus, toasts). Views already on screen
@@ -16,7 +16,7 @@ use std::sync::{
    },
 };
 
-use phoenix_ui_mobile::{
+use sunrise_ui_mobile::{
    Op,
    recolor::{
       ColorMap,

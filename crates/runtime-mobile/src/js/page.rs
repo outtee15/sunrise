@@ -1,7 +1,7 @@
 //! Profile tab pages drawn from blocks, and full-screen pages from
-//! `phoenix.ui.openPage`.
+//! `sunrise.ui.openPage`.
 
-use phoenix_runtime::js::{
+use sunrise_runtime::js::{
    Engine,
    checked_icon,
    image_allowed,

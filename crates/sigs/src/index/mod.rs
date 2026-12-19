@@ -22,7 +22,7 @@ use std::{
    sync::OnceLock,
 };
 
-use phoenix_hook::{
+use sunrise_hook::{
    arm64::Insn,
    image::Image,
    sorted,
@@ -72,7 +72,7 @@ pub struct StrSlot {
 pub const PARTS_VERSION: u32 = 1;
 
 /// An [`Index`]'s tables as plain arrays, which cross between two copies of
-/// this crate built apart (Sunbird's and a native plugin library's) in one
+/// this crate built apart (Sunrise's and a native plugin library's) in one
 /// process. Addresses are absolute.
 #[derive(Clone, Copy)]
 #[repr(C)]
@@ -1291,7 +1291,7 @@ fn borrows_frame(steps: &[Step]) -> bool {
 pub(crate) mod test_image {
    use std::borrow::Cow;
 
-   use phoenix_hook::image::{
+   use sunrise_hook::image::{
       Format,
       FunctionStarts,
       Image,
@@ -1323,7 +1323,7 @@ pub(crate) mod test_image {
          guard_dispatch: None,
          pointer_width: 8,
          function_starts: None,
-         data_hits: phoenix_hook::image::DataHits::default(),
+         data_hits: sunrise_hook::image::DataHits::default(),
       }
    }
 
@@ -1347,7 +1347,7 @@ pub(crate) mod test_image {
 mod share_tests {
    use std::borrow::Cow;
 
-   use phoenix_hook::image::{
+   use sunrise_hook::image::{
       Format,
       Image,
       Segment,

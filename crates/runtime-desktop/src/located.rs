@@ -1,9 +1,9 @@
-//! What the locators found on this Discord build, kept in the Sunbird home so
+//! What the locators found on this Discord build, kept in the Sunrise home so
 //! the next start reuses it instead of reading the 500 MB binary again, which
-//! is most of the time Sunbird adds to Discord's start.
+//! is most of the time Sunrise adds to Discord's start.
 //!
 //! The saved results are keyed to the exact Discord file and to the locators'
-//! own sources ([`phoenix_sigs::SOURCE`]), so an update to either reads the
+//! own sources ([`sunrise_sigs::SOURCE`]), so an update to either reads the
 //! binary again once. Addresses are saved with the image's base and moved to
 //! the new one on load, since ASLR picks a fresh base each start.
 
@@ -27,19 +27,19 @@ use std::{
    thread,
 };
 
-use phoenix_hook::image::Image;
-use phoenix_runtime::located::{
+use sunrise_hook::image::Image;
+use sunrise_runtime::located::{
    rebase,
    save as write_cache,
    span,
 };
 #[cfg(x86_desktop)]
-use phoenix_sigs::locate::profiles::{
+use sunrise_sigs::locate::profiles::{
    self,
    FriendRow,
    ProfileName,
 };
-use phoenix_sigs::{
+use sunrise_sigs::{
    Found,
    index::{
       Index,
@@ -188,7 +188,7 @@ impl<'img> LazyIndex<'img> {
       }
    }
 
-   /// [`phoenix_sigs::locate::hookable`] read from the image, so a warm start
+   /// [`sunrise_sigs::locate::hookable`] read from the image, so a warm start
    /// never builds the index for it.
    pub fn hookable(&self, func: usize) -> Found<String> {
       #[cfg(target_arch = "x86_64")]
@@ -197,11 +197,11 @@ impl<'img> LazyIndex<'img> {
       #[cfg(not(target_arch = "x86_64"))]
       match self.image.function_bounds(func) {
          Some((start, end)) if start == func => {
-            phoenix_sigs::locate::opening_hookable(self.image, func, end)
+            sunrise_sigs::locate::opening_hookable(self.image, func, end)
                .map(|()| format!("{func:#x}"))
          },
          // A leaf missing from the unwind table, which only the index lists.
-         _ => phoenix_sigs::locate::hookable(self, func),
+         _ => sunrise_sigs::locate::hookable(self, func),
       }
    }
 }
@@ -354,9 +354,9 @@ pub static ELEMENT_PAINTS: Locator<locate::paint::Paints> =
 pub static SCENE_DRAW: Locator<SceneDraw> =
    Locator::new("mana_theme::scene_draw", |ix| mana_theme::scene_draw(ix));
 #[cfg(all(x86_desktop, any(windows, target_os = "linux")))]
-pub static WINDOW_FRAMES: Locator<phoenix_sigs::locate::frames::WindowFrames> =
+pub static WINDOW_FRAMES: Locator<sunrise_sigs::locate::frames::WindowFrames> =
    Locator::new("frames::window_frames", |ix| {
-      phoenix_sigs::locate::frames::window_frames(ix)
+      sunrise_sigs::locate::frames::window_frames(ix)
    });
 pub static MARK_READ: Locator<MarkRead> = Locator::new("menu::mark_read", |ix| menu::mark_read(ix));
 pub static VOICE_CONTROLS: Locator<locate::voice_controls::VoiceControls> =
@@ -365,7 +365,7 @@ pub static VOICE_CONTROLS: Locator<locate::voice_controls::VoiceControls> =
    });
 pub static USER_SETTINGS_SET: Locator<usize> =
    Locator::new("settings::user_settings_set", |ix| {
-      phoenix_sigs::locate::settings::user_settings_set(ix)
+      sunrise_sigs::locate::settings::user_settings_set(ix)
    });
 pub static BUILTIN_TABLE: Locator<BuiltinTable> =
    Locator::new("commands::builtin_table", |ix| commands::builtin_table(ix));
@@ -423,7 +423,7 @@ pub static PENDING_COUNTS: Locator<PendingCounts> =
    Locator::new("counts::pending_counts", |ix| counts::pending_counts(ix));
 pub static UNREAD_BADGE: Locator<locate::CodePatch> =
    Locator::new("badge::unread_badge", |ix| {
-      phoenix_sigs::locate::badge::unread_badge(ix)
+      sunrise_sigs::locate::badge::unread_badge(ix)
    });
 pub static SELECTABLE: Locator<Selectable> =
    Locator::new("selectable::selectable", |ix| selectable::selectable(ix));
@@ -742,7 +742,7 @@ fn key(image: &Image<'_>) -> String {
       },
       |id| fnv(id.as_bytes()),
    );
-   format!("{}:{size}:{modified}:{build}", phoenix_sigs::SOURCE)
+   format!("{}:{size}:{modified}:{build}", sunrise_sigs::SOURCE)
 }
 
 fn fnv(bytes: &[u8]) -> u64 {

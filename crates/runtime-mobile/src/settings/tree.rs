@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use phoenix_ui_mobile::{
+use sunrise_ui_mobile::{
    Node,
    Prop,
    Props,
@@ -13,7 +13,7 @@ use phoenix_ui_mobile::{
    },
    set_prop,
 };
-use phoenix_wire::Value;
+use sunrise_wire::Value;
 
 use crate::settings::{
    Press,

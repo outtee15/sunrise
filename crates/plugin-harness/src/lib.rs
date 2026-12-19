@@ -40,14 +40,14 @@ pub use app::{
 };
 pub use discord::Device;
 pub use live::Live;
-pub use phoenix_runtime::HeldKeys;
+pub use sunrise_runtime::HeldKeys;
 pub use probe::{
    Report,
    buttons,
    canary,
    probe,
 };
-pub use phoenix_runtime::{
+pub use sunrise_runtime::{
    DmChannelMove,
    DmListLayoutSpec,
    DmSectionEvent,

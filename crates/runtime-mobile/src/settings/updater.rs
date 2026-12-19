@@ -1,14 +1,14 @@
-//! The Discord update page: what the update brings and what Sunbird checked,
+//! The Discord update page: what the update brings and what Sunrise checked,
 //! then the overall progress over a list of steps that grows as each starts,
 //! each with its own bar as on the site's patcher, and the failure or the
 //! hand-off to Android's installer.
 
-use phoenix_ui_mobile::{
+use sunrise_ui_mobile::{
    Prop,
    ViewKind,
    prop,
 };
-use phoenix_wire::Value;
+use sunrise_wire::Value;
 
 use crate::{
    discord_update::{
@@ -115,9 +115,9 @@ fn offer(build: &Build, installed: &str) -> Tree {
          chip("Login kept"),
       ]),
       column(10.0, vec![
-         label("What Sunbird checked", 13.0, 700, Color::Muted.argb()),
+         label("What Sunrise checked", 13.0, 700, Color::Muted.argb()),
          check("Discord's own signature on every file"),
-         check("Sunbird's patches and plugin hooks fit this build"),
+         check("Sunrise's patches and plugin hooks fit this build"),
          check("Each download matches before it installs"),
       ]),
       button(

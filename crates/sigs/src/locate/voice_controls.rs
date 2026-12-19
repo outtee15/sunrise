@@ -1,5 +1,5 @@
 //! Discord's own mute, deafen and leave-voice entry points, for
-//! `phoenix.discord.voice`.
+//! `sunrise.discord.voice`.
 //!
 //! Each starts its op a few single-caller steps below the buttons. Walking up
 //! from the op's type name, mute and deafen end at the first function not

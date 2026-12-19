@@ -1,5 +1,5 @@
 [package]
-name              = "phoenix-loader"
+name              = "sunrise-loader"
 description       = "The injected library, a constructor that starts phoenix inside the host"
 edition.workspace = true
 license.workspace = true
@@ -11,13 +11,13 @@ name       = "phoenix"
 
 [dependencies]
 log             = { workspace = true }
-phoenix-runtime = { workspace = true }
+sunrise-runtime = { workspace = true }
 
 [target."cfg(unix)".dependencies]
 base64       = { workspace = true }
 libc         = { workspace = true }
 misstep      = { workspace = true }
-phoenix-sigs = { workspace = true }
+sunrise-sigs = { workspace = true }
 serde_json   = { workspace = true }
 zip          = { workspace = true }
 
@@ -25,10 +25,10 @@ zip          = { workspace = true }
 android_logger = { workspace = true }
 
 [target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
-phoenix-runtime-mobile = { workspace = true }
+sunrise-runtime-mobile = { workspace = true }
 
 [target.'cfg(any(windows, target_os = "macos", target_os = "linux"))'.dependencies]
-phoenix-runtime-desktop = { workspace = true }
+sunrise-runtime-desktop = { workspace = true }
 
 [lints]
 workspace = true

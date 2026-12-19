@@ -4,12 +4,12 @@
 //! apply, which drops the unread dot when it is off but re-applies every other
 //! state, so a count still shows on the taskbar. The apply is patched to leave
 //! the setting in charge of the whole badge (see
-//! [`phoenix_sigs::locate::badge`]), which also clears an icon the off setting
+//! [`sunrise_sigs::locate::badge`]), which also clears an icon the off setting
 //! no longer wants: the patch makes the apply read `None` where it read the
 //! count, so the platform setter runs and takes the overlay away.
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::locate;
+use sunrise_hook::image::Image;
+use sunrise_sigs::locate;
 
 /// Patches the badge apply during [`crate::prepare`].
 pub fn install(image: &Image<'static>, ix: &crate::located::LazyIndex<'_>) {

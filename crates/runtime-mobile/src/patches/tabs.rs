@@ -12,7 +12,7 @@
 //! - Rust sizes the pager to its open page. A plugin page reports its height
 //!   with `layout`, and Rust's height comes back when one of its tabs opens.
 
-use phoenix_ui_mobile::{
+use sunrise_ui_mobile::{
    Node,
    Prop,
    Props,
@@ -20,7 +20,7 @@ use phoenix_ui_mobile::{
    prop,
    templates,
 };
-use phoenix_wire::Value;
+use sunrise_wire::Value;
 
 use crate::patches::{
    Block,

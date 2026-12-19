@@ -1,5 +1,5 @@
 //! Plugin icons and text after the author's name in message headers
-//! (`phoenix.ui.addMessageHeaderDecoration`) on Desktop Phoenix.
+//! (`sunrise.ui.addMessageHeaderDecoration`) on Desktop Phoenix.
 //!
 //! Headers are Discord's own `Rc<Node>` trees, not GPUI elements. Each display
 //! mode's header row adds the name wrapper with one `child_node` call, found by
@@ -26,9 +26,9 @@ use std::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_runtime::Decoration;
-use phoenix_sigs::locate::{
+use sunrise_hook::image::Image;
+use sunrise_runtime::Decoration;
+use sunrise_sigs::locate::{
    Frame,
    header,
 };
@@ -326,7 +326,7 @@ pub fn install(image: &Image<'static>, found: Result<Located, String>) {
    if SYMBOLS.set(symbols).is_err() {
       return;
    }
-   let frame = frame.island(phoenix_hook::x86::Abi::of(image).arg(2));
+   let frame = frame.island(sunrise_hook::x86::Abi::of(image).arg(2));
    for (site, detour) in sites.into_iter().zip(detours) {
       // SAFETY: runs from `prepare` before Discord threads execute; the island
       // only sets the third argument register, which the two-argument
@@ -379,7 +379,7 @@ pub fn locate(image: &Image<'_>, ix: &crate::located::LazyIndex<'_>) -> Result<L
    Ok((
       symbols,
       sites,
-      Frame::of(phoenix_hook::x86::Abi::of(image)),
+      Frame::of(sunrise_hook::x86::Abi::of(image)),
       tinted,
    ))
 }
@@ -498,7 +498,7 @@ fn resolver() -> &'static mpsc::Sender<u64> {
    RESOLVER.get_or_init(|| {
       let (tx, rx) = mpsc::channel::<u64>();
       let _ = std::thread::Builder::new()
-         .name("sunbird-authors".to_owned())
+         .name("sunrise-authors".to_owned())
          .spawn(move || {
             while let Ok(message_id) = rx.recv() {
                let Some(revision) = AUTHORS.read().ok().and_then(|map| {
@@ -533,7 +533,7 @@ static WITH_HEADER: LazyLock<RwLock<BoundedCache<()>>> =
 
 /// Whether anything draws in message headers.
 fn active() -> bool {
-   HEADERS.active() || phoenix_runtime::wasm_decorates(Decoration::MessageHeader)
+   HEADERS.active() || sunrise_runtime::wasm_decorates(Decoration::MessageHeader)
 }
 
 /// Whether `message_id`'s header rendered, which takes its `message-header`
@@ -558,7 +558,7 @@ fn drawn_for_message(message_id: u64) -> Vec<RenderedAccessory> {
    } else {
       Vec::new()
    };
-   if phoenix_runtime::wasm_decorates(Decoration::MessageHeader) {
+   if sunrise_runtime::wasm_decorates(Decoration::MessageHeader) {
       if !has_header(message_id)
          && let Ok(mut seen) = WITH_HEADER.write()
       {
@@ -791,7 +791,7 @@ fn append_drawn(
 }
 
 /// Message header decorations on arm64
-/// ([`phoenix_sigs::locate::header::message_header`]).
+/// ([`sunrise_sigs::locate::header::message_header`]).
 #[cfg(arm64_desktop)]
 pub mod arm64 {
    use std::{
@@ -800,7 +800,7 @@ pub mod arm64 {
       sync::OnceLock,
    };
 
-   use phoenix_hook::image::{
+   use sunrise_hook::image::{
       Image,
       sret_caller,
    };
@@ -898,7 +898,7 @@ pub mod arm64 {
          return;
       }
       let tints = crate::located::get("header::name_color", || {
-         phoenix_sigs::locate::header::name_color(ix, &header)
+         sunrise_sigs::locate::header::name_color(ix, &header)
       })
       .inspect_err(|err| log::warn!("desktop headers: {err}, names keep their color"))
       .is_ok_and(|color| color.producers.contains(&name_producer));

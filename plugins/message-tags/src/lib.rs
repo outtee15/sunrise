@@ -9,8 +9,8 @@ use std::{
    },
 };
 
-use exports::sunbird::plugin::ui_handler::Event;
-use sunbird::plugin::{
+use exports::sunrise::plugin::ui_handler::Event;
+use sunrise::plugin::{
    commands::{
       Branch,
       Command,
@@ -60,7 +60,7 @@ const LONGEST_NAME: usize = 32;
 const LISTED_CHARS: usize = 72;
 const SENDS: &str = "Sends your saved text";
 
-#[derive(Clone, Copy, PartialEq, Eq, sunbird_sdk::Tag)]
+#[derive(Clone, Copy, PartialEq, Eq, sunrise_sdk::Tag)]
 enum Hook {
    Manage,
 }
@@ -421,7 +421,7 @@ fn define_pick_shortcut() {
 
 struct MessageTags;
 
-#[sunbird_sdk::plugin(
+#[sunrise_sdk::plugin(
    grants: [],
    description: "Saves text as tags that /name sends or a shortcut types, managed with /tags",
    version: "0.1.0",

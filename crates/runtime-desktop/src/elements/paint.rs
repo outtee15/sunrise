@@ -13,11 +13,11 @@ use std::cell::{
    RefCell,
 };
 
-use phoenix_sigs::{
+use sunrise_sigs::{
    layout,
    locate::paint::QuadShape,
 };
-use phoenix_themes::elements::{
+use sunrise_themes::elements::{
    Sheet,
    props::{
       Edges,
@@ -291,7 +291,7 @@ fn restyle(quad: &mut Quad, host: &Quad, prop: &Prop) {
 
 #[cfg(test)]
 mod tests {
-   use phoenix_themes::{
+   use sunrise_themes::{
       Color,
       ThemeSpec,
    };

@@ -266,7 +266,7 @@ def build_markdown(schema: dict) -> str:
         f"{sum(len(v['methods']) for v in schema['hostModules'].values())} methods)"
     )
     lines.append("")
-    lines.append("Call via `phoenix.bridge.invoke(moduleId, methodId, args, body)`.")
+    lines.append("Call via `sunrise.bridge.invoke(moduleId, methodId, args, body)`.")
     lines.append("")
     lines.append("| Module | ID | Methods (`name: id`) |")
     lines.append("| --- | ---: | --- |")

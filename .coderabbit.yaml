@@ -99,14 +99,14 @@ reviews:
         blocking subprocesses on the QuickJS thread, and call macOS main-thread-only APIs on the
         main thread. Timers start at first draw, shared state has one writer, and sleeps or a
         thread per item become one event-driven worker. Debug-only surfaces (/ui/screen,
-        /ui/input, phoenix.native) stay in debug builds. A port must not change existing x86
+        /ui/input, sunrise.native) stay in debug builds. A port must not change existing x86
         install order or gating. Invasive behavior (login items, binary patches, swizzles, hooks
         installed for every user) defaults off, and a config flag must match the OS state it
         claims.
     - path: "crates/runtime/**"
       instructions: >-
         New plugin APIs belong here in Rust and reach plugins through the phoenix global. A new
-        phoenix.ui method works on every platform or returns a no-op handle; it never ships as a
+        sunrise.ui method works on every platform or returns a no-op handle; it never ships as a
         dead stub. Permissions are the coarse grants in permissions.rs (gateway, discord, http,
         messages, hooks), never per-endpoint lists, and APIs that read or rewrite outgoing
         messages need a grant. A permission change must not break updates for installed plugins.
@@ -130,10 +130,10 @@ reviews:
       instructions: >-
         Plugins stay thin TypeScript over the phoenix API, with no runtime prelude and no
         per-plugin tsconfig or build config. Each plugin needs a typed manifest.ts whose
-        permissions match what the plugin calls (phoenix.discord needs discord, local UI needs
+        permissions match what the plugin calls (sunrise.discord needs discord, local UI needs
         none), and the PR body explains each permission. Code must pass `tsc -p
         plugins/tsconfig.json` (ES2023, no DOM, so no atob or btoa) and QuickJS lacks
-        URLSearchParams. Use 2-space indent and phoenix.log. Plugins send no account API requests
+        URLSearchParams. Use 2-space indent and sunrise.log. Plugins send no account API requests
         of their own; they read the store, the gateway, or onResponse. Parse untrusted JSON as
         unknown with guards. HTTP loops need a page cap and 429 handling. Flag hot-path work in
         per-message, per-send, or per-pick handlers (store reads, LIKE queries, extra requests,

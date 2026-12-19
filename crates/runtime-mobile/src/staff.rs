@@ -10,7 +10,7 @@
 
 use std::ffi::c_void;
 
-use phoenix_hook::image::Image;
+use sunrise_hook::image::Image;
 
 pub fn start(image: &'static Image<'static>) {
    imp::start(image);
@@ -39,8 +39,8 @@ mod imp {
       sync::OnceLock,
    };
 
-   use phoenix_hook::image::Image;
-   use phoenix_sigs::{
+   use sunrise_hook::image::Image;
+   use sunrise_sigs::{
       StaffField as Field,
       locate::staff,
    };
@@ -78,7 +78,7 @@ mod imp {
          let value = state.byte_add(field.value).cast::<u32>();
          let had = ptr::read(tag) != 0;
          let current = if had { ptr::read(value) } else { 0 };
-         let wanted = if phoenix_runtime::staff_enabled() {
+         let wanted = if sunrise_runtime::staff_enabled() {
             current | STAFF
          } else {
             current & !STAFF
@@ -103,12 +103,12 @@ mod imp {
       sync::OnceLock,
    };
 
-   use phoenix_hook::{
+   use sunrise_hook::{
       Hook,
       Inline,
       image::Image,
    };
-   use phoenix_sigs::locate::staff;
+   use sunrise_sigs::locate::staff;
 
    static HOOK: OnceLock<Option<Inline>> = OnceLock::new();
 
@@ -145,7 +145,7 @@ mod imp {
    }
 
    extern "C" fn is_staff(store: *const c_void, force: c_int) -> bool {
-      if phoenix_runtime::staff_enabled() {
+      if sunrise_runtime::staff_enabled() {
          return true;
       }
       let Some(hook) = HOOK.wait() else {
@@ -162,7 +162,7 @@ mod imp {
 mod imp {
    use std::ffi::c_void;
 
-   use phoenix_hook::image::Image;
+   use sunrise_hook::image::Image;
 
    pub fn start(_image: &'static Image<'static>) {}
 

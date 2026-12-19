@@ -1,6 +1,6 @@
 //! Dispatches Discord's own GPUI unit actions by name, the ones its keymap
 //! binds keystrokes to, read off its action registry with their own vtables
-//! ([`phoenix_sigs::locate::gpui_action::actions`]).
+//! ([`sunrise_sigs::locate::gpui_action::actions`]).
 //!
 //! The main window gets each action the way `App::dispatch_action` hands one
 //! to the active window, through `Window::dispatch_action`, which runs it on
@@ -31,8 +31,8 @@ use std::{
    time::Duration,
 };
 
-use phoenix_runtime::discord::DiscordError;
-use phoenix_sigs::locate::gpui_action::Actions;
+use sunrise_runtime::discord::DiscordError;
+use sunrise_sigs::locate::gpui_action::Actions;
 
 /// `Window::dispatch_action(&mut Window, Box<dyn Action>, &mut App)`: the
 /// Window, the box's data and vtable, then the App, which every desktop ABI

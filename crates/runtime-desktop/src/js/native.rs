@@ -1,4 +1,4 @@
-//! `phoenix.native`, for reversing Discord from the debug console: pattern
+//! `sunrise.native`, for reversing Discord from the debug console: pattern
 //! scans, string and code cross references, disassembly, fault-free memory
 //! reads, and live hooks that log each call's arguments to `/events`.
 //!
@@ -6,7 +6,7 @@
 //! Discord.exe print as RVAs like `+0x6fc5220`, the same numbers `sigscan`
 //! prints at the file's base, and either form is accepted back.
 
-use phoenix_hook::{
+use sunrise_hook::{
    image::Image,
    pattern::Pattern,
    x86,
@@ -32,7 +32,7 @@ use crate::{
 const MAX_LIST: usize = 64;
 
 fn image() -> Option<&'static Image<'static>> {
-   phoenix_runtime::state().map(|state| &state.image)
+   sunrise_runtime::state().map(|state| &state.image)
 }
 
 fn base() -> usize {
@@ -123,14 +123,14 @@ fn code_refs(image: &Image<'_>, addr: usize, literal: bool) -> Vec<Site> {
       return refs.iter().take(MAX_LIST).map(Site::from).collect();
    }
    let range = addr..addr + 1;
-   phoenix_hook::arm64::code_refs(image, std::slice::from_ref(&range))
+   sunrise_hook::arm64::code_refs(image, std::slice::from_ref(&range))
       .into_iter()
       .take(MAX_LIST)
       .map(|(site, _)| {
          let func = image.function_containing(site).unwrap_or(site);
          let text = image
             .read(site, 4)
-            .and_then(|bytes| phoenix_hook::arm64::disasm(bytes, site, 1).into_iter().next())
+            .and_then(|bytes| sunrise_hook::arm64::disasm(bytes, site, 1).into_iter().next())
             .map_or_else(String::new, |(_, text)| text);
          Site {
             at:   place(site),
@@ -141,7 +141,7 @@ fn code_refs(image: &Image<'_>, addr: usize, literal: bool) -> Vec<Site> {
       .collect()
 }
 
-/// The console's `phoenix.native`.
+/// The console's `sunrise.native`.
 #[expect(clippy::too_many_lines, reason = "one setter per method, each short")]
 pub fn object<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<Object<'js>> {
    let native = Object::new(ctx.clone())?;
@@ -230,7 +230,7 @@ pub fn object<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<Object<'js>> {
             if !X86_CODE {
                let code = Os::read_memory(addr, count * 4).unwrap_or_default();
                return Ok::<_, rquickjs::Error>(
-                  phoenix_hook::arm64::disasm(&code, addr, count)
+                  sunrise_hook::arm64::disasm(&code, addr, count)
                      .into_iter()
                      .map(|(at, text)| format!("{}  {text}", place(at)))
                      .collect::<Vec<_>>(),
@@ -307,7 +307,7 @@ pub fn object<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<Object<'js>> {
    Ok(native)
 }
 
-/// `phoenix.native.hook`, on `phoenix_hook`'s `observe` stubs, which save the
+/// `sunrise.native.hook`, on `sunrise_hook`'s `observe` stubs, which save the
 /// argument registers.
 #[cfg(any(x86_desktop, target_os = "macos", all(windows, target_arch = "aarch64")))]
 mod observe {
@@ -329,16 +329,16 @@ mod observe {
    };
 
    #[cfg(target_arch = "aarch64")]
-   use phoenix_hook::arm64::{
+   use sunrise_hook::arm64::{
       Regs,
       observe,
    };
-   use phoenix_hook::{
+   use sunrise_hook::{
       Observed,
       image::Image,
    };
    #[cfg(x86_desktop)]
-   use phoenix_hook::x86::{
+   use sunrise_hook::x86::{
       Regs,
       observe,
    };
@@ -360,7 +360,7 @@ mod observe {
    #[derive(Serialize)]
    #[serde(tag = "source", rename_all = "camelCase")]
    enum Trace {
-      /// A call into a function `phoenix.native.hook` observes.
+      /// A call into a function `sunrise.native.hook` observes.
       Native(Hit),
    }
 
@@ -483,7 +483,7 @@ mod observe {
             .and_then(|addr| Os::read_memory(addr, PEEK))
             .map(|bytes| hex(&bytes))
       };
-      phoenix_runtime::remote::record(&Trace::Native(Hit {
+      sunrise_runtime::remote::record(&Trace::Native(Hit {
          hook:   id,
          at:     place(slot.addr.load(Ordering::Relaxed)),
          args:   args.map(|arg| format!("{arg:#x}")),
@@ -494,13 +494,13 @@ mod observe {
    }
 }
 
-/// `phoenix.native.hook` where `phoenix_hook` has no `observe` stub.
+/// `sunrise.native.hook` where `sunrise_hook` has no `observe` stub.
 #[cfg(not(any(x86_desktop, target_os = "macos", all(windows, target_arch = "aarch64"))))]
 mod observe {
-   use phoenix_hook::image::Image;
+   use sunrise_hook::image::Image;
 
    pub fn hook(_image: &Image<'static>, _addr: usize, _limit: u64) -> Result<usize, String> {
-      Err("phoenix.native.hook is Windows-only for now".to_owned())
+      Err("sunrise.native.hook is Windows-only for now".to_owned())
    }
 
    #[expect(clippy::unnecessary_wraps, reason = "matches the Windows signature")]

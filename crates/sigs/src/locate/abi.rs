@@ -1,11 +1,11 @@
-//! What a Discord function Sunbird calls does with the arguments Sunbird
-//! passes it, checked against how Sunbird calls it.
+//! What a Discord function Sunrise calls does with the arguments Sunrise
+//! passes it, checked against how Sunrise calls it.
 //!
 //! A build that reorders, inserts or boxes an argument keeps the function's
-//! name and callers, so its locator still resolves it, and Sunbird's call then
+//! name and callers, so its locator still resolves it, and Sunrise's call then
 //! hands it a length where it now reads through a pointer, or never fills the
-//! return slot Sunbird reads back. Either crashes Discord in its own code with
-//! no Sunbird frame on the stack. [`Abi::check`] turns both into a locator
+//! return slot Sunrise reads back. Either crashes Discord in its own code with
+//! no Sunrise frame on the stack. [`Abi::check`] turns both into a locator
 //! error. It only claims what the callee's own instructions show, so an
 //! argument it forwards or uses in a way [`Op`] leaves out makes no claim.
 
@@ -21,7 +21,7 @@ use crate::{
    },
 };
 
-/// How Sunbird passes one integer argument.
+/// How Sunrise passes one integer argument.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Arg {
    /// A pointer or reference.
@@ -30,7 +30,7 @@ pub enum Arg {
    Scalar,
 }
 
-/// How Sunbird calls a Discord function: whether it passes a return slot,
+/// How Sunrise calls a Discord function: whether it passes a return slot,
 /// then each integer argument after it, as the function's Rust type in the
 /// runtime declares them.
 #[derive(Clone, Copy, Debug)]
@@ -59,7 +59,7 @@ impl Abi {
       let shift = usize::from(self.sret && ix.isa.arg(0) == Some(ix.isa.sret()));
       if self.sret && !touched(ix, &steps, ix.isa.sret()) {
          return Err(format!(
-            "{name} {func:#x} never writes the return slot Sunbird passes it"
+            "{name} {func:#x} never writes the return slot Sunrise passes it"
          ));
       }
       for (index, arg) in self.args.iter().enumerate() {
@@ -71,7 +71,7 @@ impl Abi {
          };
          if let Some(at) = flow::dereferenced(ix.isa, &steps, reg) {
             return Err(format!(
-               "{name} {func:#x} reads through its argument {index} at {at:#x}, where Sunbird \
+               "{name} {func:#x} reads through its argument {index} at {at:#x}, where Sunrise \
                 passes a length"
             ));
          }

@@ -1,4 +1,4 @@
-//! `libphoenix.so` / `phoenix.dll`, injected through `DT_NEEDED` on Android,
+//! `libsunrise.so` / `sunrise.dll`, injected through `DT_NEEDED` on Android,
 //! as a dylib on iOS, or loaded into Desktop Phoenix on Windows and, through
 //! `LD_PRELOAD` on Linux and `DYLD_INSERT_LIBRARIES` on macOS.
 //!
@@ -22,7 +22,7 @@ use std::{
    path::PathBuf,
 };
 
-use phoenix_runtime::{
+use sunrise_runtime::{
    Error,
    Plugin,
    Started,
@@ -98,13 +98,13 @@ extern "C" fn init() {
    #[cfg(target_os = "ios")]
    {
       logging();
-      phoenix_runtime_mobile::force_engine();
+      sunrise_runtime_mobile::force_engine();
       ios::start_with_phoenix();
    }
    #[cfg(not(any(target_os = "ios", target_os = "macos", target_os = "linux")))]
    {
       logging();
-      phoenix_runtime::native::load_early(&home());
+      sunrise_runtime::native::load_early(&home());
       run();
    }
 }
@@ -118,14 +118,14 @@ fn desktop() {
    #[cfg(windows)]
    {
       windows::name_timezone();
-      windows::restore_set_aside(&home());
+      windows::adopt_old_home(&home());
    }
    #[cfg(target_os = "linux")]
    linux::name_timezone();
-   if env::var_os("SUNBIRD_GATE_ONLY").is_some() {
-      let gate_only = || phoenix_runtime_desktop::open_gate_only(&home());
+   if env::var_os("SUNRISE_GATE_ONLY").is_some() {
+      let gate_only = || sunrise_runtime_desktop::open_gate_only(&home());
       match panic::catch_unwind(AssertUnwindSafe(gate_only)) {
-         Ok(Ok(())) => log::info!("SUNBIRD_GATE_ONLY: only the access gate is open"),
+         Ok(Ok(())) => log::info!("SUNRISE_GATE_ONLY: only the access gate is open"),
          Ok(Err(err)) => log::error!("phoenix could not open the access gate: {err}"),
          Err(_) => log::error!("phoenix panicked while opening the access gate"),
       }
@@ -133,16 +133,16 @@ fn desktop() {
    }
    let started = std::time::Instant::now();
    match panic::catch_unwind(AssertUnwindSafe(|| {
-      phoenix_runtime_desktop::prepare(&home())
+      sunrise_runtime_desktop::prepare(&home())
    })) {
       Ok(Ok(())) => {},
       Ok(Err(err)) => log::error!("phoenix could not hook Discord: {err}"),
       Err(_) => log::error!("phoenix panicked while hooking Discord"),
    }
-   phoenix_runtime::native::load_early(&home());
+   sunrise_runtime::native::load_early(&home());
    log::info!("hooked Discord in {:?}", started.elapsed());
    let _ = std::thread::Builder::new()
-      .name("sunbird-init".to_owned())
+      .name("sunrise-init".to_owned())
       .spawn(run);
 }
 
@@ -179,12 +179,12 @@ fn run() {
 
 #[cfg(any(target_os = "android", target_os = "ios"))]
 fn start(home: PathBuf, bundled: Vec<Plugin>) -> Result<Started, Error> {
-   phoenix_runtime_mobile::start(home, bundled)
+   sunrise_runtime_mobile::start(home, bundled)
 }
 
 #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
 fn start(home: PathBuf, bundled: Vec<Plugin>) -> Result<Started, Error> {
-   phoenix_runtime_desktop::start(home, bundled)
+   sunrise_runtime_desktop::start(home, bundled)
 }
 
 #[cfg(not(any(
@@ -225,7 +225,7 @@ fn home() -> PathBuf {
          },
          PathBuf::from,
       );
-      data.join("sunbird")
+      data.join("sunrise")
    }
    #[cfg(target_os = "macos")]
    {
@@ -240,7 +240,7 @@ fn home() -> PathBuf {
          },
          PathBuf::from,
       );
-      data.join("sunbird")
+      data.join("sunrise")
    }
    #[cfg(all(
       unix,
@@ -263,18 +263,14 @@ fn home() -> PathBuf {
    }
    #[cfg(windows)]
    {
-      // Sits directly under Phoenix's data folder so its parent matches the
-      // `store/<account>/cache.sqlite` root.
-      env::current_exe()
-         .ok()
-         .and_then(|exe| channel::data_dir(exe.parent()?))
-         .unwrap_or_else(|| {
-            env::var_os("LOCALAPPDATA")
-               .filter(|dir| !dir.is_empty())
-               .map_or_else(env::temp_dir, PathBuf::from)
-               .join("DiscordPhoenix")
-         })
-         .join("sunbird")
+      // Kept in its own folder under %APPDATA%, apart from Discord's data
+      // folder (which Discord moves and sets aside between builds, taking the
+      // plugin list with it) and the install folder (which updates replace).
+      sunrise_runtime::set_files_dir(windows::discord_data());
+      env::var_os("APPDATA")
+         .filter(|dir| !dir.is_empty())
+         .map_or_else(env::temp_dir, PathBuf::from)
+         .join("Sunrise")
    }
 }
 
@@ -302,11 +298,11 @@ mod unix {
       prelude::BASE64_STANDARD,
    };
    use misstep::ResultExt;
-   use phoenix_runtime::{
+   use sunrise_runtime::{
       Code,
       Plugin,
    };
-   use phoenix_sigs::{
+   use sunrise_sigs::{
       PLUGIN_BUNDLE,
       WASM_SUFFIX,
    };
@@ -367,7 +363,7 @@ mod unix {
       #[cfg(target_os = "android")]
       if bytes.iter().find(|byte| !byte.is_ascii_whitespace()) == Some(&b'[') {
          let selected = serde_json::from_slice(&bytes)?;
-         phoenix_runtime::initial_plugins::prepare(home, selected, Vec::new())?;
+         sunrise_runtime::initial_plugins::prepare(home, selected, Vec::new())?;
          return Ok(Vec::new());
       }
       let sources = serde_json::from_slice::<BTreeMap<String, String>>(&bytes)?;
@@ -392,7 +388,7 @@ mod unix {
          .collect::<misstep::Result<Vec<_>>>()?;
       #[cfg(target_os = "android")]
       {
-         phoenix_runtime::initial_plugins::prepare(home, Vec::new(), plugins)?;
+         sunrise_runtime::initial_plugins::prepare(home, Vec::new(), plugins)?;
          Ok(Vec::new())
       }
       #[cfg(not(target_os = "android"))]
@@ -410,7 +406,7 @@ mod windows {
       path::Path,
    };
 
-   /// The parts of Sunbird's home a user would miss.
+   /// The parts of Sunrise's home a user would miss.
    const KEPT: &[&str] = &[
       "plugins",
       "plugins.json",
@@ -420,8 +416,8 @@ mod windows {
       "launcher.conf",
    ];
 
-   /// Brings back what Sunbird saved in homes Discord set aside. Loaders that
-   /// predate `<root>-PhoenixData` recreated `<root>\phoenix\sunbird` on each
+   /// Brings back what Sunrise saved in homes Discord set aside. Loaders that
+   /// predate `<root>-PhoenixData` recreated `<root>\phoenix\sunrise` on each
    /// start, and Discord moved each one to `<data>.unmerged-<n>` on the next.
    /// Copies only what `home` lacks, newest first, out of each one after
    /// renaming it, so a folder that can't be marked restored is never copied
@@ -431,6 +427,7 @@ mod windows {
       let (Some(parent), Some(name)) = (data.parent(), data.file_name()) else {
          return;
       };
+      let Some(home_name) = home.file_name() else { return };
       let mut prefix = name.to_os_string();
       prefix.push(".unmerged-");
       let (Some(prefix), Ok(entries)) = (prefix.to_str(), fs::read_dir(parent)) else {
@@ -445,13 +442,13 @@ mod windows {
                .strip_prefix(prefix)?
                .parse()
                .ok()?;
-            Some((n, entry.path().join("sunbird")))
+            Some((n, entry.path().join(home_name)))
          })
          .filter(|(_, old)| old.is_dir())
          .collect();
       set_aside.sort_unstable_by_key(|(n, _)| Reverse(*n));
       for (_, old) in set_aside {
-         let marked = old.with_file_name("sunbird.restored");
+         let marked = old.with_file_name(format!("{}.restored", home_name.to_string_lossy()));
          if let Err(err) = fs::rename(&old, &marked) {
             log::warn!("couldn't mark {} restored: {err}", old.display());
             continue;
@@ -460,12 +457,66 @@ mod windows {
             .iter()
             .try_for_each(|kept| copy_missing(&marked.join(kept), &home.join(kept)));
          match copied {
-            Ok(()) => log::info!("restored Sunbird's files from {}", marked.display()),
+            Ok(()) => log::info!("restored Sunrise's files from {}", marked.display()),
             Err(err) => {
                log::warn!("couldn't restore {}: {err}", marked.display());
                // Unmarked, so the next start tries again.
                let _ = fs::rename(&marked, &old);
             },
+         }
+      }
+   }
+
+   /// Discord's data folder for this build, where its `store` lives.
+   pub fn discord_data() -> std::path::PathBuf {
+      std::env::current_exe()
+         .ok()
+         .and_then(|exe| super::channel::data_dir(exe.parent()?))
+         .unwrap_or_else(|| {
+            std::env::var_os("LOCALAPPDATA")
+               .filter(|dir| !dir.is_empty())
+               .map_or_else(std::env::temp_dir, std::path::PathBuf::from)
+               .join("DiscordPhoenix")
+         })
+   }
+
+   /// One-time move of plugins and settings out of the old homes inside
+   /// Discord's data folder (`sunrise`, the old Sunbird `sunbird`, and copies Discord
+   /// set aside). Copies only what `home` lacks, so nothing already here is
+   /// overwritten and a plugin removed later can't come back.
+   pub fn adopt_old_home(home: &Path) {
+      let marker = home.join(".adopted");
+      if marker.exists() {
+         return;
+      }
+      let data = discord_data();
+      let mut done = true;
+      for name in ["sunrise", "sunbird"] {
+         let old = data.join(name);
+         if old == home {
+            continue;
+         }
+         // Merge set-aside copies into `old` first; this also picks up a home
+         // Discord moved away even when `old` itself is gone.
+         restore_set_aside(&old);
+         if !old.is_dir() {
+            continue;
+         }
+         match KEPT
+            .iter()
+            .try_for_each(|kept| copy_missing(&old.join(kept), &home.join(kept)))
+         {
+            Ok(()) => log::info!("moved plugins and settings from {}", old.display()),
+            Err(err) => {
+               log::warn!("couldn't move {}: {err}", old.display());
+               done = false;
+            },
+         }
+      }
+      if done {
+         let written = fs::create_dir_all(home).and_then(|()| fs::write(&marker, ""));
+         if let Err(err) = written {
+            log::warn!("couldn't mark {} adopted: {err}", home.display());
          }
       }
    }
@@ -489,14 +540,14 @@ mod windows {
 
       #[test]
       fn restores_set_aside_homes_without_overwriting() {
-         let root = std::env::temp_dir().join(format!("sunbird-unmerged-{}", std::process::id()));
+         let root = std::env::temp_dir().join(format!("sunrise-unmerged-{}", std::process::id()));
          let _ = fs::remove_dir_all(&root);
          let data = root.join("DiscordCanary-PhoenixData");
-         let home = data.join("sunbird");
+         let home = data.join("sunrise");
          fs::create_dir_all(home.join("plugins")).unwrap();
          fs::write(home.join("plugins/kept.wasm"), "live").unwrap();
          for (n, plugin) in [(1, "older.wasm"), (2, "newer.wasm")] {
-            let old = root.join(format!("DiscordCanary-PhoenixData.unmerged-{n}/sunbird"));
+            let old = root.join(format!("DiscordCanary-PhoenixData.unmerged-{n}/sunrise"));
             fs::create_dir_all(old.join("plugins")).unwrap();
             fs::write(old.join("plugins/kept.wasm"), "set aside").unwrap();
             fs::write(old.join("plugins").join(plugin), "set aside").unwrap();
@@ -505,10 +556,10 @@ mod windows {
          }
          // A folder that can't be marked restored stays untouched.
          let unmarkable = root.join("DiscordCanary-PhoenixData.unmerged-3");
-         fs::create_dir_all(unmarkable.join("sunbird/plugins")).unwrap();
-         fs::write(unmarkable.join("sunbird/plugins/removed.wasm"), "set aside").unwrap();
-         fs::create_dir_all(unmarkable.join("sunbird.restored")).unwrap();
-         fs::write(unmarkable.join("sunbird.restored/taken"), "").unwrap();
+         fs::create_dir_all(unmarkable.join("sunrise/plugins")).unwrap();
+         fs::write(unmarkable.join("sunrise/plugins/removed.wasm"), "set aside").unwrap();
+         fs::create_dir_all(unmarkable.join("sunrise.restored")).unwrap();
+         fs::write(unmarkable.join("sunrise.restored/taken"), "").unwrap();
 
          super::restore_set_aside(&home);
 
@@ -519,11 +570,11 @@ mod windows {
          assert_eq!(read("plugins.json").as_deref(), Some("2"));
          assert_eq!(read("unclean-starts"), None);
          assert_eq!(read("plugins/removed.wasm"), None);
-         assert!(unmarkable.join("sunbird").is_dir());
+         assert!(unmarkable.join("sunrise").is_dir());
          for n in [1, 2] {
             let old = root.join(format!("DiscordCanary-PhoenixData.unmerged-{n}"));
-            assert!(!old.join("sunbird").exists());
-            assert!(old.join("sunbird.restored").is_dir());
+            assert!(!old.join("sunrise").exists());
+            assert!(old.join("sunrise.restored").is_dir());
          }
          fs::remove_dir_all(&root).unwrap();
       }
@@ -600,7 +651,7 @@ mod linux {
       // `AppRun` is a shell script, so the preload reaches it and every
       // process it starts.
       let client = std::fs::read_link("/proc/self/exe").is_ok_and(|exe| {
-         phoenix_sigs::CLIENTS
+         sunrise_sigs::CLIENTS
             .iter()
             .any(|name| exe.file_name() == Some(OsStr::new(name)))
       });
@@ -685,7 +736,7 @@ mod macos {
       let client = env::current_exe().is_ok_and(|exe| {
          // The Electron client's executable is also `Discord`, and its
          // registry walk then fails.
-         phoenix_sigs::CLIENTS
+         sunrise_sigs::CLIENTS
             .iter()
             .any(|name| exe.file_name() == Some(OsStr::new(name)))
             && exe
@@ -695,8 +746,8 @@ mod macos {
       // Discord re-execs itself unless its malloc settings are set, which
       // replaces this image before its own code runs; the new one needs the
       // library still inserted. Launch Services sets them, so nothing re-execs.
-      let last_image = env::var_os(phoenix_sigs::MACOS_REEXEC).is_some()
-         || env::var_os(phoenix_sigs::MACOS_MALLOC).is_some();
+      let last_image = env::var_os(sunrise_sigs::MACOS_REEXEC).is_some()
+         || env::var_os(sunrise_sigs::MACOS_MALLOC).is_some();
       if !client || !last_image {
          return false;
       }

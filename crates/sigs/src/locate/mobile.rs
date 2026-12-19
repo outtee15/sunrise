@@ -1,7 +1,7 @@
 //! Locators for the Android and iOS hosts, one Rust tree.
 
 use memchr::memmem;
-use phoenix_hook::arm64::Insn;
+use sunrise_hook::arm64::Insn;
 
 use crate::{
    Found,

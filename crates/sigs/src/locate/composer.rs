@@ -1,4 +1,4 @@
-//! The chat bar's button row, where `phoenix.ui.addComposerButton` draws.
+//! The chat bar's button row, where `sunrise.ui.addComposerButton` draws.
 
 use crate::{
    Found,

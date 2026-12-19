@@ -881,7 +881,7 @@ declare namespace Phoenix {
     session_id: string;
   }
 
-  /// Payload types for gateway events, keyed like `phoenix.gateway`.
+  /// Payload types for gateway events, keyed like `sunrise.gateway`.
   interface GatewayPayloads {
     ready: Ready;
     userUpdate: CurrentUser;
@@ -907,7 +907,7 @@ declare namespace Phoenix {
     [key: string]: unknown;
   }
 
-  /// Outgoing gateway `d` payload types by opcode, for `phoenix.gateway.onSend`.
+  /// Outgoing gateway `d` payload types by opcode, for `sunrise.gateway.onSend`.
   interface GatewaySendPayloads {
     3: Record<string, unknown>;
     4: VoiceStateUpdate;
@@ -1030,7 +1030,7 @@ declare namespace Phoenix {
     /// the user's current choice, so read it when needed instead of caching it. Text and number
     /// fields save when the keyboard's go key is pressed.
     define<const S extends Record<string, SettingSpec>>(schema: S): SettingValues<S>;
-    /// Offers to restart Discord once the user leaves Sunbird's settings, for a change that
+    /// Offers to restart Discord once the user leaves Sunrise's settings, for a change that
     /// applies only after a restart. A plugin whose every change does sets `restart` in its
     /// manifest instead.
     requestRestart(): void;
@@ -1075,7 +1075,7 @@ declare namespace Phoenix {
     onUnload(cleanup: () => void): void;
     /// Runs with the user id of the signed-in account that came to the front. Desktop Phoenix keeps
     /// every signed-in account connected and a switch only changes which one is shown, so no
-    /// `READY` marks it. By then `phoenix.discord` requests go out as the new account. Desktop only.
+    /// `READY` marks it. By then `sunrise.discord` requests go out as the new account. Desktop only.
     onAccountSwitch(handler: (userId: string) => void): void;
     /// Reaches any host with `http`, and throws without it.
     fetch(url: string, init?: FetchInit): Promise<FetchResponse>;
@@ -1171,10 +1171,10 @@ declare namespace Phoenix {
     warning?: string;
     /// Ships only in dev builds, never on the site or in its updates.
     unlisted?: true;
-    /// The oldest Sunbird the plugin runs on, in the loader's dotted form like
+    /// The oldest Sunrise the plugin runs on, in the loader's dotted form like
     /// `2026.11.27`. Updates needing a newer loader wait, and such a copy fails
     /// to load, until Phoenix Unlock updates.
-    minSunbird?: string;
+    minSunrise?: string;
     /// The oldest Discord build the plugin runs on, by the UTC day its source was committed,
     /// `2026-12-09` (`// @min-discord 2026-12-09`). Desktop reads that day from Discord's own
     /// release string, so it holds whatever Discord calls its version. On an older build the
@@ -1182,20 +1182,20 @@ declare namespace Phoenix {
     /// any build whose day can't be read, the plugin always loads.
     minDiscord?: string;
     /// Its switch and settings apply only after Discord restarts. Changing either offers a
-    /// restart when the user leaves Sunbird's settings.
+    /// restart when the user leaves Sunrise's settings.
     restart?: true;
     permissions?: Permission[];
   }
 
   /// What the plugin's `phoenix` object reaches. Anything left out is missing or refused.
   /// - `gateway` every hook point and `stores`.
-  /// - `discord` any `phoenix.discord` request or interceptor, made as the user.
+  /// - `discord` any `sunrise.discord` request or interceptor, made as the user.
   /// - `discord-read` and `discord-write` the GET half and the changing half of `discord`.
   /// - `http` `fetch` to any host, and images and links Discord draws from any host.
-  /// - `messages` `phoenix.messages`, which reads and rewrites message and composer text.
+  /// - `messages` `sunrise.messages`, which reads and rewrites message and composer text.
   /// - `gateway-send` `gateway.onSend`, which changes or drops the frames the client sends.
   /// - `hooks` `bridge` and the raw view tree, plus everything above.
-  /// - `native` `phoenix.native`, which loads the plugin's own native library. Not implied by
+  /// - `native` `sunrise.native`, which loads the plugin's own native library. Not implied by
   ///   `hooks`: the user accepts it in a warning dialog first, and until then `native` is missing.
   type Permission = "gateway" | "discord" | "discord-read" | "discord-write" | "http" | "messages"
     | "gateway-send" | "hooks" | "native";
@@ -1204,16 +1204,16 @@ declare namespace Phoenix {
   type PluginPlatform = "mobile" | "desktop" | Platform
     | `${Platform}-${"x86" | "arm" | "i686" | "x86_64" | "armv7" | "arm64" | "aarch64"}`;
 
-  /// A library exports `int sunbird_native_init(const SunbirdApi *api)` (0 on success) and may
-  /// export `void sunbird_native_unload(void)`. `api` is `Api` in `crates/runtime/src/native.rs`
+  /// A library exports `int sunrise_native_init(const SunriseApi *api)` (0 on success) and may
+  /// export `void sunrise_native_unload(void)`. `api` is `Api` in `crates/runtime/src/native.rs`
   /// (version 1): `u32 version`, `usize context`, then `log`, `hook`, `unhook`, `query`,
   /// `observe_draw`, `redraw`, `index`, `cached`, `cache`, `keep_frames`, `present_again` and
   /// `backdrop` (ask `query("backdrop")` before reading it), each taking `context` first. Hooks
-  /// go through Sunbird's ShadowHook, so they don't collide with Sunbird's own, and come off
+  /// go through Sunrise's ShadowHook, so they don't collide with Sunrise's own, and come off
   /// when the plugin unloads or reloads, after `unload`. The library stays mapped after that,
   /// and a reload calls `init` again.
-  /// A library may also export `int sunbird_native_early(const SunbirdApi *api)`: from the next
-  /// start on, while its plugin stays on, it runs from Sunbird's constructor before Discord's own
+  /// A library may also export `int sunrise_native_early(const SunriseApi *api)`: from the next
+  /// start on, while its plugin stays on, it runs from Sunrise's constructor before Discord's own
   /// code, and the first `load` of such a library asks the user to restart.
   /// On Desktop the debug console's inspection methods (`strings`, `read`, `dis`, ...) are here too.
   interface Native {
@@ -1721,7 +1721,7 @@ declare namespace Phoenix {
     update?(node: MountNode): void;
   }
 
-  /// Colours for `phoenix.ui.remapColors`, as `[from, to]` pairs.
+  /// Colours for `sunrise.ui.remapColors`, as `[from, to]` pairs.
   interface ColorMap {
     argb?: [number, number][];
     rgb?: [number, number][];
@@ -2119,7 +2119,7 @@ declare namespace Phoenix {
     /// which keeps its place; a view of fixed size can clip them. Throws when the name matches no
     /// view, or several. Desktop Phoenix on x86-64 only.
     patchView?(name: string, patch: ViewPatch): ViewPatchHandle;
-    /// Adds a row with `label` (and a `res://` drawable as `icon`) under Sunbird's own row in
+    /// Adds a row with `label` (and a `res://` drawable as `icon`) under Sunrise's own row in
     /// Discord's Settings list, shown from the next time Settings opens. `onPress` usually opens
     /// the plugin's settings with `openPage({ view })`. Android only; absent elsewhere and on
     /// runtimes from before it.
@@ -2240,7 +2240,7 @@ declare namespace Phoenix {
 
   /// Slash commands typed in the message box. Matching ones are listed first in Discord's `/`
   /// suggestions, and picking one fills in `/name `. Desktop lists them with Discord's built-in
-  /// commands, in a Sunbird section, with the declared `options` and none when a command
+  /// commands, in a Sunrise section, with the declared `options` and none when a command
   /// declares none.
   interface Commands {
     /// `execute` runs when `/name ...` is sent, with the text after the name as `args` (the
@@ -2283,4 +2283,4 @@ declare namespace Phoenix {
   }
 }
 
-declare const phoenix: Phoenix.Api;
+declare const sunrise: Phoenix.Api;

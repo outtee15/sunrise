@@ -1,4 +1,4 @@
-//! `phoenix.themes` on mobile, with the names and shapes desktop's has.
+//! `sunrise.themes` on mobile, with the names and shapes desktop's has.
 
 use rquickjs::{
    Array,

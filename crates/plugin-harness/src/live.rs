@@ -19,7 +19,7 @@ use std::{
    },
 };
 
-use phoenix_runtime::{
+use sunrise_runtime::{
    Chosen,
    MountSlot,
    store,
@@ -514,7 +514,7 @@ impl Live<'_> {
       }
 
       let listed = list()?;
-      let built = fs::read_dir(self.data.join("sunbird").join("plugins"))
+      let built = fs::read_dir(self.data.join("sunrise").join("plugins"))
          .into_iter()
          .flatten()
          .filter_map(Result::ok)
@@ -562,7 +562,7 @@ impl Live<'_> {
             path: path.to_owned(),
          }
       };
-      let home = self.data.join("sunbird");
+      let home = self.data.join("sunrise");
       let token = wait("the debug shell's token", START, || {
          fs::read_to_string(home.join("debug-shell-token"))
             .ok()

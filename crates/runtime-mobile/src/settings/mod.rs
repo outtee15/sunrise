@@ -1,4 +1,4 @@
-//! A "Sunbird" row in Discord's Settings that opens phoenix's own
+//! A "Sunrise" row in Discord's Settings that opens phoenix's own
 //! pages.
 //!
 //! Phoenix builds its UI as a stream of UI-op batches from Rust to Java. This
@@ -44,8 +44,8 @@ use std::{
    thread,
 };
 
-use phoenix_runtime::PluginInfo;
-use phoenix_ui_mobile::{
+use sunrise_runtime::PluginInfo;
+use sunrise_ui_mobile::{
    Op,
    Props,
    encode,
@@ -77,7 +77,7 @@ const FIRST_ID: i32 = 0x5000_0000;
 /// from 0, so phoenix takes them downward from the top.
 const SLOT_END: i32 = 1 << 16;
 /// The Settings row and the page it opens.
-const TITLE: &str = "Sunbird";
+const TITLE: &str = "Sunrise";
 const ICON_PLUGIN: &str = "res://ic_mana_puzzle_piece_plus";
 pub const ICON_CHECK: &str = "res://ic_mana_checkmark_large";
 const ICON_RELOAD: &str = "res://ic_mana_puzzle_piece_retry";
@@ -86,7 +86,7 @@ const ICON_CONSOLE: &str = "res://ic_mana_angle_brackets";
 const ICON_FILE: &str = "res://ic_mana_image_file_up";
 const ICON_THEMES: &str = "res://ic_mana_paintbrush_thick";
 const ICON_EXPORT: &str = "res://ic_mana_cloud_upload";
-/// Plugins are named by their index in [`phoenix_runtime::plugins`] as of the
+/// Plugins are named by their index in [`sunrise_runtime::plugins`] as of the
 /// last render, which every install follows with a fresh one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Press {
@@ -102,12 +102,12 @@ enum Press {
    ExportList,
    ImportList,
    /// Installs or uninstalls a plugin the site lists, by its index in
-   /// [`phoenix_runtime::update::catalog`].
+   /// [`sunrise_runtime::update::catalog`].
    Listed(usize),
-   /// The same for a plugin one of [`phoenix_runtime::repos::list`] lists, by
+   /// The same for a plugin one of [`sunrise_runtime::repos::list`] lists, by
    /// the repository's index there and the plugin's in its index.
    RepoListed(usize, usize),
-   /// Removes a repository, by its index in [`phoenix_runtime::repos::list`].
+   /// Removes a repository, by its index in [`sunrise_runtime::repos::list`].
    RemoveRepo(usize),
    /// Fetches every repository's plugin list again.
    RefetchRepos,
@@ -118,7 +118,7 @@ enum Press {
    Setting(usize, usize),
    /// Option `option` of a plugin's select setting.
    Choose(usize, usize, usize),
-   /// Asks the site for Sunbird and plugin updates, and on Android for a
+   /// Asks the site for Sunrise and plugin updates, and on Android for a
    /// newer Discord.
    CheckUpdates,
    /// Apply the pending update in-app (OTA plugins / APK self-updater).
@@ -146,7 +146,7 @@ enum Press {
    ToggleChannel,
    /// Whether the install page leaves out the plugins that are already on.
    ToggleHideInstalled,
-   /// A plugin's row under Sunbird's in Discord's Settings list, by its id.
+   /// A plugin's row under Sunrise's in Discord's Settings list, by its id.
    PluginEntry(u64),
    Back,
 }
@@ -192,7 +192,7 @@ enum Field {
    Repository,
    /// A text or number setting, indexed like [`Press::Setting`].
    Setting(usize, usize),
-   /// A plugin's code, by its index in [`phoenix_runtime::plugins`].
+   /// A plugin's code, by its index in [`sunrise_runtime::plugins`].
    Code(usize),
 }
 
@@ -203,7 +203,7 @@ enum Slot {
    Log,
 }
 
-/// The "Sunbird" row in the Settings list.
+/// The "Sunrise" row in the Settings list.
 struct Entry {
    root: i32,
    ids:  Vec<i32>,
@@ -338,7 +338,7 @@ pub fn start() {
             job,
             Job::Press(_) | Job::Submit(_) | Job::Picked(_) | Job::PickedTheme(_) | Job::Refresh
          )
-         .then(phoenix_runtime::plugins);
+         .then(sunrise_runtime::plugins);
          let ops = {
             let mut state = settings();
             if let Some(plugins) = plugins {
@@ -382,12 +382,12 @@ pub fn start() {
    });
    #[cfg(target_os = "android")]
    thread::spawn(|| {
-      // Sunbird's banner first, since a banner replaces the one showing.
-      phoenix_runtime::update::check_and_notify();
+      // Sunrise's banner first, since a banner replaces the one showing.
+      sunrise_runtime::update::check_and_notify();
       crate::discord_update::check();
    });
    #[cfg(not(target_os = "android"))]
-   phoenix_runtime::update::check();
+   sunrise_runtime::update::check();
 }
 
 /// Opens the Discord update page on the worker, over the main page.
@@ -399,8 +399,8 @@ fn open_discord_update() {
    }
 }
 
-/// A plugin's row under Sunbird's in Discord's Settings list
-/// (`phoenix.ui.addSettingsEntry`).
+/// A plugin's row under Sunrise's in Discord's Settings list
+/// (`sunrise.ui.addSettingsEntry`).
 struct PluginEntry {
    id:     u64,
    plugin: String,

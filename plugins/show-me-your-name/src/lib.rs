@@ -6,7 +6,7 @@ use std::{
    },
 };
 
-use sunbird::plugin::{
+use sunrise::plugin::{
    gateway::{
       Filter,
       Payload,
@@ -35,12 +35,12 @@ use sunbird::plugin::{
       decorate,
    },
 };
-use sunbird_sdk::{
+use sunrise_sdk::{
    Decoration,
    Event,
 };
 
-#[derive(Clone, Copy, Default, PartialEq, Eq, sunbird_sdk::Choice)]
+#[derive(Clone, Copy, Default, PartialEq, Eq, sunrise_sdk::Choice)]
 enum Style {
    #[default]
    #[choice(value = "plain", label = "username")]
@@ -53,7 +53,7 @@ enum Style {
    Dot,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, sunbird_sdk::Choice)]
+#[derive(Clone, Copy, PartialEq, Eq, sunrise_sdk::Choice)]
 enum Color {
    #[choice(value = "muted", label = "Muted gray")]
    Muted,
@@ -65,7 +65,7 @@ enum Color {
    Custom,
 }
 
-#[derive(sunbird_sdk::Settings)]
+#[derive(sunrise_sdk::Settings)]
 struct Options {
    #[setting(
       key = "messageHeaders",
@@ -122,7 +122,7 @@ impl Options {
    }
 }
 
-#[derive(Clone, Copy, sunbird_sdk::Tag)]
+#[derive(Clone, Copy, sunrise_sdk::Tag)]
 enum Hook {
    MemberList,
    MessageHeaders,
@@ -288,7 +288,7 @@ async fn load(user: u64) -> Option<()> {
 
 struct ShowMeYourName;
 
-#[sunbird_sdk::plugin(
+#[sunrise_sdk::plugin(
    grants: [gateway],
    description: "Shows people's usernames next to their nicknames and display names",
    version: "0.2.0",

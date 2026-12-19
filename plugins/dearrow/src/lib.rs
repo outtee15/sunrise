@@ -3,7 +3,7 @@ use std::{
    collections::HashMap,
 };
 
-use sunbird::plugin::{
+use sunrise::plugin::{
    discord::{
       Method,
       Request as DiscordRequest,
@@ -31,12 +31,12 @@ use sunbird::plugin::{
    },
    rewrite::enqueue_update,
 };
-use sunbird_sdk::{
+use sunrise_sdk::{
    Api,
    Event,
 };
 
-#[derive(sunbird_sdk::Settings)]
+#[derive(sunrise_sdk::Settings)]
 struct Options {
    #[setting(
       key = "titles",
@@ -54,7 +54,7 @@ struct Options {
    thumbnails: bool,
 }
 
-#[derive(sunbird_sdk::FromJson)]
+#[derive(sunrise_sdk::FromJson)]
 struct Branding {
    #[json(default)]
    titles:     Vec<CrowdTitle>,
@@ -62,7 +62,7 @@ struct Branding {
    thumbnails: Vec<CrowdThumbnail>,
 }
 
-#[derive(sunbird_sdk::FromJson)]
+#[derive(sunrise_sdk::FromJson)]
 struct CrowdTitle {
    title:    String,
    original: bool,
@@ -76,7 +76,7 @@ impl CrowdTitle {
    }
 }
 
-#[derive(sunbird_sdk::FromJson)]
+#[derive(sunrise_sdk::FromJson)]
 struct CrowdThumbnail {
    /// Seconds into the video, fractional.
    timestamp: Option<f64>,
@@ -182,7 +182,7 @@ thread_local! {
    static HOOKS: RefCell<Option<(Subscription, Subscription, Interceptor)>> = const { RefCell::new(None) };
 }
 
-type Interceptor = sunbird::plugin::discord::Interceptor;
+type Interceptor = sunrise::plugin::discord::Interceptor;
 
 async fn lookup(id: &VideoId) -> Replacement {
    if let Some(cached) = CACHE.with_borrow(|cache| cache.get(id)) {
@@ -205,7 +205,7 @@ async fn lookup(id: &VideoId) -> Replacement {
 }
 
 async fn http_fetch(id: &VideoId) -> Result<Branding, String> {
-   let response = sunbird::plugin::http::fetch(HttpRequest {
+   let response = sunrise::plugin::http::fetch(HttpRequest {
       method:  HttpMethod::Get,
       url:     format!("https://sponsor.ajay.app/api/branding?videoID={}", id.0),
       headers: vec![],
@@ -266,7 +266,7 @@ async fn rebrand(message: &Message) {
 
 struct Dearrow;
 
-#[sunbird_sdk::plugin(settings: Options, grants: [rewrite, discord_write, http], description: "Replaces YouTube titles and thumbnails in embeds using DeArrow", version: "0.3.1", author: "amaanq")]
+#[sunrise_sdk::plugin(settings: Options, grants: [rewrite, discord_write, http], description: "Replaces YouTube titles and thumbnails in embeds using DeArrow", version: "0.3.1", author: "amaanq")]
 impl Plugin for Dearrow {
    async fn init() -> Result<(), String> {
       let all = || {
@@ -276,8 +276,8 @@ impl Plugin for Dearrow {
             author:  None,
          }
       };
-      let create = sunbird::plugin::gateway::subscribe(0, Event::MessageCreate.name(), all())?;
-      let update = sunbird::plugin::gateway::subscribe(0, Event::MessageUpdate.name(), all())?;
+      let create = sunrise::plugin::gateway::subscribe(0, Event::MessageCreate.name(), all())?;
+      let update = sunrise::plugin::gateway::subscribe(0, Event::MessageUpdate.name(), all())?;
       let interceptor = intercept_responses(0, &Route {
          method:   Some(Method::Get),
          endpoint: Api::Messages.into(),

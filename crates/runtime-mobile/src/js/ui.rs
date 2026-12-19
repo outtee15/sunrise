@@ -1,9 +1,9 @@
-//! `phoenix.ui` contributions, sheets, banners and the clipboard, and the
+//! `sunrise.ui` contributions, sheets, banners and the clipboard, and the
 //! `ctx` object plugin callbacks receive.
 
 use std::collections::HashMap;
 
-use phoenix_runtime::{
+use sunrise_runtime::{
    js::{
       Engine,
       background::{
@@ -15,7 +15,7 @@ use phoenix_runtime::{
    },
    local,
 };
-use phoenix_ui_mobile::recolor::ColorMap;
+use sunrise_ui_mobile::recolor::ColorMap;
 use rquickjs::{
    CatchResultExt,
    Ctx,
@@ -345,7 +345,7 @@ pub fn remover<'js>(
    Ok(function)
 }
 
-/// `phoenix.ui.addSettingsEntry`, a plugin's row in Discord's Settings list.
+/// `sunrise.ui.addSettingsEntry`, a plugin's row in Discord's Settings list.
 fn add_settings_entry<'js>(ctx: &Ctx<'js>, plugin: &str, ui: &Object<'js>) -> rquickjs::Result<()> {
    let owner = plugin.to_owned();
    ui.set(
@@ -382,8 +382,8 @@ fn add_settings_entry<'js>(ctx: &Ctx<'js>, plugin: &str, ui: &Object<'js>) -> rq
    Ok(())
 }
 
-/// `phoenix.ui`, the UI patch targets.
-/// `phoenix.ui`, with the raw view tree only when `tree` grants it.
+/// `sunrise.ui`, the UI patch targets.
+/// `sunrise.ui`, with the raw view tree only when `tree` grants it.
 pub fn ui_object<'js>(ctx: &Ctx<'js>, plugin: &str, tree: bool) -> rquickjs::Result<Object<'js>> {
    let ui = Object::new(ctx.clone())?;
    for (method, target) in [
@@ -544,7 +544,7 @@ fn not_drawn() -> String {
    "Phoenix's view tree is not up yet".to_owned()
 }
 
-/// `phoenix.ui.importFont` and `setDefaultFont`, for Android's default text
+/// `sunrise.ui.importFont` and `setDefaultFont`, for Android's default text
 /// face, and `restart` to apply one everywhere.
 #[cfg(target_os = "android")]
 fn add_fonts<'js>(ctx: &Ctx<'js>, plugin: &str, ui: &Object<'js>) -> rquickjs::Result<()> {

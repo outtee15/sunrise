@@ -16,12 +16,12 @@ use std::{
    },
 };
 
-use phoenix_runtime::Gesture;
-use phoenix_ui_mobile::{
+use sunrise_runtime::Gesture;
+use sunrise_ui_mobile::{
    Prop,
    prop,
 };
-use phoenix_wire::{
+use sunrise_wire::{
    Key,
    Value,
 };
@@ -82,7 +82,7 @@ pub fn tapped(node: i32, event: Key, payload: &Value, message: &str) -> bool {
    if !ON.load(Ordering::Acquire) || event != prop!("rowDoubleTap").key() {
       return false;
    }
-   let Some(gesture) = phoenix_runtime::wasm_double_tap(message, None) else {
+   let Some(gesture) = sunrise_runtime::wasm_double_tap(message, None) else {
       return false;
    };
    *PENDING.lock().unwrap_or_else(PoisonError::into_inner) = Some((gesture, Instant::now()));

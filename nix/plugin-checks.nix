@@ -17,7 +17,7 @@ let
   # Starts every in-tree plugin as `host` on each Discord build a locators check left the events of.
   pluginsOn =
     name: host: locators:
-    pkgs.runCommand "sunbird-plugins-${name}" { } ''
+    pkgs.runCommand "sunrise-plugins-${name}" { } ''
       for events in ${locators}/*.events; do
         echo "Discord $(basename "$events" .events)"
         ${lib.getExe' harness "plugin-harness"} ${standIn}/lib/libstand_in.so "$events" \
@@ -33,7 +33,7 @@ let
       checks = lib.mapAttrsToList (version: pluginsOn "${platform}-${version}" host) builds;
     in
     lib.nameValuePair "plugins-${platform}" (
-      pkgs.runCommand "sunbird-plugins-${platform}" { inherit checks; } ''
+      pkgs.runCommand "sunrise-plugins-${platform}" { inherit checks; } ''
         touch "$out"
       ''
     )
@@ -43,15 +43,15 @@ let
   # needs the results for that client and Discord build.
   runScenarios =
     host: version: build:
-    pkgs.runCommand "sunbird-plugin-tests-${host}-${version}"
+    pkgs.runCommand "sunrise-plugin-tests-${host}-${version}"
       {
-        SUNBIRD_STAND_IN = "${standIn}/lib/libstand_in.so";
-        SUNBIRD_PLUGINS = "${plugins}/plugins";
+        SUNRISE_STAND_IN = "${standIn}/lib/libstand_in.so";
+        SUNRISE_PLUGINS = "${plugins}/plugins";
       }
       ''
         mkdir events
         ln -s ${build}/${version}.events events/${host}.events
-        SUNBIRD_EVENTS="$PWD/events" ${lib.getExe' scenarios "plugins"}
+        SUNRISE_EVENTS="$PWD/events" ${lib.getExe' scenarios "plugins"}
         touch "$out"
       '';
 
@@ -92,12 +92,12 @@ pluginChecks
 
   # Each plugin's own tests, crates/plugin-harness/tests/plugins/<name>.rs, as every client on
   # its pinned build and on the build before it.
-  plugin-tests = pkgs.runCommand "sunbird-plugin-tests" { checks = scenarioChecks; } ''
+  plugin-tests = pkgs.runCommand "sunrise-plugin-tests" { checks = scenarioChecks; } ''
     touch "$out"
   '';
 
   plugins-tsc =
-    pkgs.runCommand "sunbird-plugins-tsc"
+    pkgs.runCommand "sunrise-plugins-tsc"
       {
         src = lib.fileset.toSource {
           root = ../.;
@@ -105,7 +105,7 @@ pluginChecks
             (lib.fileset.fileFilter (
               file: file.hasExt "ts" || file.hasExt "tsx" || file.name == "tsconfig.json"
             ) ../plugins)
-            ../crates/runtime/phoenix.d.ts
+            ../crates/runtime/sunrise.d.ts
           ];
         };
         nativeBuildInputs = [ pkgs.typescript ];

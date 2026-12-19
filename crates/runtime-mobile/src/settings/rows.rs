@@ -1,6 +1,6 @@
 //! Sections, rows and text fields built from Phoenix's captured layouts.
 
-use phoenix_ui_mobile::{
+use sunrise_ui_mobile::{
    Prop,
    Props,
    motion::{
@@ -9,7 +9,7 @@ use phoenix_ui_mobile::{
    },
    templates,
 };
-use phoenix_wire::Value;
+use sunrise_wire::Value;
 
 use crate::settings::{
    Field,

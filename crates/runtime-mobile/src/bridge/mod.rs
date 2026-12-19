@@ -62,7 +62,7 @@ static HAPTICS_LOCKS: Mutex<Vec<(u64, String)>> = Mutex::new(Vec::new());
 /// parents.
 static UI_LOCK: Mutex<()> = Mutex::new(());
 /// Dispatch frames queued from other threads, such as async
-/// `phoenix.discord.onResponse` replies, delivered on the guest thread.
+/// `sunrise.discord.onResponse` replies, delivered on the guest thread.
 static DEFERRED: Mutex<Vec<Vec<u8>>> = Mutex::new(Vec::new());
 
 pub fn install(sink: Box<dyn Sink>) {
@@ -137,10 +137,10 @@ fn haptics_locks(change: impl FnOnce(&mut Vec<(u64, String)>)) {
 /// A guest-to-host call that is not a UI batch. `frame` reads the whole frame,
 /// which only Discord's requests and theme need.
 fn host_call(head: &[u8], frame: impl FnOnce() -> Vec<u8>) -> Action {
-   if phoenix_runtime::remote::enabled()
-      && let Some((module, method)) = phoenix_wire::HostCall::target(head)
+   if sunrise_runtime::remote::enabled()
+      && let Some((module, method)) = sunrise_wire::HostCall::target(head)
    {
-      phoenix_runtime::remote::record(&crate::debug::Trace::HostCall { module, method });
+      sunrise_runtime::remote::record(&crate::debug::Trace::HostCall { module, method });
    }
    if haptics_disabled() && crate::host::is_module(head, crate::host::Module::Haptics) {
       return Action::Drop;

@@ -17,7 +17,7 @@ use iced_x86::{
    OpKind,
    Register,
 };
-use phoenix_hook::x86;
+use sunrise_hook::x86;
 
 use crate::{
    Found,

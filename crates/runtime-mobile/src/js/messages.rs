@@ -1,8 +1,8 @@
-//! `phoenix.commands`, send interceptors and emoji and sticker picks.
+//! `sunrise.commands`, send interceptors and emoji and sticker picks.
 
 use std::cell::RefCell;
 
-use phoenix_runtime::{
+use sunrise_runtime::{
    js::{
       Engine,
       Registry,
@@ -76,11 +76,11 @@ pub fn submit(engine: &Engine, text: &str, context: &UiContext) -> Sent {
          let command = commands.get(&name.to_lowercase())?;
          Some((
             name.to_owned(),
-            phoenix_runtime::js::commands::arguments_of(
+            sunrise_runtime::js::commands::arguments_of(
                command.declared.parameters.as_deref(),
                &command.declared.subcommands,
                &[],
-               phoenix_runtime::arguments::Input::Typed(args),
+               sunrise_runtime::arguments::Input::Typed(args),
             ),
             command.plugin.clone(),
             command.execute.clone(),
@@ -89,13 +89,13 @@ pub fn submit(engine: &Engine, text: &str, context: &UiContext) -> Sent {
       let builtin = text
          .strip_prefix('/')
          .and_then(|rest| rest.split_whitespace().next())
-         .is_some_and(|name| name.eq_ignore_ascii_case(phoenix_runtime::debug::COMMAND));
+         .is_some_and(|name| name.eq_ignore_ascii_case(sunrise_runtime::debug::COMMAND));
       if invoked.is_none() && builtin {
          match context.channel_id.clone() {
             Some(channel) => {
-               std::thread::spawn(move || phoenix_runtime::debug::send(&channel));
+               std::thread::spawn(move || sunrise_runtime::debug::send(&channel));
             },
-            None => phoenix_runtime::toast("Open a channel to send the debug report to"),
+            None => sunrise_runtime::toast("Open a channel to send the debug report to"),
          }
          return Sent::Cancel;
       }
@@ -141,13 +141,13 @@ fn run_command<'js>(
    ctx: &Ctx<'js>,
    argument: &Object<'js>,
    name: &str,
-   parsed: Result<phoenix_runtime::js::commands::Parsed, String>,
+   parsed: Result<sunrise_runtime::js::commands::Parsed, String>,
    plugin: &str,
    execute: &Function<'js>,
 ) -> Option<String> {
    let args = match parsed {
       Ok(parsed) => {
-         let filled = phoenix_runtime::js::commands::fill_context(ctx, argument, &parsed);
+         let filled = sunrise_runtime::js::commands::fill_context(ctx, argument, &parsed);
          if let Err(err) = filled {
             log::error!("[{plugin}] /{name}: {err}");
             return None;
@@ -155,7 +155,7 @@ fn run_command<'js>(
          parsed.args
       },
       Err(why) => {
-         phoenix_runtime::toast(&format!("/{name}: {why}"));
+         sunrise_runtime::toast(&format!("/{name}: {why}"));
          return None;
       },
    };
@@ -234,7 +234,7 @@ fn ask<T>(
    })
 }
 
-/// `phoenix.ui`, `phoenix.commands` and `phoenix.messages.onSend`.
+/// `sunrise.ui`, `sunrise.commands` and `sunrise.messages.onSend`.
 pub fn patch_api<'js>(
    ctx: &Ctx<'js>,
    plugin: &str,
@@ -277,7 +277,7 @@ pub fn patch_api<'js>(
    api.set("commands", commands_object(ctx, plugin)?)
 }
 
-/// `phoenix.commands`, slash commands typed in the message box.
+/// `sunrise.commands`, slash commands typed in the message box.
 fn commands_object<'js>(ctx: &Ctx<'js>, plugin: &str) -> rquickjs::Result<Object<'js>> {
    let commands = Object::new(ctx.clone())?;
    let owner = plugin.to_owned();
@@ -295,7 +295,7 @@ fn commands_object<'js>(ctx: &Ctx<'js>, plugin: &str) -> rquickjs::Result<Object
                "commands.register({name, execute}) expected, with a name without spaces",
             ));
          };
-         let declared = phoenix_runtime::js::commands::declared(&ctx, &options)?;
+         let declared = sunrise_runtime::js::commands::declared(&ctx, &options)?;
          ctx.userdata::<Mobile<'js>>()
             .ok_or_else(|| Exception::throw_internal(&ctx, "no registry"))?
             .commands

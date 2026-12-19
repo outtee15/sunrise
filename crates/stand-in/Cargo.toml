@@ -10,7 +10,7 @@ crate-type = [ "cdylib" ]
 name       = "stand_in"
 
 [dependencies]
-phoenix-sigs = { workspace = true }
+sunrise-sigs = { workspace = true }
 serde        = { workspace = true }
 serde_json   = { workspace = true }
 

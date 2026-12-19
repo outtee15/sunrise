@@ -26,11 +26,11 @@ use std::{
    },
 };
 
-use phoenix_hook::image::{
+use sunrise_hook::image::{
    BuildId,
    Image,
 };
-use phoenix_sigs::{
+use sunrise_sigs::{
    LIBRARIES,
    registry::{
       self,
@@ -172,7 +172,7 @@ pub enum Error {
       found:    usize,
    },
    #[error(transparent)]
-   Hook(#[from] phoenix_hook::Error),
+   Hook(#[from] sunrise_hook::Error),
    #[error("{url}: link a .js or .wasm file, a GitHub file or a gist over https://")]
    PluginUrl { url: String },
    #[error("{url}: this GitHub page is not a file, link the plugin's .js or .wasm file")]
@@ -205,7 +205,7 @@ pub enum Error {
    NotUtf8 { url: String },
    #[error(transparent)]
    Fetch(#[from] fetch::FetchError),
-   #[error("update Sunbird to {version} first, the site's plugins need it")]
+   #[error("update Sunrise to {version} first, the site's plugins need it")]
    LoaderOutdated { version: String },
    #[error("{url}: SHA-256 {actual} is not the {expected} the repository lists")]
    HashMismatch {
@@ -222,6 +222,15 @@ pub struct State {
 }
 
 static STATE: OnceLock<State> = OnceLock::new();
+/// Discord's own data folder (`store/<account>/cache.sqlite` lives here) when
+/// Sunrise's home is kept somewhere else, so Discord can't move or reset it.
+static FILES_DIR: OnceLock<PathBuf> = OnceLock::new();
+
+/// Records Discord's data folder for [`State::files_dir`]. Call before
+/// [`start`] when `home` is not inside it; later calls are ignored.
+pub fn set_files_dir(dir: PathBuf) {
+   let _ = FILES_DIR.set(dir);
+}
 static PLATFORM: OnceLock<&'static dyn Platform> = OnceLock::new();
 /// Phoenix's Staff Settings page reads `(user.flags | flag_override) & 1`, and
 /// the platforms set that bit while this is on.
@@ -350,9 +359,9 @@ pub struct Header {
    /// `// @enabled false`, for plugins that stay off until the user turns
    /// them on.
    pub default_off: bool,
-   /// `// @min-sunbird <version>`, the oldest loader the plugin runs on,
+   /// `// @min-sunrise <version>`, the oldest loader the plugin runs on,
    /// compared to [`update::VERSION`] as a string.
-   pub min_sunbird: Option<String>,
+   pub min_sunrise: Option<String>,
    /// `// @min-discord <YYYY-MM-DD>`, the oldest Discord build the plugin runs
    /// on, by the UTC day its source was committed
    /// ([`update::discord_outdated`]).
@@ -387,7 +396,7 @@ impl From<&str> for Header {
                header.platform = PluginPlatform::AnyOf(targets);
             },
             "enabled" => header.default_off = value == "false",
-            "min-sunbird" => header.min_sunbird = Some(value.to_owned()),
+            "min-sunrise" => header.min_sunrise = Some(value.to_owned()),
             "min-discord" => header.min_discord = Some(value.to_owned()),
             "restart" => header.restart = value != "false",
             _ => {},
@@ -558,7 +567,7 @@ fn after_js_hooks(
    js
 }
 
-/// Runs matching `phoenix.discord.onResponse` hooks (sync or async) on an
+/// Runs matching `sunrise.discord.onResponse` hooks (sync or async) on an
 /// incoming Discord API reply and delivers the final status and body through
 /// `done`.
 pub fn intercept_response(
@@ -959,7 +968,7 @@ pub fn cancel_restart(name: &str) {
 }
 
 /// Offers to restart Discord for the plugins changed since the last offer.
-/// Platforms call it when the user leaves Sunbird's settings.
+/// Platforms call it when the user leaves Sunrise's settings.
 pub fn offer_pending_restart() {
    let names = std::mem::take(
       &mut *RESTART_PENDING
@@ -1373,6 +1382,9 @@ impl State {
    /// The app's data directory holding both phoenix's home and Phoenix's
    /// `store/<account>/cache.sqlite`.
    pub fn files_dir(&self) -> PathBuf {
+      if let Some(dir) = FILES_DIR.get() {
+         return dir.clone();
+      }
       self
          .home
          .parent()

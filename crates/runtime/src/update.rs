@@ -46,7 +46,7 @@ pub const SITE: &str = "https://sunbird.tools/";
 pub const ASSETS: &str = "https://assets.sunbird.tools/";
 /// The released Windows launchers. Google Safe Browsing flagged the whole site
 /// for serving them unsigned, so GitHub serves them until they are signed.
-pub const RELEASES: &str = "https://github.com/sunbird-tools/sunbird/releases/latest/download/";
+pub const RELEASES: &str = "https://github.com/sunbird-tools/sunrise/releases/latest/download/";
 /// The worker serves `web/discord.json` from main between site releases.
 /// Stable reads it until its archive holds a `discord.json`
 /// ([`discord_builds`]), and stable phones always do
@@ -55,9 +55,9 @@ pub const DISCORD_BUILDS: &str = "https://update.sunbird.tools/discord.json";
 
 /// Where `bundle-plugins.ts` reads the version from the loader the site ships.
 #[used]
-static MARKER: &str = concat!("phoenix-version:", env!("PHOENIX_VERSION"), ";");
+static MARKER: &str = concat!("sunrise-version:", env!("PHOENIX_VERSION"), ";");
 
-/// Where an install takes Sunbird from. The site serves each channel's
+/// Where an install takes Sunrise from. The site serves each channel's
 /// `version.json`, loaders and plugins under its own path, and the launchers
 /// read the same `channel=` line of `launcher.conf` this does.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -73,7 +73,7 @@ pub enum Channel {
 impl Channel {
    pub const ALL: [Self; 2] = [Self::Stable, Self::Prerelease];
 
-   /// The name `launcher.conf` and `SUNBIRD_CHANNEL` use.
+   /// The name `launcher.conf` and `SUNRISE_CHANNEL` use.
    #[must_use]
    pub const fn name(self) -> &'static str {
       match self {
@@ -284,7 +284,7 @@ pub enum LoaderUpdates {
    /// Nothing: a development build, loaded from this path when the platform
    /// can tell, which every restart loads again. Offering it the site's loader
    /// would repeat after each restart, so it is never offered, and site
-   /// plugins update unless they declare a newer `min-sunbird`.
+   /// plugins update unless they declare a newer `min-sunrise`.
    Development(Option<PathBuf>),
 }
 
@@ -423,10 +423,10 @@ impl Site {
             .map_err(|e| e.to_string());
       }
       if self.registry.names.contains(name) {
-         return Err(format!("{name} is incompatible with this Sunbird build"));
+         return Err(format!("{name} is incompatible with this Sunrise build"));
       }
       if outdated(&self.loader) {
-         return Err(format!("update Sunbird to {} first", self.loader));
+         return Err(format!("update Sunrise to {} first", self.loader));
       }
       if let Some(&crc) = self.wasm_plugins.get(name) {
          download_component(name, Some(crc)).map(crate::Code::Wasm)
@@ -709,13 +709,13 @@ pub fn install_item(item: &Listed) -> Result<crate::installer::Installed, crate:
    }
 }
 
-/// Whether a plugin that needs loader `min_sunbird` is held back on this one.
+/// Whether a plugin that needs loader `min_sunrise` is held back on this one.
 /// Versions are `<UTC date>-<hash>`, which sort by date first as strings.
 #[must_use]
-pub fn outdated(min_sunbird: &str) -> bool {
+pub fn outdated(min_sunrise: &str) -> bool {
    // An unversioned build (`0`, as Nix checks build) comes from this tree's
    // own source, which has whatever a plugin beside it needs.
-   VERSION != "0" && min_sunbird > VERSION
+   VERSION != "0" && min_sunrise > VERSION
 }
 
 /// Whether a plugin that needs Discord's source from day `min_discord` on is
@@ -738,7 +738,7 @@ fn older_than(running: &str, min: &str) -> bool {
    is_day(running) && is_day(min) && running < min
 }
 
-/// Whether `date` is a `YYYY-MM-DD` day, as `sunbird_sdk::plugin` checks
+/// Whether `date` is a `YYYY-MM-DD` day, as `sunrise_sdk::plugin` checks
 /// `min_discord`.
 fn is_day(date: &str) -> bool {
    let number = |part: &str, len: usize| {
@@ -891,21 +891,21 @@ pub(crate) fn newer_version(listed: &str, running: &str) -> Option<bool> {
    Some(listed.cmp_precedence(&running).is_gt())
 }
 
-/// Whether the site's copy of plugin `name` declares a `min-sunbird` newer
+/// Whether the site's copy of plugin `name` declares a `min-sunrise` newer
 /// than this loader. One that can't be read counts as needing it.
 fn needs_newer_loader(name: &str, wasm: bool, crc: u32) -> bool {
    let declared = if wasm {
-      download_component(name, Some(crc)).map(|bytes| crate::wasm::min_sunbird(&bytes))
+      download_component(name, Some(crc)).map(|bytes| crate::wasm::min_sunrise(&bytes))
    } else {
       download_plugin(name, Some(crc))
-         .map(|source| crate::Header::from(source.as_str()).min_sunbird)
+         .map(|source| crate::Header::from(source.as_str()).min_sunrise)
    };
    match declared {
       Ok(min) => {
          let newer = min.as_deref().is_some_and(outdated);
          if newer {
             log::info!(
-               "{name}'s update needs Sunbird {min:?}, held back on this development build"
+               "{name}'s update needs Sunrise {min:?}, held back on this development build"
             );
          }
          newer
@@ -1057,8 +1057,8 @@ pub fn check_now() {
             let (line, toast) = loader_updates().development_note().map_or_else(
                || {
                   (
-                     format!("Sunbird {VERSION} is up to date."),
-                     "Sunbird is up to date",
+                     format!("Sunrise {VERSION} is up to date."),
+                     "Sunrise is up to date",
                   )
                },
                |note| {
@@ -1100,7 +1100,7 @@ pub fn apply() {
       let Some(update) = update else {
          log::info!("update apply: up to date ({VERSION})");
          drop(slot);
-         crate::toast("Sunbird is up to date");
+         crate::toast("Sunrise is up to date");
          return;
       };
       // The site's plugins are built against its loader and can call API this
@@ -1113,7 +1113,7 @@ pub fn apply() {
             return;
          }
          let msg = format!(
-            "Sunbird {version} is available, {}.",
+            "Sunrise {version} is available, {}.",
             platform.loader_update_hint()
          );
          slot.finish(Some(msg.clone()));
@@ -1257,10 +1257,10 @@ fn install_update(
    allow: impl FnOnce(&[Permission]) -> bool,
 ) -> Result<Outcome, String> {
    if let Fetched::Js(source) = &fetched
-      && let Some(min) = crate::Header::from(source.as_str()).min_sunbird
+      && let Some(min) = crate::Header::from(source.as_str()).min_sunrise
       && outdated(&min)
    {
-      return Err(format!("needs Sunbird {min}, update Sunbird first"));
+      return Err(format!("needs Sunrise {min}, update Sunrise first"));
    }
    if let Fetched::Js(source) = &fetched
       && let Some(min) = crate::Header::from(source.as_str()).min_discord
@@ -1334,7 +1334,7 @@ pub fn verify_loader(
    bytes: &[u8],
    update: &Update,
 ) -> Result<(), String> {
-   let marker = format!("phoenix-version:{version};");
+   let marker = format!("sunrise-version:{version};");
    if !bytes
       .windows(marker.len())
       .any(|window| window == marker.as_bytes())
@@ -1621,7 +1621,7 @@ mod tests {
          .unwrap()
          .as_nanos();
       let home = std::env::temp_dir()
-         .join(format!("sunbird-stage-{}-{stamp}-{n}", std::process::id()));
+         .join(format!("sunrise-stage-{}-{stamp}-{n}", std::process::id()));
       fs::create_dir_all(home.join(STAGED)).unwrap();
       home
    }
@@ -1687,10 +1687,10 @@ mod tests {
    #[test]
    fn reads_launcher_crcs() {
       let site = serde_json::from_str::<Site>(
-         r#"{"loader": "1", "launcher_crcs": {"sunbird-linux.sh": 42}, "plugins": {}}"#,
+         r#"{"loader": "1", "launcher_crcs": {"sunrise-linux.sh": 42}, "plugins": {}}"#,
       )
       .unwrap();
-      assert_eq!(site.launcher_crcs.get("sunbird-linux.sh"), Some(&42));
+      assert_eq!(site.launcher_crcs.get("sunrise-linux.sh"), Some(&42));
       let old = serde_json::from_str::<Site>(r#"{"loader": "1", "plugins": {}}"#).unwrap();
       assert!(old.launcher_crcs.is_empty() && old.loader_crcs.is_empty());
    }
@@ -1855,7 +1855,7 @@ mod tests {
       const RUNNING: &str = "2026.12.07.1200-abc1234";
       const NEWER: &str = "2026.12.08.0900-def5678";
       const OLDER: &str = "2026.12.01.0900-0123456";
-      let dev = LoaderUpdates::Development(Some(PathBuf::from("target/release/phoenix.dll")));
+      let dev = LoaderUpdates::Development(Some(PathBuf::from("target/release/sunrise.dll")));
       let cases = [
          // Managed (in-app) and by hand behave alike: a newer loader, or after
          // a channel switch any other one.
@@ -1911,14 +1911,14 @@ mod tests {
             .as_deref(),
          Some("Development build: loader updates are off")
       );
-      let note = LoaderUpdates::Development(Some(PathBuf::from("/src/target/libphoenix.so")))
+      let note = LoaderUpdates::Development(Some(PathBuf::from("/src/target/libsunrise.so")))
          .development_note()
          .unwrap();
-      assert!(note.contains("/src/target/libphoenix.so"), "{note}");
-      let note = LoaderUpdates::Development(Some(PathBuf::from(r"\\?\C:\src\phoenix.dll")))
+      assert!(note.contains("/src/target/libsunrise.so"), "{note}");
+      let note = LoaderUpdates::Development(Some(PathBuf::from(r"\\?\C:\src\sunrise.dll")))
          .development_note()
          .unwrap();
-      assert!(note.contains(r"(C:\src\phoenix.dll)"), "{note}");
+      assert!(note.contains(r"(C:\src\sunrise.dll)"), "{note}");
    }
 
    #[test]
@@ -1932,13 +1932,13 @@ mod tests {
 
    #[test]
    fn verifies_loaders() {
-      let dll = b"MZ...phoenix-version:2026.1-abc;...";
+      let dll = b"MZ...sunrise-version:2026.1-abc;...";
       let crc = crc32fast::hash(dll);
-      let listed = update(&[("phoenix-windows-x86_64.dll", crc)]);
-      assert!(verify_loader("phoenix-windows-x86_64.dll", "2026.1-abc", dll, &listed).is_ok());
-      assert!(verify_loader("phoenix-windows-x86_64.dll", "2026.2-def", dll, &listed).is_err());
-      assert!(verify_loader("libphoenix-linux-x86_64.so", "2026.1-abc", dll, &listed).is_err());
-      let wrong = update(&[("phoenix-windows-x86_64.dll", crc ^ 1)]);
-      assert!(verify_loader("phoenix-windows-x86_64.dll", "2026.1-abc", dll, &wrong).is_err());
+      let listed = update(&[("sunrise-windows-x86_64.dll", crc)]);
+      assert!(verify_loader("sunrise-windows-x86_64.dll", "2026.1-abc", dll, &listed).is_ok());
+      assert!(verify_loader("sunrise-windows-x86_64.dll", "2026.2-def", dll, &listed).is_err());
+      assert!(verify_loader("libsunrise-linux-x86_64.so", "2026.1-abc", dll, &listed).is_err());
+      let wrong = update(&[("sunrise-windows-x86_64.dll", crc ^ 1)]);
+      assert!(verify_loader("sunrise-windows-x86_64.dll", "2026.1-abc", dll, &wrong).is_err());
    }
 }

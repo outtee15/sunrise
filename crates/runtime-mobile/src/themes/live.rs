@@ -37,12 +37,12 @@ use std::{
    },
 };
 
-use phoenix_sigs::locate::mobile_theme::BASES;
-use phoenix_themes::mobile::{
+use sunrise_sigs::locate::mobile_theme::BASES;
+use sunrise_themes::mobile::{
    Base,
    Rgba,
 };
-use phoenix_wire::{
+use sunrise_wire::{
    HostCall,
    Value,
 };
@@ -218,12 +218,12 @@ pub fn tick(tables: &Tables) {
    }
    BUSY.store(busy, Ordering::Release);
    if now_pending != pending {
-      // Leaving Sunbird's settings offers the restart, and the Themes page
+      // Leaving Sunrise's settings offers the restart, and the Themes page
       // says why it is needed.
       if now_pending {
-         phoenix_runtime::request_restart("Themes");
+         sunrise_runtime::request_restart("Themes");
       } else {
-         phoenix_runtime::cancel_restart("Themes");
+         sunrise_runtime::cancel_restart("Themes");
       }
       crate::settings::refresh();
    }
@@ -438,7 +438,7 @@ fn appear(dark: bool) -> Sent {
    Sent::Queued
 }
 
-/// The system appearance, when Sunbird can tell.
+/// The system appearance, when Sunrise can tell.
 fn system_dark() -> Option<bool> {
    #[cfg(target_os = "android")]
    if let Some(dark) = night_mode() {
@@ -460,7 +460,7 @@ fn wake_by(at: Instant) {
 
 /// Whether Android's configuration is in night mode, which the host gives the
 /// guest as `dark`: in `DeviceInfo.constants` at start and in `@appearance`
-/// on each change, so Sunbird sees no event before the first change.
+/// on each change, so Sunrise sees no event before the first change.
 #[cfg(target_os = "android")]
 fn night_mode() -> Option<bool> {
    use std::ptr;

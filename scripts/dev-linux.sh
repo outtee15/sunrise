@@ -1,14 +1,14 @@
 #!/bin/sh
 # Fast local dev loop for Desktop Phoenix on Linux: build, relaunch with
-# LD_PRELOAD and SUNBIRD_DEVTOOLS=1, inspect /health and /logs, reset the
+# LD_PRELOAD and SUNRISE_DEVTOOLS=1, inspect /health and /logs, reset the
 # first-launch modal, and run host tests.
 set -eu
 
 REPO=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 TARGET="${CARGO_TARGET_DIR:-$REPO/target}"
-DATA="${LIBDISCORD_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/discord-phoenix}/sunbird"
-AUTOSTART="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/sunbird.desktop"
-LOG="${SUNBIRD_LOG:-/tmp/sunbird-dev.log}"
+DATA="${LIBDISCORD_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/discord-phoenix}/sunrise"
+AUTOSTART="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/sunrise.desktop"
+LOG="${SUNRISE_LOG:-/tmp/sunrise-dev.log}"
 
 find_discord() {
    if [ -n "${DISCORD_APP:-}" ]; then
@@ -35,12 +35,12 @@ find_discord() {
 
 api() {
    tok=$(cat "$DATA/debug-shell-token" 2>/dev/null || true)
-   curl -fsS -H "X-Sunbird-Token: $tok" "http://127.0.0.1:4242$1"
+   curl -fsS -H "X-Sunrise-Token: $tok" "http://127.0.0.1:4242$1"
 }
 
 launch() {
    profile="$1"
-   lib="$TARGET/$profile/libphoenix.so"
+   lib="$TARGET/$profile/libsunrise.so"
    if [ ! -f "$lib" ]; then
       echo "Missing $lib (run '$0 run' or '$0 release' first)" >&2
       exit 1
@@ -56,7 +56,7 @@ launch() {
    if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "$XDG_RUNTIME_DIR/bus" ]; then
       export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
    fi
-   export SUNBIRD_DEVTOOLS=1
+   export SUNRISE_DEVTOOLS=1
    export LD_PRELOAD="$lib${LD_PRELOAD:+:$LD_PRELOAD}"
    nohup "$app" >"$LOG" 2>&1 </dev/null &
    echo "Launched $app ($profile) with $lib (log: $LOG)"
@@ -65,11 +65,11 @@ launch() {
 cmd="${1:-run}"
 case "$cmd" in
    run)
-      (cd "$REPO" && cargo build --profile dev-fast -p phoenix-loader)
+      (cd "$REPO" && cargo build --profile dev-fast -p sunrise-loader)
       launch dev-fast
       ;;
    release)
-      (cd "$REPO" && cargo build --release -p phoenix-loader)
+      (cd "$REPO" && cargo build --release -p sunrise-loader)
       launch release
       ;;
    launch)
@@ -96,14 +96,14 @@ case "$cmd" in
       cat "$AUTOSTART" 2>/dev/null || echo "(not set)"
       ;;
    test)
-      (cd "$REPO" && cargo test -p phoenix-ui-desktop -p phoenix-runtime -p phoenix-runtime-desktop)
+      (cd "$REPO" && cargo test -p sunrise-ui-desktop -p sunrise-runtime -p sunrise-runtime-desktop)
       ;;
    install-launcher)
       app=$(find_discord)
-      sh "$REPO/scripts/sunbird-linux.sh" "$app"
+      sh "$REPO/scripts/sunrise-linux.sh" "$app"
       ;;
    uninstall)
-      sh "$REPO/scripts/sunbird-linux.sh" --uninstall
+      sh "$REPO/scripts/sunrise-linux.sh" --uninstall
       ;;
    -h|--help|help)
       cat <<HELP
@@ -117,13 +117,13 @@ Usage: $0 <command>
   logs [n]          Show last n runtime log lines (default: 40)
   status            Show running PIDs, launcher.conf, and autostart entry
   test              Run Rust unit tests
-  install-launcher  Install ~/.local/share/sunbird/sunbird from local script
+  install-launcher  Install ~/.local/share/sunrise/sunrise from local script
   uninstall         Uninstall launcher and autostart entry
 
 Environment:
   DISCORD_APP       Path to Discord Phoenix binary or AppImage
   CARGO_TARGET_DIR  Override Cargo target directory (default: <repo>/target)
-  SUNBIRD_LOG       Output log file (default: /tmp/sunbird-dev.log)
+  SUNRISE_LOG       Output log file (default: /tmp/sunrise-dev.log)
 HELP
       ;;
    *)

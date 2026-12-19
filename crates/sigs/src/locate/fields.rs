@@ -7,7 +7,7 @@ use std::collections::{
 };
 
 use iced_x86::Mnemonic;
-use phoenix_hook::{
+use sunrise_hook::{
    arm64::Insn,
    image::Format,
 };

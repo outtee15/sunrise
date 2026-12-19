@@ -1,5 +1,5 @@
 //! Who set the theme showing, so a plugin stopping takes back only its own,
-//! and the theme files Sunbird's home keeps. The same rules as desktop's
+//! and the theme files Sunrise's home keeps. The same rules as desktop's
 //! `looks`: applying a file saves it for the next start, CSS a plugin passes
 //! lasts until something replaces it, and clearing forgets the saved file.
 
@@ -11,7 +11,7 @@ use std::{
    },
 };
 
-use phoenix_themes::{
+use sunrise_themes::{
    Param,
    Picked,
    ThemeConfig,
@@ -42,7 +42,7 @@ struct Held {
 static HELD: Mutex<Option<Held>> = Mutex::new(None);
 
 fn home() -> Option<PathBuf> {
-   phoenix_runtime::state().map(|state| state.home.clone())
+   sunrise_runtime::state().map(|state| state.home.clone())
 }
 
 pub fn themes_dir() -> PathBuf {
@@ -205,14 +205,14 @@ pub fn download(url: &str) -> Result<String, String> {
    if !url.starts_with("https://") {
       return Err("Theme links must start with https://".to_owned());
    }
-   let request = phoenix_runtime::fetch::Request {
+   let request = sunrise_runtime::fetch::Request {
       url:              url.to_owned(),
       method:           "GET".to_owned(),
       headers:          Vec::new(),
       body:             None,
       follow_redirects: false,
    };
-   let response = phoenix_runtime::fetch::send_within(request, |next| next.starts_with("https://"))
+   let response = sunrise_runtime::fetch::send_within(request, |next| next.starts_with("https://"))
       .map_err(|err| format!("Downloading the theme: {err}"))?;
    if !(200..300).contains(&response.status) {
       return Err(format!("Downloading the theme: HTTP {}", response.status));
@@ -239,7 +239,7 @@ pub struct Listed {
    pub params:      Vec<Param>,
 }
 
-/// Installed Sunbird stylesheets and JSON manifests.
+/// Installed Sunrise stylesheets and JSON manifests.
 pub fn list() -> Vec<Listed> {
    list_themes(&themes_dir())
       .into_iter()

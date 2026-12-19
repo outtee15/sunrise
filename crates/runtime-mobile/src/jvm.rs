@@ -665,25 +665,25 @@ impl From<Missing> for JniError {
    }
 }
 
-impl From<JniError> for phoenix_runtime::fetch::FetchError {
+impl From<JniError> for sunrise_runtime::fetch::FetchError {
    fn from(err: JniError) -> Self {
       Self::Backend(Box::new(err))
    }
 }
 
-impl From<Missing> for phoenix_runtime::fetch::FetchError {
+impl From<Missing> for sunrise_runtime::fetch::FetchError {
    fn from(missing: Missing) -> Self {
       JniError::Missing(missing).into()
    }
 }
 
-impl From<JniError> for phoenix_runtime::store::StoreError {
+impl From<JniError> for sunrise_runtime::store::StoreError {
    fn from(err: JniError) -> Self {
       Self::Backend(Box::new(err))
    }
 }
 
-impl From<Missing> for phoenix_runtime::store::StoreError {
+impl From<Missing> for sunrise_runtime::store::StoreError {
    fn from(missing: Missing) -> Self {
       JniError::Missing(missing).into()
    }

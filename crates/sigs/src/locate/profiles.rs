@@ -225,7 +225,7 @@ pub fn friend_row(ix: &Index<'_>, dm: &rows::DmRow, layout: &GpuiLayout) -> Foun
       rows::Recipient::Props { child } => child,
       rows::Recipient::Frame(_) => {
          let code = ix.image.read(dm.site, 6).ok_or("DM name call unreadable")?;
-         phoenix_hook::x86::call_target(ix.image, code, dm.site)
+         sunrise_hook::x86::call_target(ix.image, code, dm.site)
             .ok_or("DM name call not decoded")?
             .1
       },
@@ -303,7 +303,7 @@ fn unthunk(ix: &Index<'_>, mut addr: usize) -> usize {
       match ix
          .image
          .read(addr, 6)
-         .and_then(|code| phoenix_hook::x86::jump_target(ix.image, code, addr))
+         .and_then(|code| sunrise_hook::x86::jump_target(ix.image, code, addr))
       {
          Some(next) => addr = next,
          None => break,

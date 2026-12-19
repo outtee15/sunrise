@@ -66,10 +66,10 @@ static IO: Mutex<()> = Mutex::new(());
 static RESOLVER: OnceLock<FontResolver> = OnceLock::new();
 
 fn path(owner: &str) -> Result<PathBuf, String> {
-   let home = &phoenix_runtime::state()
+   let home = &sunrise_runtime::state()
       .ok_or("Phoenix has not started")?
       .home;
-   let file = phoenix_runtime::hex(&Sha256::digest(owner));
+   let file = sunrise_runtime::hex(&Sha256::digest(owner));
    Ok(home.join("fonts").join(format!("{file}.ttf")))
 }
 

@@ -3,8 +3,8 @@ use std::cell::{
    RefCell,
 };
 
-use exports::sunbird::plugin::ui_handler;
-use sunbird::plugin::{
+use exports::sunrise::plugin::ui_handler;
+use sunrise::plugin::{
    discord_write::mark_read,
    log::{
       Level,
@@ -24,9 +24,9 @@ use sunbird::plugin::{
       toast,
    },
 };
-use sunbird_sdk::Slot;
+use sunrise_sdk::Slot;
 
-#[derive(sunbird_sdk::Settings)]
+#[derive(sunrise_sdk::Settings)]
 struct Options {
    #[setting(
       key = "includeMuted",
@@ -179,7 +179,7 @@ async fn read_all() -> Result<(), String> {
 
 struct ReadAll;
 
-#[sunbird_sdk::plugin(
+#[sunrise_sdk::plugin(
    platform: "desktop",
    grants: [discord_write, gateway],
    settings: Options,
@@ -220,7 +220,7 @@ impl Plugin for ReadAll {
       });
    }
 
-   async fn ui_event(_tag: u32, event: ui_handler::Event, _place: sunbird::plugin::types::Place) {
+   async fn ui_event(_tag: u32, event: ui_handler::Event, _place: sunrise::plugin::types::Place) {
       if !matches!(event, ui_handler::Event::Press) || BUSY.replace(true) {
          return;
       }

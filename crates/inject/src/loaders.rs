@@ -12,7 +12,7 @@
 pub struct Mapped<'a> {
    /// The release it shipped in, which names its folder under `loaders/`.
    pub release: &'a str,
-   /// Its `phoenix-version:` marker, which `version.txt` records.
+   /// Its `sunrise-version:` marker, which `version.txt` records.
    pub version: &'a str,
    pub crc:     u32,
 }
@@ -193,7 +193,7 @@ mod tests {
    const MANIFEST: &str = r#"{
   "loader": "2026.12.09.1200-abcdef0",
   "loader_crcs": {
-    "phoenix-windows-x86_64.dll": 11
+    "sunrise-windows-x86_64.dll": 11
   },
   "plugins": {
     "a{b": 3

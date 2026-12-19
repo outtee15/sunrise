@@ -1,5 +1,5 @@
 [package]
-name              = "phoenix-sigs"
+name              = "sunrise-sigs"
 description       = "Phoenix's gateway registry walk and handler ABI"
 edition.workspace = true
 license.workspace = true
@@ -13,7 +13,7 @@ file = [ "dep:object" ]
 flub         = { workspace = true }
 memchr       = { workspace = true }
 object       = { optional = true, workspace = true }
-phoenix-hook = { workspace = true }
+sunrise-hook = { workspace = true }
 serde        = { workspace = true }
 
 [target.'cfg(any(target_arch = "x86_64", target_os = "macos", all(any(target_os = "linux", windows), target_arch = "aarch64")))'.dependencies]

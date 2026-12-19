@@ -19,7 +19,7 @@ use std::{
 
 use crate::{
    discord_pins::{
-      SUNBIRD,
+      SUNRISE,
       once_per_pin,
    },
    discord_update::{
@@ -39,11 +39,11 @@ use crate::{
    },
 };
 
-/// In Sunbird's home, the last pinned build the user was offered. The OS
+/// In Sunrise's home, the last pinned build the user was offered. The OS
 /// notification that asked before kept `discord-update.prompted`, and could
 /// go unseen, so the dialog keeps its own record.
 const PROMPTED: &str = "discord-update.asked";
-const WHERE: &str = "User Settings -> Sunbird -> Updater";
+const WHERE: &str = "User Settings -> Sunrise -> Updater";
 /// How long a start's dialog waits for Discord's window to draw.
 const WINDOW_WAIT: Duration = Duration::from_secs(60);
 /// How long a dialog stays open unanswered before it counts as closed.
@@ -111,12 +111,12 @@ pub fn follow() {
    FOLLOWING.store(true, Ordering::Relaxed);
 }
 
-/// Downloads `distro` for the Sunbird update waiting on it, and asks for the
+/// Downloads `distro` for the Sunrise update waiting on it, and asks for the
 /// restart once it is ready. A start that finds it still missing downloads it
 /// again.
 pub fn fetch(distro: Distro) {
    log::info!(
-      "discord update: downloading Discord {} for Sunbird",
+      "discord update: downloading Discord {} for Sunrise",
       distro.version
    );
    follow();
@@ -128,9 +128,9 @@ pub fn fetch(distro: Distro) {
 /// Offers `distro` unless it or a newer build was offered before. Blocks
 /// until it is answered.
 pub fn offer(distro: &Distro) {
-   let title = format!("Discord update for Sunbird {SUNBIRD}");
+   let title = format!("Discord update for Sunrise {SUNRISE}");
    let body = format!(
-      "Discord {} is ready to download ({:.0} MB). Sunbird is tested with this build, and the \
+      "Discord {} is ready to download ({:.0} MB). Sunrise is tested with this build, and the \
        next restart installs it.",
       distro.version,
       mb(distro.size)
@@ -166,8 +166,8 @@ pub fn changed(state: &State) {
          // Asking blocks, and this runs on the download's thread.
          thread::spawn(move || {
             let body =
-               if phoenix_runtime::update::found().is_some_and(|found| found.loader.is_some()) {
-                  "Restart Discord to install it with the Sunbird update. Later installs both the \
+               if sunrise_runtime::update::found().is_some_and(|found| found.loader.is_some()) {
+                  "Restart Discord to install it with the Sunrise update. Later installs both the \
                    next time Discord starts."
                } else {
                   "Restart Discord to install it. Later installs it the next time Discord starts."
@@ -196,9 +196,9 @@ pub fn changed(state: &State) {
 fn banner(title: &str, body: &str) {
    let notice = Notice {
       duration: None,
-      ..Notice::plain("Sunbird", title, Some(body))
+      ..Notice::plain("Sunrise", title, Some(body))
    };
    if notices::show(notice).is_none() {
-      phoenix_ui_desktop::notify(title, Some(body));
+      sunrise_ui_desktop::notify(title, Some(body));
    }
 }

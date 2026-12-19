@@ -1,4 +1,4 @@
-package sunbird:plugin@0.1.0;
+package sunrise:plugin@0.1.0;
 
 /// Needs the `gateway` grant.
 interface gateway {
@@ -117,7 +117,7 @@ interface gateway-send {
    resource send-hook;
 
    /// Hands each frame the client sends with opcode `op` to `gateway-send-handler.on-send`
-   /// before it goes out, after the `phoenix.gateway.onSend` hooks of JS plugins. A plugin whose
+   /// before it goes out, after the `sunrise.gateway.onSend` hooks of JS plugins. A plugin whose
    /// store stays busy for 20 ms, that runs past 100 ms of CPU, or that traps, lets the frame go
    /// out as the hooks before it left it.
    intercept: func(tag: u32, op: u32) -> result<send-hook, send-error>;

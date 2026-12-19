@@ -32,11 +32,11 @@ let
   date = commit.lastModifiedDate;
   part = start: length: builtins.substring start length date;
   stamp = {
-    SUNBIRD_VERSION = "${part 0 4}.${part 4 2}.${part 6 2}.${part 8 4}-${
+    SUNRISE_VERSION = "${part 0 4}.${part 4 2}.${part 6 2}.${part 8 4}-${
       builtins.substring 0 9 commit.rev
     }";
   }
-  // lib.optionalAttrs prerelease { SUNBIRD_PRERELEASE = toString commit.lastModified; };
+  // lib.optionalAttrs prerelease { SUNRISE_PRERELEASE = toString commit.lastModified; };
 
   release =
     craneLib: args: install:
@@ -72,8 +72,8 @@ let
           cargo.common
           // cargo.ndk target clangTarget
           // {
-            pname = "sunbird-android-${abi}";
-            cargoExtraArgs = "--locked --target ${target} -p phoenix-loader";
+            pname = "sunrise-android-${abi}";
+            cargoExtraArgs = "--locked --target ${target} -p sunrise-loader";
             # `cargo ndk --link-builtins`.
             preConfigure = ''
               export CARGO_TARGET_${env}_RUSTFLAGS="-C link-arg=$(${cargo.ndkBin}/${clangTarget}28-clang --rtlib=compiler-rt -print-libgcc-file-name)"
@@ -81,7 +81,7 @@ let
           }
         )
         ''
-          install -Dm644 ${dir}/libphoenix.so $out/libphoenix-android-${abi}.so
+          install -Dm644 ${dir}/libsunrise.so $out/libsunrise-android-${abi}.so
           install -Dm644 ${dir}/libshadowhook_nothing.so $out/libshadowhook_nothing-${abi}.so
         ''
     )
@@ -97,13 +97,13 @@ let
         cargo.common
         // cargo.windows arch cargo.crtStatic
         // {
-          pname = "sunbird-windows-${arch}";
+          pname = "sunrise-windows-${arch}";
           cargoExtraArgs = "--locked ${members.flags cargo.windowsApps}";
         }
       )
       ''
-        install -Dm644 ${dir}/phoenix.dll $out/phoenix-windows-${arch}.dll
-        install -Dm755 ${dir}/phoenix-inject.exe $out/sunbird-windows-${arch}.exe
+        install -Dm644 ${dir}/sunrise.dll $out/sunrise-windows-${arch}.dll
+        install -Dm755 ${dir}/sunrise-inject.exe $out/sunrise-windows-${arch}.exe
       '';
 
   # Linked against glibc 2.35, Ubuntu 22.04's, so the loader starts anywhere Discord's AppImage does.
@@ -142,7 +142,7 @@ let
       {
         inherit (cargo.common) src version;
         cargoVendorDir = cargo.vendor craneLib;
-        pname = "sunbird-linux-${arch}";
+        pname = "sunrise-linux-${arch}";
         strictDeps = true;
         # sunhook-sys compiles with `clang` by name, and zig links.
         nativeBuildInputs = [
@@ -150,7 +150,7 @@ let
           pkgs.zig
           clang
         ];
-        cargoExtraArgs = "--locked --target ${target} -p phoenix-loader";
+        cargoExtraArgs = "--locked --target ${target} -p sunrise-loader";
         # cargo rejects zigbuild's glibc suffix.
         cargoCheckCommand = "true";
         cargoBuildCommand = "cargo zigbuild --profile release";
@@ -160,7 +160,7 @@ let
         '';
       }
       ''
-        install -Dm644 target/${arch}-unknown-linux-gnu/release/libphoenix.so $out/libphoenix-linux-${arch}.so
+        install -Dm644 target/${arch}-unknown-linux-gnu/release/libsunrise.so $out/libsunrise-linux-${arch}.so
       '';
 
   appleLoader =
@@ -189,36 +189,36 @@ let
   steppingStone =
     abi: hash:
     pkgs.fetchurl {
-      url = "https://github.com/sunbird-tools/sunbird/releases/download/v0.5.1/libphoenix-${abi}.so";
+      url = "https://github.com/sunbird-tools/sunrise/releases/download/v0.5.1/libsunrise-${abi}.so";
       inherit hash;
     };
 
   committed = lib.fileset.toSource {
     root = ../.;
     fileset = lib.fileset.unions [
-      ../scripts/sunbird-linux.sh
-      ../scripts/sunbird-macos.sh
+      ../scripts/sunrise-linux.sh
+      ../scripts/sunrise-macos.sh
       ../scripts/install-discord.sh
       (lib.fileset.fileFilter (file: lib.hasPrefix "frida-" file.name) ../web/plugins)
     ];
   };
 
-  natives = pkgs.runCommand "sunbird-site-natives" { } ''
+  natives = pkgs.runCommand "sunrise-site-natives" { } ''
     mkdir $out
     cp ${committed}/scripts/* ${committed}/web/plugins/frida-* $out/
     ${lib.concatMapStrings (part: "cp ${part}/* $out/\n") (
       lib.attrValues (lib.filterAttrs (name: _: !lib.hasPrefix "macos" name && name != "ios") parts)
     )}
     ${lib.optionalString (!local) ''
-      cp ${parts.macos-arm64}/lib/libphoenix.dylib $out/libphoenix-macos-arm64.dylib
-      cp ${parts.macos-x86_64}/lib/libphoenix.dylib $out/libphoenix-macos-x86_64.dylib
-      cp ${parts.ios}/lib/libphoenix.dylib $out/libphoenix-ios.dylib
+      cp ${parts.macos-arm64}/lib/libsunrise.dylib $out/libsunrise-macos-arm64.dylib
+      cp ${parts.macos-x86_64}/lib/libsunrise.dylib $out/libsunrise-macos-x86_64.dylib
+      cp ${parts.ios}/lib/libsunrise.dylib $out/libsunrise-ios.dylib
     ''}
-    cp ${steppingStone "arm64" "sha256-TxA8qdo2Pi9UBBC5XmIkVXLMLfEqH4GBrVcTxf/c8Ck="} $out/libphoenix-arm64.so
-    cp ${steppingStone "armv7" "sha256-zF87o8oHdmEAGUA32FpBUT0opbu7eVZHQxnFOYh6fZg="} $out/libphoenix-armv7.so
+    cp ${steppingStone "arm64" "sha256-TxA8qdo2Pi9UBBC5XmIkVXLMLfEqH4GBrVcTxf/c8Ck="} $out/libsunrise-arm64.so
+    cp ${steppingStone "armv7" "sha256-zF87o8oHdmEAGUA32FpBUT0opbu7eVZHQxnFOYh6fZg="} $out/libsunrise-armv7.so
     ${lib.optionalString prerelease ''
       # The Windows launcher updates itself only from the latest release, which is always stable.
-      rm $out/sunbird-windows-*.exe
+      rm $out/sunrise-windows-*.exe
     ''}
   '';
 
@@ -233,7 +233,7 @@ let
         release: entries:
         let
           archive = pkgs.fetchurl {
-            url = "https://github.com/sunbird-tools/sunbird/releases/download/${release}/site.tar.gz";
+            url = "https://github.com/sunbird-tools/sunrise/releases/download/${release}/site.tar.gz";
             inherit (lib.head entries) sha256;
           };
         in
@@ -243,17 +243,17 @@ let
         ''
           mkdir -p work/${release} $out/${release}
           tar xzf ${archive} -C work/${release} --wildcards version.json \
-            'plugins/libphoenix-linux-*.so' 'plugins/libphoenix-macos-*.dylib' 'plugins/phoenix-windows-*.dll'
+            'plugins/libsunrise-linux-*.so' 'plugins/libsunrise-macos-*.dylib' 'plugins/sunrise-windows-*.dll'
           cp work/${release}/plugins/* work/${release}/version.json $out/${release}/
         '';
     in
-    pkgs.runCommand "sunbird-old-loaders" { } (
+    pkgs.runCommand "sunrise-old-loaders" { } (
       "mkdir $out\n" + lib.concatStrings (lib.mapAttrsToList unpack releases)
     );
 
   site = packages.plugins.override { inherit natives loaders; };
 in
-pkgs.runCommand "sunbird-site${lib.optionalString prerelease "-prerelease"}"
+pkgs.runCommand "sunrise-site${lib.optionalString prerelease "-prerelease"}"
   {
     nativeBuildInputs = [ pkgs.gnutar ];
     passthru = {
@@ -273,11 +273,11 @@ pkgs.runCommand "sunbird-site${lib.optionalString prerelease "-prerelease"}"
       # Google Safe Browsing flagged the whole site for serving the unsigned launchers, so they ship as
       # release assets, with the Linux loaders, whose release URLs never change bytes for Nix fetches.
       mkdir $out/assets
-      mv web/plugins/sunbird-windows-*.exe $out/assets/
-      cp web/plugins/libphoenix-linux-*.so $out/assets/
+      mv web/plugins/sunrise-windows-*.exe $out/assets/
+      cp web/plugins/libsunrise-linux-*.so $out/assets/
       # DNS and web filters list the site for the same reason. The Windows launcher reads these from
       # the release when one answers in the site's place (Origin::releases in crates/inject).
-      cp web/plugins/phoenix-windows-*.dll web/version.json $out/assets/
+      cp web/plugins/sunrise-windows-*.dll web/version.json $out/assets/
     ''}
     tar --sort=name --mtime=@${toString commit.lastModified} --owner=0 --group=0 --numeric-owner \
       -cf - -C web pkg plugins version.json discord.json | gzip -9n > $out/site.tar.gz

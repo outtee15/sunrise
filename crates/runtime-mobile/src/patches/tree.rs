@@ -15,7 +15,7 @@ use std::{
    },
 };
 
-use phoenix_runtime::{
+use sunrise_runtime::{
    Align,
    ButtonStyle,
    IconSpec,
@@ -26,13 +26,13 @@ use phoenix_runtime::{
    SelectEntry,
    TextStyle,
 };
-use phoenix_ui_mobile::{
+use sunrise_ui_mobile::{
    Prop,
    ViewKind,
    prop,
    templates,
 };
-use phoenix_wire::Value;
+use sunrise_wire::Value;
 
 use crate::{
    patches::{
@@ -153,7 +153,7 @@ pub fn closed(page: u32) -> bool {
    }
    let shown = pages().remove(&page);
    if let Some(shown) = shown {
-      phoenix_runtime::wasm_page_event(shown.id, PageEvent::Dismissed);
+      sunrise_runtime::wasm_page_event(shown.id, PageEvent::Dismissed);
    }
    true
 }
@@ -162,7 +162,7 @@ pub fn closed(page: u32) -> bool {
 pub fn event(page: u32, event: PageEvent) {
    let id = pages().get(&page).map(|shown| shown.id);
    if let Some(id) = id {
-      phoenix_runtime::wasm_page_event(id, event);
+      sunrise_runtime::wasm_page_event(id, event);
    }
 }
 
@@ -377,7 +377,7 @@ pub fn draft(page: u32, node: &PageNode) -> Draft {
 }
 
 /// A captured layout of Phoenix's settings in the theme's colors.
-fn template(node: &phoenix_ui_mobile::Node) -> Draft {
+fn template(node: &sunrise_ui_mobile::Node) -> Draft {
    let mut draft = Draft::from_node(node);
    template_props(&mut draft.props);
    draft.kids = node.kids.iter().map(template).collect();

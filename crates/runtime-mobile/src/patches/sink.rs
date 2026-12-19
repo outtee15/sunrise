@@ -13,8 +13,8 @@ use std::{
 };
 
 use memchr::memmem;
-use phoenix_runtime::permissions::badge_target;
-use phoenix_ui_mobile::{
+use sunrise_runtime::permissions::badge_target;
+use sunrise_ui_mobile::{
    Op,
    Prop,
    Props,
@@ -26,7 +26,7 @@ use phoenix_ui_mobile::{
    prop,
    set_prop,
 };
-use phoenix_wire::Value;
+use sunrise_wire::Value;
 
 use crate::{
    bridge::{
@@ -99,7 +99,7 @@ fn restore_originals(ops: &mut [Op]) -> bool {
 }
 
 /// Unwraps custom badge icon URLs encoded as `/badge-icons/phx_u_<hex>.png`
-/// (from `phoenix.discord.onResponse` plugins injecting entries into profile
+/// (from `sunrise.discord.onResponse` plugins injecting entries into profile
 /// `badges[]` and the badge directory) back to their real `https://` image URI.
 ///
 /// The badge sheet draws animated art at 180 inside a 120 slot with negative
@@ -170,7 +170,7 @@ pub struct PatchSink;
 impl Sink for PatchSink {
    fn ops(&self, batch: &[u8]) -> Action {
       let active = ACTIVE.load(Ordering::Acquire);
-      let debug = phoenix_runtime::remote::enabled();
+      let debug = sunrise_runtime::remote::enabled();
       let has_badge_uri = memmem::find(batch, b"/badge-icons/phx_u_").is_some();
       let no_haptics = crate::bridge::haptics_disabled();
       if !active && !GUARDING.load(Ordering::Acquire) && !has_badge_uri && !no_haptics {
@@ -195,7 +195,7 @@ impl Sink for PatchSink {
       };
       // A rewrite below may add or drop word lists, which would point the
       // batch's later patches at other lists.
-      if !phoenix_ui_mobile::resolve_word_patches(&mut ops) {
+      if !sunrise_ui_mobile::resolve_word_patches(&mut ops) {
          log::warn!("patches: a word patch did not resolve, leaving the batch as sent");
          return Action::Pass;
       }
@@ -208,7 +208,7 @@ impl Sink for PatchSink {
       }
       let restored = restore_originals(&mut ops)
          | (has_badge_uri && unwrap_badge_uris(&mut ops))
-         | (no_haptics && phoenix_ui_mobile::strip_haptic_props(&mut ops))
+         | (no_haptics && sunrise_ui_mobile::strip_haptic_props(&mut ops))
          | colors::apply(&mut ops);
       let rewritten = if active {
          patches().rewrite(ops, restored)
@@ -216,7 +216,7 @@ impl Sink for PatchSink {
          restored.then_some(ops)
       };
       rewritten.map_or(Action::Pass, |ops| {
-         phoenix_ui_mobile::rejected(&ops).map_or_else(
+         sunrise_ui_mobile::rejected(&ops).map_or_else(
             || Action::Replace(encode(&ops)),
             |why| {
                blame(&ops, why);
@@ -227,7 +227,7 @@ impl Sink for PatchSink {
    }
 
    fn dispatch(&self, frame: &[u8]) -> Action {
-      if !ACTIVE.load(Ordering::Acquire) && !phoenix_runtime::remote::enabled() {
+      if !ACTIVE.load(Ordering::Acquire) && !sunrise_runtime::remote::enabled() {
          return Action::Pass;
       }
       patches().filter(frame)
@@ -246,7 +246,7 @@ impl Patches {
       let renaming = self.renamed(&ops);
       let mut extra_deletes;
       {
-         let (created, deleted) = self.mirror.apply(&ops, phoenix_runtime::remote::enabled());
+         let (created, deleted) = self.mirror.apply(&ops, sunrise_runtime::remote::enabled());
          if let Some(found) = self.mirror.root() {
             ROOT_ID.store(found, Ordering::Release);
             self.note_root_ready();
@@ -709,7 +709,7 @@ struct Splice {
 static BLAMED: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
 /// Names the plugins whose nodes `ops` carries, by the `phoenix.<plugin>.<id>`
-/// accessibility ids Sunbird gives them, when Discord would reject the batch.
+/// accessibility ids Sunrise gives them, when Discord would reject the batch.
 /// The batch goes on as Discord sent it, so the screen keeps working without
 /// them. ponytail: the patch state still counts their nodes as shown, so later
 /// batches touching them may be rejected too; undo the splice if that bites.
@@ -731,7 +731,7 @@ fn blame(ops: &[Op], why: &str) {
    plugins.sort_unstable();
    plugins.dedup();
    let named = if plugins.is_empty() {
-      "a Sunbird patch".to_owned()
+      "a Sunrise patch".to_owned()
    } else {
       plugins.join(", ")
    };
@@ -740,8 +740,8 @@ fn blame(ops: &[Op], why: &str) {
    if !blamed.contains(&named) {
       blamed.push(named.clone());
       drop(blamed);
-      phoenix_runtime::toast(&format!(
-         "{named} broke this screen, so Sunbird left it out"
+      sunrise_runtime::toast(&format!(
+         "{named} broke this screen, so Sunrise left it out"
       ));
    }
 }

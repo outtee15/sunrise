@@ -42,9 +42,9 @@
 !crates/plugin-harness/tests/plugins/*.rs
 !crates/inject/testdata/
 !crates/inject/testdata/*.bin
-!crates/runtime/phoenix.d.ts
+!crates/runtime/sunrise.d.ts
 !crates/ui-desktop/src/dashboard.html
-!crates/ui-desktop/src/tools.sunbird.Sunbird.png
+!crates/ui-desktop/src/tools.sunrise.Sunrise.png
 !crates/themes/src/mobile/*.in
 !crates/themes/tests/
 !crates/themes/tests/*.rs
@@ -56,8 +56,8 @@
 !crates/patcher/keys/
 !crates/patcher/keys/README.md
 !crates/patcher/keys/lineage
-!crates/patcher/keys/phoenix.der
-!crates/patcher/keys/phoenix.pk8
+!crates/patcher/keys/sunrise.der
+!crates/patcher/keys/sunrise.pk8
 
 !docs/
 !docs/phoenix-*.json

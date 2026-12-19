@@ -11,7 +11,7 @@ use std::path::{
    PathBuf,
 };
 
-use phoenix_hook::image::Image;
+use sunrise_hook::image::Image;
 
 mod geometry;
 mod radius;
@@ -55,7 +55,7 @@ pub struct ThemeFile {
 /// `*.theme.css` and `*.theme.json` files in `dir`, named by their metadata.
 #[must_use]
 pub fn list(dir: &Path) -> Vec<ThemeFile> {
-   phoenix_themes::list_themes(dir)
+   sunrise_themes::list_themes(dir)
       .into_iter()
       .map(|entry| {
          ThemeFile {

@@ -20,11 +20,11 @@ use std::{
    sync::Once,
 };
 
-use phoenix_sigs::locate::{
+use sunrise_sigs::locate::{
    elements::NodeStyle,
    gpui_layout::StyleOffsets,
 };
-use phoenix_themes::elements::{
+use sunrise_themes::elements::{
    Sheet,
    props::{
       Axis,
@@ -392,10 +392,10 @@ unsafe fn inspect(window: usize, div: *mut u8) -> bool {
 
 /// What the debug shell paints over a container it shows.
 const PAINT_OVER: [Prop; 6] = {
-   let red = phoenix_themes::Color { r: 0xff, g: 0x40, b: 0x40, a: 0xff };
+   let red = sunrise_themes::Color { r: 0xff, g: 0x40, b: 0x40, a: 0xff };
    let width = Len::Dpx(2.0);
    [
-      Prop::Background(phoenix_themes::Color { a: 0x40, ..red }),
+      Prop::Background(sunrise_themes::Color { a: 0x40, ..red }),
       Prop::BorderColor(red),
       Prop::Edge(Edges::BorderWidth, 0, width),
       Prop::Edge(Edges::BorderWidth, 1, width),
@@ -973,8 +973,8 @@ mod tests {
       sync::Arc,
    };
 
-   use phoenix_sigs::locate::gpui_layout::StyleOffsets;
-   use phoenix_themes::{
+   use sunrise_sigs::locate::gpui_layout::StyleOffsets;
+   use sunrise_themes::{
       Color,
       ThemeMode,
       ThemeSpec,

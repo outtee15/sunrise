@@ -23,12 +23,12 @@ use std::{
    time::Duration,
 };
 
-use phoenix_hook::image::Image;
-use phoenix_runtime::{
+use sunrise_hook::image::Image;
+use sunrise_runtime::{
    Platform,
    UiRefusal,
 };
-use phoenix_sigs::locate::gpui::composer_input::{
+use sunrise_sigs::locate::gpui::composer_input::{
    ComposerInput,
    Insert,
 };

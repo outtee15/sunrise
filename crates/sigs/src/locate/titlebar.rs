@@ -22,7 +22,7 @@ pub struct Decorations {
 }
 
 pub fn decorations(ix: &Index<'_>) -> Found<Decorations> {
-   if ix.image.format != phoenix_hook::image::Format::Elf {
+   if ix.image.format != sunrise_hook::image::Format::Elf {
       return Err(LINUX_ONLY.to_owned());
    }
    Ok(Decorations {

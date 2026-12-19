@@ -2,13 +2,13 @@
 
 use std::sync::atomic::Ordering;
 
-use phoenix_runtime::PageEvent;
-use phoenix_ui_mobile::{
+use sunrise_runtime::PageEvent;
+use sunrise_ui_mobile::{
    Prop,
    inspect::WireJson,
    prop,
 };
-use phoenix_wire::{
+use sunrise_wire::{
    DispatchEvent,
    Key,
    Value,
@@ -43,7 +43,7 @@ use crate::{
    },
 };
 
-/// Registers a raw view event hook (`phoenix.ui.onEvent`).
+/// Registers a raw view event hook (`sunrise.ui.onEvent`).
 pub fn add_event_hook(id: u64, plugin: String, event: Key, intercept: bool) {
    ACTIVE.store(true, Ordering::Release);
    patches().event_hooks.push(EventHookMeta {
@@ -58,7 +58,7 @@ pub fn remove_event_hook(id: u64) {
    patches().event_hooks.retain(|hook| hook.id != id);
 }
 
-/// Injects a raw view event (`phoenix.ui.dispatch`) straight to Phoenix's Rust
+/// Injects a raw view event (`sunrise.ui.dispatch`) straight to Phoenix's Rust
 /// guest.
 pub fn dispatch_event(node: i32, event: Key, payload: &Value) -> bool {
    let frame = encode_view_event(node, event, payload);
@@ -102,10 +102,10 @@ impl Patches {
             payload,
          } = &item.event
          else {
-            if phoenix_runtime::remote::enabled()
+            if sunrise_runtime::remote::enabled()
                && let DispatchEvent::Host { event, .. } = &item.event
             {
-               phoenix_runtime::remote::record(&crate::debug::Trace::HostEvent { event: *event });
+               sunrise_runtime::remote::record(&crate::debug::Trace::HostEvent { event: *event });
             }
             frames.push(raw);
             continue;
@@ -130,7 +130,7 @@ impl Patches {
       raw: Vec<u8>,
       frames: &mut Vec<Vec<u8>>,
    ) -> bool {
-      if phoenix_runtime::remote::enabled() {
+      if sunrise_runtime::remote::enabled() {
          self.record_view(node, event, payload);
       }
       if event == mentions::LINK_PRESS
@@ -234,7 +234,7 @@ impl Patches {
    }
 
    fn record_view(&self, node: i32, event: Key, payload: &Value) {
-      phoenix_runtime::remote::record(&crate::debug::Trace::View {
+      sunrise_runtime::remote::record(&crate::debug::Trace::View {
          node,
          event: Prop::from(event),
          aid: self.mirror.accessibility_id(node),
@@ -434,7 +434,7 @@ impl Patches {
    fn sending(&self, node: i32, event: Key) -> Option<i32> {
       if self.commands.is_empty()
          && self.interceptors == 0
-         && !phoenix_runtime::wasm_intercepts_sends()
+         && !sunrise_runtime::wasm_intercepts_sends()
       {
          return None;
       }

@@ -53,7 +53,7 @@ pub fn window_frames(ix: &Index<'_>) -> Found<WindowFrames> {
    let Isa::X86_64 { win64 } = ix.isa else {
       return Err("window frames are located on x86-64 only".to_owned());
    };
-   if ix.image.format == phoenix_hook::image::Format::MachO {
+   if ix.image.format == sunrise_hook::image::Format::MachO {
       return Err("window frames are located on Windows and Linux only".to_owned());
    }
    let draw = ix.func(scene_draw(ix)?.draw)?;

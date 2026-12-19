@@ -1,9 +1,9 @@
-//! `phoenix.commands` on desktop: the commands [`crate::commands`] lists in
+//! `sunrise.commands` on desktop: the commands [`crate::commands`] lists in
 //! Discord's `/` list, and running them when picked or typed out.
 
 use std::sync::mpsc;
 
-use phoenix_runtime::{
+use sunrise_runtime::{
    CommandOutcome,
    arguments::{
       self,
@@ -114,7 +114,7 @@ pub fn object<'js>(ctx: &Ctx<'js>, plugin: &str) -> rquickjs::Result<Object<'js>
    Ok(object)
 }
 
-/// A `phoenix.commands.register` call still in effect.
+/// A `sunrise.commands.register` call still in effect.
 pub struct Registered<'js> {
    pub plugin:      String,
    pub description: String,
@@ -187,9 +187,9 @@ pub fn run(ctx: &Ctx<'_>, name: &str, input: Input<'_>, channel: &str) -> Outcom
          ),
       )
    }) else {
-      if name.eq_ignore_ascii_case(phoenix_runtime::debug::COMMAND) {
+      if name.eq_ignore_ascii_case(sunrise_runtime::debug::COMMAND) {
          let channel = channel.to_owned();
-         std::thread::spawn(move || phoenix_runtime::debug::send(&channel));
+         std::thread::spawn(move || sunrise_runtime::debug::send(&channel));
          return Outcome::Nothing;
       }
       return Outcome::Unknown;
@@ -198,7 +198,7 @@ pub fn run(ctx: &Ctx<'_>, name: &str, input: Input<'_>, channel: &str) -> Outcom
    let parsed = match parsed {
       Ok(parsed) => parsed,
       Err(why) => {
-         phoenix_runtime::toast(&format!("/{name}: {why}"));
+         sunrise_runtime::toast(&format!("/{name}: {why}"));
          return Outcome::Nothing;
       },
    };
@@ -217,7 +217,7 @@ pub fn run(ctx: &Ctx<'_>, name: &str, input: Input<'_>, channel: &str) -> Outcom
       Ok(result) => result,
       Err(err) => {
          log::error!("[{plugin}] /{name}: {err}");
-         phoenix_runtime::toast(&format!("/{name} failed, see the console"));
+         sunrise_runtime::toast(&format!("/{name} failed, see the console"));
          return Outcome::Nothing;
       },
    };
@@ -243,7 +243,7 @@ pub fn run_any(ctx: Option<&Ctx<'_>>, name: &str, input: Input<'_>, channel: &st
    let Outcome::Unknown = js else {
       return js;
    };
-   match phoenix_runtime::wasm::commands::run(name, input, channel.parse().ok()) {
+   match sunrise_runtime::wasm::commands::run(name, input, channel.parse().ok()) {
       Some(CommandOutcome::Send(text)) => Outcome::Send(text),
       Some(CommandOutcome::Nothing) => Outcome::Nothing,
       None => Outcome::Unknown,
@@ -253,7 +253,7 @@ pub fn run_any(ctx: Option<&Ctx<'_>>, name: &str, input: Input<'_>, channel: &st
 /// Runs the JS or else the wasm command `name` with `input`, on the JS engine
 /// when there is one.
 pub fn run_now(name: &str, input: Input<'_>, channel: &str) -> Outcome {
-   match phoenix_runtime::engine() {
+   match sunrise_runtime::engine() {
       Some(engine) => engine.with(|ctx| run_any(Some(&ctx), name, input, channel)),
       None => run_any(None, name, input, channel),
    }
@@ -270,7 +270,7 @@ pub fn suggest(
 ) -> Option<Vec<Suggestion>> {
    let (command, path) = arguments::split_name(name);
    let (tx, rx) = mpsc::sync_channel(1);
-   let asked = phoenix_runtime::engine().and_then(|engine| {
+   let asked = sunrise_runtime::engine().and_then(|engine| {
       engine.with(|ctx| {
          let registry = ctx.userdata::<Desktop<'_>>()?;
          let commands = registry.commands.borrow();
@@ -285,7 +285,7 @@ pub fn suggest(
          let channel = channel.map_or_else(String::new, |channel| channel.to_string());
          let asked = ui::send_context(&ctx, &channel).and_then(|context| {
             context.set("subcommand", path.clone())?;
-            phoenix_runtime::js::commands::autocomplete(&ctx, &function, &typed, context, tx)
+            sunrise_runtime::js::commands::autocomplete(&ctx, &function, &typed, context, tx)
          });
          if let Err(err) = asked {
             log::error!("[{plugin}] /{name} {parameter}: {err}");
@@ -294,7 +294,7 @@ pub fn suggest(
       })
    });
    if asked.is_none() {
-      return phoenix_runtime::wasm::commands::suggest(name, parameter, typed, Vec::new(), channel);
+      return sunrise_runtime::wasm::commands::suggest(name, parameter, typed, Vec::new(), channel);
    }
    let mut suggestions = rx.recv_timeout(SUGGEST_TIMEOUT).ok()?;
    suggestions.truncate(MAX_SUGGESTIONS);
@@ -304,11 +304,11 @@ pub fn suggest(
 /// Sends `text` a command returned too late for Discord to send it, through
 /// the `onSend` hooks as the user's message.
 pub fn send_late(name: &str, text: String, channel: &str) {
-   let text = match phoenix_runtime::engine() {
+   let text = match sunrise_runtime::engine() {
       Some(engine) => engine.with(|ctx| ui::intercept_text(&ctx, channel, text)),
       None => Some(text),
    };
-   let Some(text) = text.and_then(|text| phoenix_runtime::wasm_on_send(text, Some(channel))) else {
+   let Some(text) = text.and_then(|text| sunrise_runtime::wasm_on_send(text, Some(channel))) else {
       return;
    };
    let Ok(body) = serde_json::to_vec(&Message { content: &text }) else {

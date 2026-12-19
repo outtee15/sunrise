@@ -40,7 +40,7 @@ let
   pack =
     repo:
     stdenv.mkDerivation {
-      pname = if repo == null then "sunbird-plugins-wasm" else "sunbird-repo-plugins-wasm";
+      pname = if repo == null then "sunrise-plugins-wasm" else "sunrise-repo-plugins-wasm";
       inherit version;
       src = lib.fileset.toSource {
         root = ../.;
@@ -71,7 +71,7 @@ let
       CARGO_NET_OFFLINE = "true";
       dontConfigure = true;
       dontFixup = true;
-      # Its plugins depend on sunbird-sdk alone, so the vendored crates cover them and Cargo adds
+      # Its plugins depend on sunrise-sdk alone, so the vendored crates cover them and Cargo adds
       # them to the lockfile offline. One with a native library is left out, since that library
       # is built for each platform outside the workspace and the plugin won't start without it.
       postPatch = lib.optionalString (repo != null) ''
@@ -99,7 +99,7 @@ let
   wasm = pack null;
 in
 stdenvNoCC.mkDerivation {
-  pname = "sunbird-plugins";
+  pname = "sunrise-plugins";
   inherit version;
   passthru = {
     inherit wasm;

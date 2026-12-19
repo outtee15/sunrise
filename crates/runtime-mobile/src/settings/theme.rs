@@ -10,13 +10,13 @@ use std::sync::{
    },
 };
 
-use phoenix_ui_mobile::{
+use sunrise_ui_mobile::{
    Op,
    Prop,
    Props,
    ViewKind,
 };
-use phoenix_wire::{
+use sunrise_wire::{
    HostCall,
    Value,
 };
@@ -169,7 +169,7 @@ fn light() -> bool {
    THEME.load(Ordering::Relaxed) == LIGHT
 }
 
-/// The text colors Sunbird draws its pages with.
+/// The text colors Sunrise draws its pages with.
 #[derive(Clone, Copy)]
 pub enum Color {
    Text,
@@ -251,9 +251,9 @@ pub fn template_props(props: &mut Props) {
    for (key, value) in props {
       let colorish = *key == Prop::COLOR
          || *key == Prop::TINT
-         || *key == phoenix_ui_mobile::prop!("background")
-         || *key == phoenix_ui_mobile::prop!("borderColor")
-         || *key == phoenix_ui_mobile::prop!("placeholderColor");
+         || *key == sunrise_ui_mobile::prop!("background")
+         || *key == sunrise_ui_mobile::prop!("borderColor")
+         || *key == sunrise_ui_mobile::prop!("placeholderColor");
       if !colorish {
          continue;
       }

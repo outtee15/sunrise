@@ -1,5 +1,5 @@
 //! Marks servers read through the server menu's own Mark As Read
-//! ([`phoenix_sigs::locate::menu::mark_read`]).
+//! ([`sunrise_sigs::locate::menu::mark_read`]).
 
 use std::{
    ffi::c_void,
@@ -12,8 +12,8 @@ use std::{
    time::Duration,
 };
 
-use phoenix_runtime::discord::DiscordError;
-use phoenix_sigs::locate::menu::MarkRead;
+use sunrise_runtime::discord::DiscordError;
+use sunrise_sigs::locate::menu::MarkRead;
 
 /// `(target, event, window, cx: &mut Context<Workspace>)`, Rust ABI, where
 /// `target` is the server id or a named action holding it.
@@ -85,7 +85,7 @@ pub fn mark_read(guilds: &[u64]) -> Result<(), DiscordError> {
       what: "the server menu's Mark As Read",
    })?;
    let guilds = guilds.to_vec();
-   let acked = phoenix_runtime::discord::await_response("POST", ACK);
+   let acked = sunrise_runtime::discord::await_response("POST", ACK);
    let (done, ran) = mpsc::channel();
    let task = Box::new(move |app: *mut c_void| {
       let held = *WORKSPACE

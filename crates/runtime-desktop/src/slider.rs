@@ -124,12 +124,12 @@ pub struct Scale {
 impl Scale {
    /// The scale a caller asked for, or None for one no track could draw:
    /// bounds that are not finite or run backwards, or a span and step that
-   /// [`phoenix_runtime::steps_fit`] refuses, the same check a
+   /// [`sunrise_runtime::steps_fit`] refuses, the same check a
    /// wasm range is held to.
    pub fn checked(min: f32, max: f32, step: f32) -> Option<Self> {
       let drawn =
          min.is_finite() && max.is_finite() && step.is_finite() && min < max && step >= 0.0;
-      (drawn && phoenix_runtime::steps_fit(min, max, step)).then_some(Self { min, max, step })
+      (drawn && sunrise_runtime::steps_fit(min, max, step)).then_some(Self { min, max, step })
    }
 
    /// What the track spans, never zero: bounds a float cannot tell apart
@@ -239,7 +239,7 @@ fn slide() -> MutexGuard<'static, Option<Slide>> {
 
 /// Starts a drag from the thumb its press listener saw.
 pub fn start(grab: Grab) {
-   let Some(pointer) = phoenix_ui_desktop::pointer() else {
+   let Some(pointer) = sunrise_ui_desktop::pointer() else {
       return;
    };
    let held = grab.held;
@@ -324,7 +324,7 @@ pub fn step() -> bool {
    // Discord's window, and a system with no reader never starts a drag. The
    // value is not recomputed, since every step reads the grab's own start and
    // a missing pointer would snap the thumb back to it.
-   let Some(pointer) = phoenix_ui_desktop::pointer() else {
+   let Some(pointer) = sunrise_ui_desktop::pointer() else {
       live.done = Some(Instant::now());
       let (report, at) = (Arc::clone(&live.grab.on_slide), live.held.values);
       live.sent = at;

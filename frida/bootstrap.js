@@ -247,12 +247,12 @@ function installUi() {
   // one listener class each; handlers are looked up by the view's identity hash
   const clicks = new Map(), checks = new Map();
   const Click = Java.registerClass({
-    name: 'phoenix.plugins.Click',
+    name: 'sunrise.plugins.Click',
     implements: [V('android.view.View$OnClickListener')],
     methods: { onClick(v) { run(clicks.get(v.hashCode())); } },
   });
   const Check = Java.registerClass({
-    name: 'phoenix.plugins.Check',
+    name: 'sunrise.plugins.Check',
     implements: [V('android.widget.CompoundButton$OnCheckedChangeListener')],
     methods: { onCheckedChanged(v, on) { run(() => checks.get(v.hashCode())(on)); } },
   });
@@ -261,7 +261,7 @@ function installUi() {
 
   let drag = null;
   const Touch = Java.registerClass({
-    name: 'phoenix.plugins.Touch',
+    name: 'sunrise.plugins.Touch',
     implements: [V('android.view.View$OnTouchListener')],
     methods: {
       onTouch(v, ev) {
@@ -323,7 +323,7 @@ function installUi() {
     const title = TextView.$new(activity);
     setText(title, 'Phoenix plugins'); title.setTextColor(fg); title.setTextSize(18); title.setTypeface(Typeface.DEFAULT_BOLD.value);
     head.addView(title, grow());
-    head.addView(button('Reload', () => { console.log('[phoenix] reloading plugins'); phoenix.reload(); }));
+    head.addView(button('Reload', () => { console.log('[phoenix] reloading plugins'); sunrise.reload(); }));
     head.addView(button('Close', () => { onLine = null; decor.removeView(root); }));
     root.addView(head);
 
@@ -410,7 +410,7 @@ function installUi() {
   let Scroll = null;
   function scrollDown(scroll) {
     Scroll = Scroll || Java.registerClass({
-      name: 'phoenix.plugins.Scroll',
+      name: 'sunrise.plugins.Scroll',
       implements: [V('java.lang.Runnable')],
       fields: { view: 'android.widget.ScrollView' },
       methods: { run() { this.view.value.fullScroll(130); } },

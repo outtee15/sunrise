@@ -1,4 +1,4 @@
-//! Native GPUI message accessories (`phoenix.ui.addMessageAccessory`) for
+//! Native GPUI message accessories (`sunrise.ui.addMessageAccessory`) for
 //! Desktop Phoenix. A detour on `MessageRow::render` wraps the rendered row in
 //! a `Div` with the plugins' lines underneath and an optional tinted accent
 //! bar, and a detour on the body builder recolors the body text for a tint or
@@ -25,19 +25,19 @@ use std::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_runtime::js::Engine;
-use phoenix_runtime::{
+use sunrise_hook::image::Image;
+use sunrise_runtime::js::Engine;
+use sunrise_runtime::{
    Decoration,
    Glyph,
    Piece,
    Rendered,
 };
-use phoenix_sigs::locate::{
+use sunrise_sigs::locate::{
    message,
    settings,
 };
-use phoenix_themes::Color;
+use sunrise_themes::Color;
 
 use crate::{
    cache::{
@@ -233,7 +233,7 @@ impl CacheEntry {
 }
 
 static ORIG_RENDER_ROW: OnceLock<RenderRowFn> = OnceLock::new();
-static RENDER_ARGS: OnceLock<phoenix_sigs::locate::gpui::RenderArgs> = OnceLock::new();
+static RENDER_ARGS: OnceLock<sunrise_sigs::locate::gpui::RenderArgs> = OnceLock::new();
 static ORIG_BUILD_BODY: OnceLock<BuildMessageBodyFn> = OnceLock::new();
 static ORIG_OPT_DELETE: [OnceLock<(OptimisticDeleteFn, settings::DeleteIds)>; MAX_DELETES] =
    [const { OnceLock::new() }; MAX_DELETES];
@@ -245,10 +245,10 @@ static BODY_MSG_ID_OFFSET: AtomicUsize = AtomicUsize::new(0);
 static ROW_COLORS_OFFSET: AtomicUsize = AtomicUsize::new(0);
 /// Whether the hooked render returns an `AnyElement` that rows may be wrapped
 /// in. Wrapping any other element corrupts it
-/// ([`phoenix_sigs::locate::message::MessageRow::any_element`]).
+/// ([`sunrise_sigs::locate::message::MessageRow::any_element`]).
 static WRAPS_ROWS: AtomicBool = AtomicBool::new(false);
 
-fn wraps_rows(row: &phoenix_sigs::locate::message::MessageRow) -> bool {
+fn wraps_rows(row: &sunrise_sigs::locate::message::MessageRow) -> bool {
    if !row.any_element {
       log::warn!(
          "desktop accessories: this build's row render returns no AnyElement, so rows get no \
@@ -276,7 +276,7 @@ const MESSAGE_PLACES: [Decoration; 4] = [
 fn wasm_active() -> bool {
    MESSAGE_PLACES
       .into_iter()
-      .any(phoenix_runtime::wasm_decorates)
+      .any(sunrise_runtime::wasm_decorates)
 }
 
 /// Forgets what was drawn for `message_id`, or for every message, so wasm
@@ -424,7 +424,7 @@ fn ensure_worker() -> &'static mpsc::Sender<u64> {
    WORKER_TX.get_or_init(|| {
       let (tx, rx) = mpsc::channel::<u64>();
       let _ = std::thread::Builder::new()
-         .name("sunbird-msg-acc".to_owned())
+         .name("sunrise-msg-acc".to_owned())
          .spawn(move || {
             while let Ok(id) = rx.recv() {
                let mut any_visible = false;
@@ -445,13 +445,13 @@ fn ensure_worker() -> &'static mpsc::Sender<u64> {
                   let mut items = if partial {
                      Vec::new()
                   } else {
-                     phoenix_runtime::engine().map_or_default(|engine| {
+                     sunrise_runtime::engine().map_or_default(|engine| {
                         crate::js::ui::render_accessories(&engine, mid, revision)
                      })
                   };
                   for decoration in MESSAGE_PLACES {
                      items.extend(
-                        phoenix_runtime::wasm_decorate(decoration, mid)
+                        sunrise_runtime::wasm_decorate(decoration, mid)
                            .iter()
                            .map(|rendered| RenderedAccessory::of_message(decoration, rendered, mid)),
                      );
@@ -519,7 +519,7 @@ pub fn render_now<T>(slow: &AtomicBool, render: impl FnOnce(&Engine) -> T) -> Op
    if slow.load(Ordering::Relaxed) {
       return None;
    }
-   let engine = phoenix_runtime::try_engine()?;
+   let engine = sunrise_runtime::try_engine()?;
    let started = Instant::now();
    let out = render(&engine);
    drop(engine);
@@ -610,7 +610,7 @@ pub fn invalidate_discord_windows() {
    let worker = WORKER.get_or_init(|| {
       let (tx, rx) = mpsc::channel::<()>();
       let _ = std::thread::Builder::new()
-         .name("sunbird-redraw".to_owned())
+         .name("sunrise-redraw".to_owned())
          .spawn(move || {
             while rx.recv().is_ok() {
                PENDING.store(false, Ordering::Release);
@@ -643,7 +643,7 @@ impl RenderContext {
    /// # Safety
    ///
    /// The slots hold the arguments of the current UI-thread render.
-   unsafe fn capture(args: Option<phoenix_sigs::locate::gpui::RenderArgs>, slots: &[usize]) -> Self {
+   unsafe fn capture(args: Option<sunrise_sigs::locate::gpui::RenderArgs>, slots: &[usize]) -> Self {
       let pointer = |slot| ptr::with_exposed_provenance_mut(slots.get(slot).copied().unwrap_or(0));
       let render = Self {
          window: args.map_or(ptr::null_mut(), |args| pointer(args.window)),
@@ -946,7 +946,7 @@ fn decorate(sret: *mut RawAnyElement, message_id: u64, render: RenderContext) {
 /// (`Store::delete_message`), so deleting a message from this client respects
 /// `MESSAGE_DELETE` `before` hooks (such as `message-logger`).
 pub fn install_optimistic_delete(image: &Image<'static>, ix: &crate::located::LazyIndex<'_>) {
-   let Some(del_fn) = phoenix_runtime::gateway::original_handler("MESSAGE_DELETE") else {
+   let Some(del_fn) = sunrise_runtime::gateway::original_handler("MESSAGE_DELETE") else {
       log::warn!(
          "desktop accessories: MESSAGE_DELETE handler not found, skipping optimistic delete hook"
       );
@@ -1074,7 +1074,7 @@ unsafe extern "C" fn optimistic_delete_detour<const N: usize>(
       if channel_id != 0
          && message_id != 0
          && std::panic::catch_unwind(|| {
-            phoenix_runtime::gateway::check_optimistic_delete(channel_id, message_id)
+            sunrise_runtime::gateway::check_optimistic_delete(channel_id, message_id)
          })
          .unwrap_or(false)
       {
@@ -1137,8 +1137,8 @@ mod arm64 {
       sync::OnceLock,
    };
 
-   use phoenix_hook::image::Image;
-   use phoenix_sigs::locate::message::MessageRow;
+   use sunrise_hook::image::Image;
+   use sunrise_sigs::locate::message::MessageRow;
 
    use super::{
       RENDERING,

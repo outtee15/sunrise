@@ -7,13 +7,13 @@ use std::sync::{
    PoisonError,
 };
 
-use phoenix_runtime::UiRefusal;
+use sunrise_runtime::UiRefusal;
 #[cfg(target_os = "ios")]
-use phoenix_sigs::index::{
+use sunrise_sigs::index::{
    Index,
    Isa,
 };
-use phoenix_sigs::locate::{
+use sunrise_sigs::locate::{
    CodePatch,
    apply_all,
    mobile,
@@ -25,7 +25,7 @@ static HOLDS: Mutex<Vec<u64>> = Mutex::new(Vec::new());
 
 pub fn take() -> Result<u64, UiRefusal> {
    let patches = PATCHES.get_or_init(|| {
-      let state = phoenix_runtime::state()?;
+      let state = sunrise_runtime::state()?;
       #[cfg(target_os = "android")]
       let found = crate::located::get("viewer_star", &state.image, false, mobile::viewer_star);
       #[cfg(target_os = "ios")]
@@ -75,7 +75,7 @@ fn write(patches: &[CodePatch; 4], on: bool) -> bool {
    if cfg!(target_os = "ios") {
       return true;
    }
-   let Some(state) = phoenix_runtime::state() else {
+   let Some(state) = sunrise_runtime::state() else {
       return false;
    };
    // SAFETY: each patch is one aligned arm64 instruction, which a thread

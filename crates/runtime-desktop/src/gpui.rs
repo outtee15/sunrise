@@ -25,11 +25,11 @@ use std::{
    },
 };
 
-use phoenix_runtime::update::{
+use sunrise_runtime::update::{
    self,
    Listed,
 };
-use phoenix_sigs::{
+use sunrise_sigs::{
    layout,
    locate::{
       self,
@@ -555,7 +555,7 @@ impl Tab {
 
    pub(crate) const fn title(self) -> &'static str {
       match self {
-         Self::General => "Sunbird",
+         Self::General => "Sunrise",
          Self::Plugins => "Plugins",
          Self::Themes => "Themes",
          Self::Catalog => "Plugin Catalog",
@@ -575,11 +575,11 @@ impl Tab {
 
    pub(crate) const fn id(self) -> &'static str {
       match self {
-         Self::General => "sunbird-settings",
-         Self::Plugins => "sunbird-plugins",
-         Self::Themes => "sunbird-themes",
-         Self::Catalog => "sunbird-catalog",
-         Self::Updater => "sunbird-updater",
+         Self::General => "sunrise-settings",
+         Self::Plugins => "sunrise-plugins",
+         Self::Themes => "sunrise-themes",
+         Self::Catalog => "sunrise-catalog",
+         Self::Updater => "sunrise-updater",
       }
    }
 }
@@ -653,9 +653,9 @@ static UI_STATE: LazyLock<Mutex<UiState>> = LazyLock::new(|| Mutex::new(UiState:
 
 /// Turns every plugin this platform can run on or off.
 fn set_all_plugins(on: bool) {
-   for plugin in phoenix_runtime::plugins() {
+   for plugin in sunrise_runtime::plugins() {
       if plugin.state.supported() && plugin.state.is_on() != on {
-         phoenix_runtime::set_enabled(&plugin.name, on);
+         sunrise_runtime::set_enabled(&plugin.name, on);
       }
    }
    crate::modal::force_redraw();
@@ -683,7 +683,7 @@ enum Action {
    JoinServer,
    CheckUpdates,
    ApplyUpdates,
-   RestartSunbird,
+   RestartSunrise,
    RestartWithoutPlugins,
    #[cfg(any(windows, target_os = "linux"))]
    DiscordUpdate(DiscordStep),
@@ -771,14 +771,14 @@ unsafe fn switch_callback(
          return;
       };
       match action {
-         Action::ToggleStaff => phoenix_runtime::set_staff_enabled(on),
+         Action::ToggleStaff => sunrise_runtime::set_staff_enabled(on),
          Action::ToggleDeveloperMode => {
             if on {
                general::confirm_developer_mode();
             } else {
                crate::config::update(|config| config.developer_mode = false);
                std::thread::spawn(crate::config::save_or_report);
-               log::info!("sunbird developer mode disabled");
+               log::info!("sunrise developer mode disabled");
             }
             crate::settings::refresh();
          },
@@ -792,14 +792,14 @@ unsafe fn switch_callback(
          },
          Action::SetPrerelease => {
             crate::channel_gate::request(if on {
-               phoenix_runtime::update::Channel::Prerelease
+               sunrise_runtime::update::Channel::Prerelease
             } else {
-               phoenix_runtime::update::Channel::Stable
+               sunrise_runtime::update::Channel::Stable
             });
             // Redrawn either way, so a held-back switch shows off again.
             crate::settings::refresh();
          },
-         Action::TogglePlugin(name) => phoenix_runtime::set_enabled(&name, on),
+         Action::TogglePlugin(name) => sunrise_runtime::set_enabled(&name, on),
          Action::ToggleTheme(file) => themes::toggle(file, on),
          Action::SetCatalogInstalled(_) => {
             UI_STATE
@@ -895,19 +895,19 @@ fn run(action: Action, window: *mut c_void, app: *mut c_void) {
                .catalog_installed = installed;
          },
          Action::OpenPlugin(name) => plugin_page::open(&name, window, app),
-         Action::ReloadAll => phoenix_runtime::reload_all(),
+         Action::ReloadAll => sunrise_runtime::reload_all(),
          Action::SetAllPlugins(on) => set_all_plugins(on),
-         Action::OpenDevTools => phoenix_ui_desktop::open_devtools(),
+         Action::OpenDevTools => sunrise_ui_desktop::open_devtools(),
          Action::JoinServer => {
-            if let Err(err) = phoenix_ui_desktop::open_url(general::SERVER_INVITE) {
-               log::warn!("sunbird: open invite: {err}");
+            if let Err(err) = sunrise_ui_desktop::open_url(general::SERVER_INVITE) {
+               log::warn!("sunrise: open invite: {err}");
             }
          },
          Action::ChannelStep(ChannelStep::Download) => crate::channel_gate::download(),
          Action::ChannelStep(ChannelStep::Cancel) => crate::channel_gate::cancel(),
          Action::CheckUpdates => update::check_now(),
          Action::ApplyUpdates => update::apply(),
-         Action::RestartSunbird => crate::restart_after_update(),
+         Action::RestartSunrise => crate::restart_after_update(),
          // Restarting exits the process, so it runs off Discord's UI thread.
          Action::RestartWithoutPlugins => {
             std::thread::spawn(crate::safe_mode::restart_without_plugins);
@@ -916,18 +916,18 @@ fn run(action: Action, window: *mut c_void, app: *mut c_void) {
          Action::DiscordUpdate(step) => general::run_discord_step(step),
          Action::RefreshCatalog => {
             update::fetch_catalog();
-            phoenix_runtime::repos::fetch_all(true);
+            sunrise_runtime::repos::fetch_all(true);
          },
          Action::AddRepository => open_add_repository(),
          Action::RemoveRepository(url) => {
-            if let Err(err) = phoenix_runtime::repos::remove(&url) {
-               log::warn!("sunbird settings: remove repository {url}: {err}");
-               phoenix_ui_desktop::toast(&format!("Could not remove repository: {err}"));
+            if let Err(err) = sunrise_runtime::repos::remove(&url) {
+               log::warn!("sunrise settings: remove repository {url}: {err}");
+               sunrise_ui_desktop::toast(&format!("Could not remove repository: {err}"));
             }
          },
          Action::EditPluginCode(name) => {
-            let Some(source) = phoenix_runtime::source(&name) else {
-               phoenix_ui_desktop::toast(&format!("Could not read source for {name}"));
+            let Some(source) = sunrise_runtime::source(&name) else {
+               sunrise_ui_desktop::toast(&format!("Could not read source for {name}"));
                return;
             };
             crate::modal::open_code_editor(name, source);
@@ -937,18 +937,18 @@ fn run(action: Action, window: *mut c_void, app: *mut c_void) {
          },
          Action::InstallFromFile => {
             std::thread::spawn(|| {
-               let Some((file_name, bytes)) = phoenix_ui_desktop::pick_plugin_file() else {
+               let Some((file_name, bytes)) = sunrise_ui_desktop::pick_plugin_file() else {
                   return;
                };
-               match phoenix_runtime::install_file(&file_name, bytes) {
+               match sunrise_runtime::install_file(&file_name, bytes) {
                   Ok(installed) => {
-                     log::info!("sunbird settings: {installed} from {file_name}");
-                     phoenix_ui_desktop::toast(&installed.to_string());
+                     log::info!("sunrise settings: {installed} from {file_name}");
+                     sunrise_ui_desktop::toast(&installed.to_string());
                      crate::settings::refresh();
                   },
                   Err(err) => {
-                     log::warn!("sunbird settings: install file {file_name}: {err}");
-                     phoenix_ui_desktop::toast(&format!("Install failed: {err}"));
+                     log::warn!("sunrise settings: install file {file_name}: {err}");
+                     sunrise_ui_desktop::toast(&format!("Install failed: {err}"));
                   },
                }
             });
@@ -996,7 +996,7 @@ fn confirm_repository(text: String) {
    let close_id = Arc::clone(&page_id);
    let body = format!(
       "Plugins from {text} run inside Discord as you: they can read your messages, send messages \
-       and change your account. Sunbird does not review them.\n\nAdd it only if you trust whoever \
+       and change your account. Sunrise does not review them.\n\nAdd it only if you trust whoever \
        runs it."
    );
    let id = crate::modal::open_page(PageModalSpec {
@@ -1018,14 +1018,14 @@ fn confirm_repository(text: String) {
                }
                let text = text.clone();
                std::thread::spawn(move || {
-                  match phoenix_runtime::repos::add(&text) {
+                  match sunrise_runtime::repos::add(&text) {
                      Ok(url) => {
-                        let label = phoenix_runtime::repos::label(&url);
-                        phoenix_ui_desktop::toast(&format!("Added repository {label}"));
+                        let label = sunrise_runtime::repos::label(&url);
+                        sunrise_ui_desktop::toast(&format!("Added repository {label}"));
                      },
                      Err(err) => {
-                        log::warn!("sunbird settings: add repository: {err}");
-                        phoenix_ui_desktop::toast(&format!("Could not add repository: {err}"));
+                        log::warn!("sunrise settings: add repository: {err}");
+                        sunrise_ui_desktop::toast(&format!("Could not add repository: {err}"));
                      },
                   }
                });
@@ -1039,8 +1039,8 @@ fn confirm_repository(text: String) {
 
 /// Installs plugin `name` as repository `repo` last listed it.
 fn install_from_repo(repo: &str, name: &str) {
-   let Some(item) = phoenix_runtime::repos::find(repo, name) else {
-      phoenix_ui_desktop::toast(&format!("{name} is no longer in that repository"));
+   let Some(item) = sunrise_runtime::repos::find(repo, name) else {
+      sunrise_ui_desktop::toast(&format!("{name} is no longer in that repository"));
       return;
    };
    announce_install(name, update::install_item(&item));
@@ -1049,16 +1049,16 @@ fn install_from_repo(repo: &str, name: &str) {
 /// Logs and toasts how a catalog install of `name` went.
 fn announce_install(
    name: &str,
-   result: Result<phoenix_runtime::installer::Installed, phoenix_runtime::Error>,
+   result: Result<sunrise_runtime::installer::Installed, sunrise_runtime::Error>,
 ) {
    match result {
       Ok(installed) => {
-         log::info!("sunbird settings: {installed}");
-         phoenix_ui_desktop::toast(&installed.to_string());
+         log::info!("sunrise settings: {installed}");
+         sunrise_ui_desktop::toast(&installed.to_string());
       },
       Err(err) => {
-         log::warn!("sunbird settings: install {name}: {err}");
-         phoenix_ui_desktop::toast(&format!("Install failed: {err}"));
+         log::warn!("sunrise settings: install {name}: {err}");
+         sunrise_ui_desktop::toast(&format!("Install failed: {err}"));
       },
    }
 }
@@ -1439,7 +1439,7 @@ impl Builder {
    #[cfg(any(windows, target_os = "linux"))]
    fn progress_bar(&self, done: f32) -> RawDiv {
       const BAR_PX: f32 = 6.0;
-      let pal = crate::mana_theme::sunbird_palette();
+      let pal = crate::mana_theme::sunrise_palette();
       let track = crate::mana_theme::color_to_hsla(pal.border, Some(0.35));
       let fill = crate::mana_theme::color_to_hsla(pal.accent, None);
       let mut bar = self.raw_div();
@@ -1715,7 +1715,7 @@ impl Builder {
          s.lengths(&s.at.padding, gpui_px(6.0));
          s.lengths(&s.at.corner_radii, gpui_px(4.0));
       });
-      let path = crate::icons::path(&phoenix_runtime::IconSpec::Mana(mana.to_owned()));
+      let path = crate::icons::path(&sunrise_runtime::IconSpec::Mana(mana.to_owned()));
       if let (Some(svgs), Some(path)) = (SVG.get(), path) {
          let mut icon = svg_icon(self, svgs, path, gpui_px(20.0), color);
          self.push_any(&mut cell, &mut icon);
@@ -2248,7 +2248,7 @@ pub fn wrap_with_accessories(
    tint: Option<u32>,
 ) -> bool {
    let muted = crate::mana_theme::color_to_hsla(
-      crate::mana_theme::sunbird_palette().text_muted,
+      crate::mana_theme::sunrise_palette().text_muted,
       Some(0.85),
    );
 
@@ -2341,7 +2341,7 @@ pub fn wrap_with_accessories(
 
 /// Muted accessory text, for lines without a color of their own.
 fn accessory_muted() -> [f32; 4] {
-   crate::mana_theme::color_to_hsla(crate::mana_theme::sunbird_palette().text_muted, Some(0.85))
+   crate::mana_theme::color_to_hsla(crate::mana_theme::sunrise_palette().text_muted, Some(0.85))
 }
 
 /// One piece of an inline accessory: SVG icons when it has them and the build
@@ -2472,7 +2472,7 @@ pub fn locate_select(ix: &crate::located::LazyIndex<'_>) {
    let found = match located {
       Ok(found) => found,
       Err(err) => {
-         log::warn!("desktop gpui: {err}, selects stay Sunbird's");
+         log::warn!("desktop gpui: {err}, selects stay Sunrise's");
          return;
       },
    };
@@ -2958,7 +2958,7 @@ pub fn decorate_label(slot: *mut RawAnyElement, start: &[Piece], end: &[Piece], 
 }
 
 // ---------------------------------------------------------------------------
-// Sunbird Categorized Native GPUI Settings Page
+// Sunrise Categorized Native GPUI Settings Page
 // ---------------------------------------------------------------------------
 
 const DESKTOP_PARTIAL: &[&str] = &["hide-composer-buttons", "reviewdb"];
@@ -2971,10 +2971,10 @@ enum DesktopCompat {
 }
 
 impl DesktopCompat {
-   fn of(name: &str, platform: &phoenix_runtime::PluginPlatform) -> Self {
+   fn of(name: &str, platform: &sunrise_runtime::PluginPlatform) -> Self {
       if !platform.supported() {
          Self::Unsupported
-      } else if matches!(platform, phoenix_runtime::PluginPlatform::All)
+      } else if matches!(platform, sunrise_runtime::PluginPlatform::All)
          && DESKTOP_PARTIAL.contains(&name)
       {
          Self::Partial
@@ -3003,9 +3003,9 @@ impl DesktopCompat {
    }
 }
 
-/// Draws the Sunbird page into `sret`. `window` and `app` are the settings
+/// Draws the Sunrise page into `sret`. `window` and `app` are the settings
 /// section's, which the search box's `TextInput` is built with.
-pub fn render_sunbird_page(
+pub fn render_sunrise_page(
    sret: *mut RawAnyElement,
    window: *mut c_void,
    app: *mut c_void,
@@ -3025,7 +3025,7 @@ pub fn render_sunbird_page(
       .unwrap_or_else(PoisonError::into_inner)
       .clone();
    ui.tab = ui.tab.or_general();
-   let plugins = phoenix_runtime::plugins();
+   let plugins = sunrise_runtime::plugins();
    page::render(&b, &ui, &plugins, sret, window, app);
    true
 }
@@ -3039,7 +3039,7 @@ impl PluginFilter {
       }
    }
 
-   const fn keeps(self, plugin: &phoenix_runtime::PluginInfo) -> bool {
+   const fn keeps(self, plugin: &sunrise_runtime::PluginInfo) -> bool {
       match self {
          Self::All => true,
          Self::Enabled => plugin.state.is_on(),
@@ -3088,7 +3088,7 @@ mod tests {
 
    #[test]
    fn staged_update_covers_only_the_same_release_and_plugin_contents() {
-      let mut update = phoenix_runtime::update::Update {
+      let mut update = sunrise_runtime::update::Update {
          loader:      Some("1".to_owned()),
          loader_crcs: BTreeMap::new(),
          plugins:     vec!["example".to_owned()],

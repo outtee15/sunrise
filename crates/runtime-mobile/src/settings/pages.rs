@@ -1,6 +1,6 @@
 //! The main page, with its update and debug sections, and the install page.
 
-use phoenix_runtime::{
+use sunrise_runtime::{
    PluginInfo,
    repos::{
       self,
@@ -11,12 +11,12 @@ use phoenix_runtime::{
       Listed,
    },
 };
-use phoenix_ui_mobile::{
+use sunrise_ui_mobile::{
    Prop,
    prop,
    templates,
 };
-use phoenix_wire::Value;
+use sunrise_wire::Value;
 
 use crate::settings::{
    Field,
@@ -111,7 +111,7 @@ pub fn main_sections(plugins: &[PluginInfo]) -> Vec<Tree> {
          section("Plugins", rows),
          debug_section(),
          section("About", vec![
-            value_row("Version", phoenix_runtime::update::VERSION),
+            value_row("Version", sunrise_runtime::update::VERSION),
             value_row("Runtime", "rquickjs"),
             value_row("Gateway hooks", "registry pointer swap"),
             // iOS hooks nothing inline: it swaps the bridge's vtable slots.
@@ -129,10 +129,10 @@ pub fn main_sections(plugins: &[PluginInfo]) -> Vec<Tree> {
       .collect()
 }
 
-/// One card for what can update: Sunbird and its plugins, and on Android
+/// One card for what can update: Sunrise and its plugins, and on Android
 /// Discord itself.
 fn updates_section() -> Option<Tree> {
-   let mut items = sunbird_item().into_iter().collect::<Vec<_>>();
+   let mut items = sunrise_item().into_iter().collect::<Vec<_>>();
    if let Some(discord) = discord_item() {
       if !items.is_empty() {
          items.push(divider());
@@ -147,10 +147,10 @@ fn updates_section() -> Option<Tree> {
    Some(column(0.0, vec![header, card(items)]))
 }
 
-fn sunbird_item() -> Option<Tree> {
-   let found = phoenix_runtime::update::found();
-   let status = phoenix_runtime::update::status();
-   let busy = phoenix_runtime::update::busy();
+fn sunrise_item() -> Option<Tree> {
+   let found = sunrise_runtime::update::found();
+   let status = sunrise_runtime::update::status();
+   let busy = sunrise_runtime::update::busy();
    let Some(update) = found else {
       // The line can be a success or a failure, so it gets the old warning
       // color under a neutral heading.
@@ -158,8 +158,8 @@ fn sunbird_item() -> Option<Tree> {
       return Some(column(12.0, vec![
          heading(
             badge(Color::Muted.argb(), 44.0, ICON_RELOAD),
-            "Sunbird",
-            phoenix_runtime::update::VERSION,
+            "Sunrise",
+            sunrise_runtime::update::VERSION,
             None,
          ),
          line(&status, Color::Warn.argb()),
@@ -167,7 +167,7 @@ fn sunbird_item() -> Option<Tree> {
    };
    let title = update.loader.as_ref().map_or_else(
       || "Plugin updates".to_owned(),
-      |version| format!("Sunbird {version}"),
+      |version| format!("Sunrise {version}"),
    );
    // The IPA is signed, so iOS takes a new loader only from a reinstall.
    let reinstall = cfg!(target_os = "ios") && update.loader.is_some();
@@ -209,7 +209,7 @@ fn sunbird_item() -> Option<Tree> {
          pill("Site", Press::OpenSite),
       ]));
    }
-   if let Some(status) = phoenix_runtime::update::status().filter(|_| !busy) {
+   if let Some(status) = sunrise_runtime::update::status().filter(|_| !busy) {
       kids.push(line(&status, Color::Warn.argb()));
    }
    Some(column(12.0, kids))
@@ -219,7 +219,7 @@ fn sunbird_item() -> Option<Tree> {
 /// in-app; an iOS loader comes only with a new IPA from the site, which
 /// patches stable, so iOS stays there.
 fn channel_section() -> Option<Tree> {
-   use phoenix_runtime::update::{
+   use sunrise_runtime::update::{
       self,
       Channel,
    };
@@ -229,7 +229,7 @@ fn channel_section() -> Option<Tree> {
    let chosen = update::channel();
    let subtitle = match (chosen, Channel::of_build()) {
       (Channel::Stable, Channel::Stable) => {
-         "Get Sunbird builds from the prerelease branch before they reach a release. They can \
+         "Get Sunrise builds from the prerelease branch before they reach a release. They can \
           break, and switching back is one tap."
       },
       (Channel::Prerelease, Channel::Prerelease) => {
@@ -276,7 +276,7 @@ fn discord_item() -> Option<Tree> {
             (
                format!("Discord {}", build.version_name),
                format!(
-                  "Checked for Sunbird \u{00B7} {} MB",
+                  "Checked for Sunrise \u{00B7} {} MB",
                   crate::discord_update::download_size(&build) >> 20
                ),
                None,
@@ -329,7 +329,7 @@ fn discord_item() -> Option<Tree> {
 /// downloaded, under a switch that leaves out the ones already installed when
 /// `hide_installed`. One bundled in the APK cannot go.
 fn listed_rows(plugins: &[PluginInfo], installing: &[String], hide_installed: bool) -> Vec<Tree> {
-   let listed = match phoenix_runtime::update::catalog() {
+   let listed = match sunrise_runtime::update::catalog() {
       Catalog::Unfetched | Catalog::Loading => {
          return vec![button_row(
             "Loading the plugin list...",
@@ -492,7 +492,7 @@ fn debug_section() -> Tree {
          } else {
             "Grant the staff flag to unlock Discord experiments"
          }),
-         phoenix_runtime::staff_enabled(),
+         sunrise_runtime::staff_enabled(),
          Press::ToggleStaff,
          Press::ToggleStaff,
       ),
@@ -503,7 +503,7 @@ fn debug_section() -> Tree {
             "Listen on 127.0.0.1:4242 for ADB eval, logs & plugin hot-reload (adb forward \
              tcp:4242 tcp:4242)",
          ),
-         phoenix_runtime::remote_shell_enabled(),
+         sunrise_runtime::remote_shell_enabled(),
          Press::ToggleRemoteShell,
          Press::ToggleRemoteShell,
       ),
@@ -541,7 +541,7 @@ pub fn install_sections(
             false,
          ),
          button_row(
-            "Import a sunbird-plugins.json",
+            "Import a sunrise-plugins.json",
             ICON_FILE,
             Some(Press::ImportList),
             false,
@@ -560,11 +560,11 @@ pub fn install_sections(
          InputKind::Text,
       ),
       line(
-         "Sunbird does not review plugins from repositories. Add only those of people you trust.",
+         "Sunrise does not review plugins from repositories. Add only those of people you trust.",
          Color::Muted.argb(),
       ),
    ]));
    sections.extend(repo_sections(plugins, installing));
-   sections.push(section("From Sunbird", listed_rows(plugins, installing, hide_installed)));
+   sections.push(section("From Sunrise", listed_rows(plugins, installing, hide_installed)));
    sections
 }

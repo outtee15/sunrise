@@ -1,5 +1,5 @@
 [package]
-name              = "phoenix-runtime-mobile"
+name              = "sunrise-runtime-mobile"
 description       = "phoenix on Phoenix's mobile clients: the UI-op bridge, settings pages and UI patches"
 edition.workspace = true
 license.workspace = true
@@ -10,12 +10,12 @@ base64            = { workspace = true }
 flub              = { workspace = true }
 log               = { workspace = true }
 memchr            = { workspace = true }
-phoenix-hook      = { workspace = true }
-phoenix-runtime   = { workspace = true }
-phoenix-sigs      = { workspace = true }
-phoenix-themes    = { workspace = true }
-phoenix-ui-mobile = { workspace = true }
-phoenix-wire      = { workspace = true }
+sunrise-hook      = { workspace = true }
+sunrise-runtime   = { workspace = true }
+sunrise-sigs      = { workspace = true }
+sunrise-themes    = { workspace = true }
+sunrise-ui-mobile = { workspace = true }
+sunrise-wire      = { workspace = true }
 rquickjs          = { workspace = true }
 serde             = { workspace = true }
 serde_json        = { workspace = true }
@@ -27,7 +27,7 @@ patcher = { workspace = true }
 sha2    = { default-features = false, version = "0.11" }
 
 [target.'cfg(target_os = "ios")'.dependencies]
-phoenix-runtime = { features = [ "sqlite" ], workspace = true }
+sunrise-runtime = { features = [ "sqlite" ], workspace = true }
 
 [lints]
 workspace = true

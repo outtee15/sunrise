@@ -21,8 +21,8 @@ use std::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_runtime::{
+use sunrise_hook::image::Image;
+use sunrise_runtime::{
    BannerPicture,
    ButtonSpec,
    ChoiceSpec,
@@ -440,7 +440,7 @@ impl Platform for Recorder {
    fn query(&self, database: &Path, sql: &str, args: &[String]) -> Result<Rows, StoreError> {
       record(format!("query {sql}"));
       self.with(|state| state.discord.save(database))?;
-      phoenix_runtime::store::sqlite(database, sql, args)
+      sunrise_runtime::store::sqlite(database, sql, args)
    }
 
    fn discord(
@@ -701,7 +701,7 @@ impl Platform for Recorder {
       self.free(&format!("{holding:?}"));
       self.with(|state| {
          match holding {
-            Holding::StreamCodecs(id) => phoenix_runtime::codecs::release(id),
+            Holding::StreamCodecs(id) => sunrise_runtime::codecs::release(id),
             Holding::Tweak(held) => state.tweaks.retain(|(id, _)| *id != held),
             Holding::Hidden(held) => state.hidden.retain(|(id, _)| *id != held),
          }
@@ -939,8 +939,8 @@ impl Platform for Recorder {
       })?;
 
       if let Tweak::StreamCodecs(options) = tweak {
-         phoenix_runtime::codecs::ready();
-         let holding = phoenix_runtime::codecs::take(options)?;
+         sunrise_runtime::codecs::ready();
+         let holding = sunrise_runtime::codecs::take(options)?;
          self.keep(format!("{holding:?}"));
          return Ok(holding);
       }

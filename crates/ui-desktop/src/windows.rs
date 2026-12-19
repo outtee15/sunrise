@@ -341,8 +341,8 @@ unsafe fn fallback_icon() -> *mut c_void {
    unsafe { CopyIcon(LoadIconW(ptr::null_mut(), IDI_APPLICATION as *const u16)) }
 }
 
-/// Builds a crisp 32×32 ARGB Sunbird amber emblem icon for the system tray.
-unsafe fn create_sunbird_icon() -> *mut c_void {
+/// Builds a crisp 32×32 ARGB Sunrise amber emblem icon for the system tray.
+unsafe fn create_sunrise_icon() -> *mut c_void {
    const SIZE: i32 = 32;
    #[expect(
       clippy::cast_possible_truncation,
@@ -386,7 +386,7 @@ unsafe fn create_sunbird_icon() -> *mut c_void {
             let pixel = if dist <= 5.5 {
                0xFFFF_F3B0 // warm bright core (BGRA: 0xAARRGGBB in little-endian u32)
             } else if dist <= 12.5 {
-               0xFFF5_9E0B // Sunbird amber
+               0xFFF5_9E0B // Sunrise amber
             } else if dist <= 14.5 {
                0xFF1E_1F22 // dark Discord surface border
             } else {
@@ -449,7 +449,7 @@ unsafe fn add_tray_icon(hwnd: *mut c_void, icon: *mut c_void) -> bool {
    let mut nid = empty_nid(hwnd);
    nid.u_flags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
    nid.h_icon = icon;
-   fill_wide(&mut nid.sz_tip, "Sunbird — Click for DevTools");
+   fill_wide(&mut nid.sz_tip, "Sunrise — Click for DevTools");
    // SAFETY: `hwnd` and `icon` are live Win32 handles on the tray thread.
    unsafe { Shell_NotifyIconW(NIM_ADD, &raw mut nid) != 0 }
 }
@@ -464,13 +464,13 @@ fn start_tray() {
       *state = Tray::Starting(std::mem::take(pending));
    }
    let _ = thread::Builder::new()
-      .name("sunbird-tray".to_owned())
+      .name("sunrise-tray".to_owned())
       .spawn(run_tray_loop);
 }
 
 fn run_tray_loop() {
-   let class_name = wide("SunbirdTrayWindow");
-   let title = wide("Sunbird");
+   let class_name = wide("SunriseTrayWindow");
+   let title = wide("Sunrise");
    let taskbar_msg_name = wide("TaskbarCreated");
    // SAFETY: Win32 hidden message window, hotkey, and tray registration on
    // dedicated thread.
@@ -522,7 +522,7 @@ fn run_tray_loop() {
          return;
       }
 
-      let icon = create_sunbird_icon();
+      let icon = create_sunrise_icon();
       if icon.is_null() {
          log::warn!("tray: could not create or copy a system icon");
          *tray() = Tray::Gone;
@@ -751,7 +751,7 @@ fn copy(text: &str) -> Result<(), Error> {
 fn open(target: &str) -> Result<(), Error> {
    let target = target.to_owned();
    std::thread::Builder::new()
-      .name("sunbird-open".to_owned())
+      .name("sunrise-open".to_owned())
       .spawn(move || {
          // The target is not logged: the DevTools URL carries the debug
          // shell's token.
@@ -889,7 +889,7 @@ const ERROR_FILE_NOT_FOUND: i32 = 2;
 const ERROR_MORE_DATA: i32 = 234;
 const ERROR_NO_MORE_ITEMS: i32 = 259;
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-const RUN_VALUE: &str = "Sunbird";
+const RUN_VALUE: &str = "Sunrise";
 const PROTOCOL_KEY: &str = r"Software\Classes\discord";
 const LINK_KEY: &str = r"Software\Classes\discord\shell\open\command";
 const KEY_NOTIFY: u32 = 0x0010;
@@ -962,21 +962,21 @@ fn run_command(launcher: &Path, args: &str) -> Vec<u16> {
       .collect()
 }
 
-/// `%LOCALAPPDATA%\Sunbird\sunbird.exe`, or the launcher that started this
-/// Discord when it is an installed `sunbird.exe`.
+/// `%LOCALAPPDATA%\Sunrise\sunrise.exe`, or the launcher that started this
+/// Discord when it is an installed `sunrise.exe`.
 fn launcher() -> Option<PathBuf> {
-   let started = std::env::var_os("SUNBIRD_RESTART_EXE")
+   let started = std::env::var_os("SUNRISE_RESTART_EXE")
       .map(PathBuf::from)
       .filter(|path| {
          path.is_file()
             && path
                .file_name()
-               .is_some_and(|name| name.eq_ignore_ascii_case("sunbird.exe"))
+               .is_some_and(|name| name.eq_ignore_ascii_case("sunrise.exe"))
       });
    started.or_else(|| {
       let installed = PathBuf::from(std::env::var_os("LOCALAPPDATA")?)
-         .join("Sunbird")
-         .join("sunbird.exe");
+         .join("Sunrise")
+         .join("sunrise.exe");
       installed.is_file().then_some(installed)
    })
 }
@@ -991,8 +991,8 @@ fn set_autostart(mode: Autostart) -> Result<(), Error> {
 }
 
 /// Keeps `discord://` links on the launcher. Discord registers its own exe
-/// on every start, later than Sunbird starts, so a link clicked while Discord
-/// is closed would open it without Sunbird. Registrations naming another exe,
+/// on every start, later than Sunrise starts, so a link clicked while Discord
+/// is closed would open it without Sunrise. Registrations naming another exe,
 /// like the Electron client's, stay untouched.
 fn claim_links() -> Result<(), Error> {
    let command = format!("\"{}\" -- --url -- \"%1\"", installed_launcher()?.display());
@@ -1007,7 +1007,7 @@ fn claim_links() -> Result<(), Error> {
 
 /// Sends Discord's own start-at-login entry through the launcher. Discord's
 /// "open on startup" switch writes a Run value naming its exe, which starts it
-/// at login without Sunbird, behind the access gate. Where Sunbird's own entry
+/// at login without Sunrise, behind the access gate. Where Sunrise's own entry
 /// exists the value is deleted instead, so login never starts Discord twice.
 fn claim_startup() -> Result<(), Error> {
    let launcher = installed_launcher()?.display().to_string();
@@ -1080,7 +1080,7 @@ fn spawn_watch(
       }
    };
    thread::Builder::new()
-      .name(format!("sunbird-{}", what.replace(' ', "-")))
+      .name(format!("sunrise-{}", what.replace(' ', "-")))
       .spawn(watch)
       .map(drop)
       .map_err(|err| {
@@ -1168,7 +1168,7 @@ fn utf16_text(units: &[u16]) -> String {
 fn installed_launcher() -> Result<PathBuf, Error> {
    launcher().ok_or_else(|| {
       Error::Platform {
-         message: "the Sunbird launcher is not installed".to_owned(),
+         message: "the Sunrise launcher is not installed".to_owned(),
       }
    })
 }
@@ -1336,7 +1336,7 @@ impl DesktopHost for Host {
 
 /// Toast notifications through the Windows Runtime, for what tray balloons
 /// can't show: buttons, and a progress bar updated in place. Windows shows
-/// toasts only for a registered app id, so Sunbird registers its own under
+/// toasts only for a registered app id, so Sunrise registers its own under
 /// `HKCU\Software\Classes\AppUserModelId`, and a press reaches the toast's
 /// `Activated` event while Discord runs. The interfaces are called through
 /// their vtables, in the slot order of the Windows SDK's
@@ -1420,9 +1420,9 @@ mod toast {
    const E_NOINTERFACE: HResult = 0x8000_4002_u32.cast_signed();
    const RO_INIT_MULTITHREADED: i32 = 1;
 
-   const APP_ID: &str = "tools.sunbird.Sunbird";
-   const APP_KEY: &str = r"Software\Classes\AppUserModelId\tools.sunbird.Sunbird";
-   const GROUP: &str = "sunbird";
+   const APP_ID: &str = "tools.sunrise.Sunrise";
+   const APP_KEY: &str = r"Software\Classes\AppUserModelId\tools.sunrise.Sunrise";
+   const GROUP: &str = "sunrise";
 
    #[link(name = "runtimeobject")]
    unsafe extern "system" {
@@ -1558,7 +1558,7 @@ mod toast {
    fn notifier() -> Option<Com> {
       static REGISTERED: OnceLock<bool> = OnceLock::new();
       let registered = *REGISTERED.get_or_init(|| {
-         super::write_value(APP_KEY, "DisplayName", Some("Sunbird"))
+         super::write_value(APP_KEY, "DisplayName", Some("Sunrise"))
             .inspect_err(|err| log::info!("toast: {err}"))
             .is_ok()
       });
@@ -1795,7 +1795,7 @@ mod toast {
    /// the caller's thread never joins an apartment it didn't ask for.
    fn isolated(work: impl FnOnce() -> Option<()> + Send + 'static) -> bool {
       thread::Builder::new()
-         .name("sunbird-toast".to_owned())
+         .name("sunrise-toast".to_owned())
          .spawn(move || {
             // SAFETY: initializes this new thread, which nothing else uses.
             let init = unsafe { RoInitialize(RO_INIT_MULTITHREADED) };

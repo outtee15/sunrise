@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 
-use exports::sunbird::plugin::ui_handler;
-use sunbird::plugin::{
+use exports::sunrise::plugin::ui_handler;
+use sunrise::plugin::{
    discord::{
       FavoritesError,
       favorite_gifs,
@@ -30,7 +30,7 @@ use sunbird::plugin::{
       toast,
    },
 };
-use sunbird_sdk::Slot;
+use sunrise_sdk::Slot;
 
 const SHUFFLE: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#000" d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>"##;
 
@@ -86,13 +86,13 @@ async fn shuffle(channel: u64) -> Result<(), String> {
 
 struct GifShuffle;
 
-#[sunbird_sdk::plugin(
+#[sunrise_sdk::plugin(
    grants: [discord_write],
    description: "Adds a button to the GIF picker that sends a random favorite GIF",
    version: "0.1.0",
    author: "amaanq",
    // The first loader with the WIT function this calls.
-   min_sunbird: "2026.12.11.0121",
+   min_sunrise: "2026.12.11.0121",
 )]
 impl Plugin for GifShuffle {
    async fn init() -> Result<(), String> {

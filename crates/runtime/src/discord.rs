@@ -84,7 +84,7 @@ pub enum DiscordError {
    NotSent { path: &'static str },
 }
 
-/// Rust-side filter for `phoenix.discord.onRequest` and `onResponse` so
+/// Rust-side filter for `sunrise.discord.onRequest` and `onResponse` so
 /// non-matching API calls never enter `QuickJS`.
 #[derive(Clone, Default)]
 pub struct RequestFilter {
@@ -170,7 +170,7 @@ static REQUEST_HOOK_COUNT: AtomicUsize = AtomicUsize::new(0);
 static RESPONSE_HOOKS: LazyLock<Mutex<Vec<RequestHook>>> = LazyLock::new(Mutex::default);
 static RESPONSE_HOOK_COUNT: AtomicUsize = AtomicUsize::new(0);
 
-/// Outcome of running matching `phoenix.discord.onRequest` hooks.
+/// Outcome of running matching `sunrise.discord.onRequest` hooks.
 pub enum RequestAction {
    Pass,
    Drop,
@@ -320,7 +320,7 @@ impl Verdict {
       static STARTED: OnceLock<bool> = OnceLock::new();
       let started = STARTED.get_or_init(|| {
          thread::Builder::new()
-            .name("sunbird-request-hook".to_owned())
+            .name("sunrise-request-hook".to_owned())
             .spawn(expire_pending)
             .is_ok()
       });
@@ -643,7 +643,7 @@ pub fn signed_in() -> bool {
 }
 
 /// Keeps the session of one of Discord's own API requests and runs matching
-/// `phoenix.discord.onRequest` hooks on it, filtered here so other requests
+/// `sunrise.discord.onRequest` hooks on it, filtered here so other requests
 /// never enter `QuickJS`. Session headers never reach JS.
 #[must_use]
 pub fn observe_request(

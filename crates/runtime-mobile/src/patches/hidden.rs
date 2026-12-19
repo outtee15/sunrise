@@ -1,4 +1,4 @@
-//! `phoenix.ui.hide`: keeps `hidden: true` on the nodes plugins hide.
+//! `sunrise.ui.hide`: keeps `hidden: true` on the nodes plugins hide.
 
 use std::{
    collections::HashSet,
@@ -8,12 +8,12 @@ use std::{
    },
 };
 
-use phoenix_ui_mobile::{
+use sunrise_ui_mobile::{
    Op,
    get_prop,
    prop,
 };
-use phoenix_wire::Value;
+use sunrise_wire::Value;
 
 use crate::patches::{
    ACTIVE,

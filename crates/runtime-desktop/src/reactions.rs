@@ -3,8 +3,8 @@
 
 use std::sync::OnceLock;
 
-use phoenix_runtime::Tweak;
-use phoenix_sigs::{
+use sunrise_runtime::Tweak;
+use sunrise_sigs::{
    index::Isa,
    locate::reactions,
 };
@@ -36,7 +36,7 @@ pub fn ready() -> bool {
 /// Shows `count` quick reactions, or Phoenix's own number for `None`. False
 /// when the take was not found, no longer holds a count, or is not writable.
 pub fn set(count: Option<u8>) -> bool {
-   let (Some(&at), Some(state)) = (TAKE.get(), phoenix_runtime::state()) else {
+   let (Some(&at), Some(state)) = (TAKE.get(), sunrise_runtime::state()) else {
       return false;
    };
    let count = count.unwrap_or(reactions::SHIPPED).clamp(1, MOST);

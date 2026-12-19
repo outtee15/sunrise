@@ -15,8 +15,8 @@ use std::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_runtime::{
+use sunrise_hook::image::Image;
+use sunrise_runtime::{
    DmListLayoutSpec,
    DmSectionOrder,
    DmSectionSpec,

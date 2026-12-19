@@ -4,7 +4,7 @@
 //! unpacked beside Discord, and the launcher puts it in place on the next
 //! start: on Windows into Discord's folder (`crates/inject/src/discord.rs`), on
 //! Linux in place of the folder `scripts/install-discord.sh` made
-//! (`scripts/sunbird-linux.sh`), the only Linux install that can be updated in
+//! (`scripts/sunrise-linux.sh`), the only Linux install that can be updated in
 //! place. The launchers keep their loader while Discord is older than the pin,
 //! so with updates on a start downloads the pin by itself
 //! ([`offer_on_start`]), an in-app loader update stages it first
@@ -40,7 +40,7 @@ use std::{
    },
 };
 
-use phoenix_runtime::{
+use sunrise_runtime::{
    fetch,
    update::Channel,
 };
@@ -203,9 +203,9 @@ pub enum State {
 /// Tells the launchers that this loader downloads the pin by itself
 /// ([`offer_on_start`]), so they may keep it while Discord is older than the
 /// pin. An older loader asks only once, so a launcher holding it after that
-/// answer would never update Sunbird again.
+/// answer would never update Sunrise again.
 #[used]
-static FETCHES_DISCORD: &str = "sunbird-fetches-discord;";
+static FETCHES_DISCORD: &str = "sunrise-fetches-discord;";
 
 static STATE: Mutex<State> = Mutex::new(State::Unchecked);
 static MANIFESTS: Mutex<ManifestState> = Mutex::new(ManifestState::Unchecked);
@@ -241,7 +241,7 @@ pub fn refresh_manifests() {
       *state = ManifestState::Loading;
       prev
    };
-   phoenix_runtime::refresh_settings();
+   sunrise_runtime::refresh_settings();
    thread::spawn(move || {
       let catalog = fetch_manifests();
       let selected = previous_url
@@ -249,7 +249,7 @@ pub fn refresh_manifests() {
          .and_then(|url| catalog.entries.iter().position(|entry| entry.url == url))
          .unwrap_or(0);
       *lock_manifests() = ManifestState::Loaded { catalog, selected };
-      phoenix_runtime::refresh_settings();
+      sunrise_runtime::refresh_settings();
    });
 }
 
@@ -263,7 +263,7 @@ pub fn select_manifest(index: usize) {
          *selected = index;
       }
    }
-   phoenix_runtime::refresh_settings();
+   sunrise_runtime::refresh_settings();
 }
 
 /// Downloads and stages whichever manifest entry is currently selected.
@@ -276,7 +276,7 @@ pub fn install_selected_manifest() {
       }
    };
    let Some(entry) = entry else {
-      phoenix_ui_desktop::toast("No manifest build is selected.");
+      sunrise_ui_desktop::toast("No manifest build is selected.");
       return;
    };
    install_manifest(entry);
@@ -295,7 +295,7 @@ pub fn known_manifests() -> Vec<ManifestEntry> {
 fn set(state: State) {
    crate::discord_prompt::changed(&state);
    *lock() = state;
-   phoenix_runtime::refresh_settings();
+   sunrise_runtime::refresh_settings();
 }
 
 #[must_use]
@@ -404,7 +404,7 @@ fn pinned() -> Result<State, String> {
    Ok(State::Available(Distro::pinned(pinned_distro, None)))
 }
 
-/// Whether Sunbird can download Discord here: on Linux only into a folder
+/// Whether Sunrise can download Discord here: on Linux only into a folder
 /// `scripts/install-discord.sh` made.
 #[must_use]
 pub fn can_download() -> bool {
@@ -437,7 +437,7 @@ pub fn discard_staged() {
    }
    if !busy() {
       *lock() = State::Unchecked;
-      phoenix_runtime::refresh_settings();
+      sunrise_runtime::refresh_settings();
    }
 }
 
@@ -503,7 +503,7 @@ fn claim(distro: &Distro) -> bool {
       };
    }
    CANCEL.store(false, Ordering::Relaxed);
-   phoenix_runtime::refresh_settings();
+   sunrise_runtime::refresh_settings();
    true
 }
 
@@ -625,7 +625,7 @@ fn fetch_pinned_entry() -> Result<Option<ManifestEntry>, String> {
       return Ok(None);
    };
    Ok(Some(ManifestEntry {
-      label:   format!("Pinned {} (Sunbird supported)", distro.version),
+      label:   format!("Pinned {} (Sunrise supported)", distro.version),
       channel: "pinned".to_owned(),
       version: distro.version,
       url:     distro.url,
@@ -697,13 +697,13 @@ pub fn install_manifest(entry: ManifestEntry) {
          State::Checking | State::Downloading { .. } | State::Unpacking(_)
       ) {
          drop(state);
-         phoenix_ui_desktop::toast("A Discord download is already in progress.");
+         sunrise_ui_desktop::toast("A Discord download is already in progress.");
          return;
       }
       *state = State::Checking;
    }
    CANCEL.store(false, Ordering::Relaxed);
-   phoenix_runtime::refresh_settings();
+   sunrise_runtime::refresh_settings();
    thread::spawn(move || {
       let result = (|| -> Result<String, String> {
          if !allowed_url(&entry.url) {
@@ -809,7 +809,7 @@ pub fn restart() {
    // An older launcher would start Discord without installing it.
    crate::recovery::refresh_launcher();
    if let Err(err) = crate::recovery::restart() {
-      phoenix_ui_desktop::toast(&format!("Couldn't restart Discord: {err}"));
+      sunrise_ui_desktop::toast(&format!("Couldn't restart Discord: {err}"));
    }
 }
 
@@ -830,7 +830,7 @@ fn staging() -> Result<PathBuf, String> {
    }
    std::env::var_os("LOCALAPPDATA")
       .filter(|dir| !dir.is_empty())
-      .map(|dir| PathBuf::from(dir).join("Sunbird").join("discord"))
+      .map(|dir| PathBuf::from(dir).join("Sunrise").join("discord"))
       .ok_or_else(|| "LOCALAPPDATA is unset".to_owned())
 }
 
@@ -839,7 +839,7 @@ fn staging() -> Result<PathBuf, String> {
 #[cfg(target_os = "linux")]
 fn staging() -> Result<PathBuf, String> {
    let root = managed_root()
-      .ok_or("Sunbird can only update a Discord installed with install-discord.sh")?;
+      .ok_or("Sunrise can only update a Discord installed with install-discord.sh")?;
    let mut dir = root.into_os_string();
    dir.push(".update");
    Ok(PathBuf::from(dir))
@@ -985,7 +985,7 @@ pub fn describe(state: &State) -> (String, Option<f32>) {
    match state {
       State::Unchecked | State::Checking => {
          (
-            "Checking for the Discord build Sunbird supports...".to_owned(),
+            "Checking for the Discord build Sunrise supports...".to_owned(),
             None,
          )
       },
@@ -995,7 +995,7 @@ pub fn describe(state: &State) -> (String, Option<f32>) {
       State::Unmanaged => {
          (
             format!(
-               "{summary} Sunbird updates Discord when it was installed with `curl -fsSL \
+               "{summary} Sunrise updates Discord when it was installed with `curl -fsSL \
                 https://assets.sunbird.tools/plugins/install-discord.sh | sh`. An AppImage \
                 can't be updated in place."
             )
@@ -1008,7 +1008,7 @@ pub fn describe(state: &State) -> (String, Option<f32>) {
       State::ChannelInstall => {
          (
             format!(
-               "{summary} Discord's own updater picks this install's builds, so Sunbird can't \
+               "{summary} Discord's own updater picks this install's builds, so Sunrise can't \
                 keep it on one it has tested."
             )
                .trim_start()

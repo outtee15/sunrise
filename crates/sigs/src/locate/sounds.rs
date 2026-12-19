@@ -221,7 +221,7 @@ mod x86 {
 }
 
 mod arm64 {
-   use phoenix_hook::arm64::Insn;
+   use sunrise_hook::arm64::Insn;
 
    use super::{
       HEAD,

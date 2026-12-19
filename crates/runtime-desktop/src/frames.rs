@@ -52,7 +52,7 @@ mod imp {
       time::Instant,
    };
 
-   use phoenix_sigs::locate::frames::WindowFrames;
+   use sunrise_sigs::locate::frames::WindowFrames;
 
    use crate::os::{
       DesktopOs,
@@ -193,7 +193,7 @@ mod imp {
          // SAFETY: `found.present` is `Window::present(&self)`, whose
          // signature the detour has, and the detour reads the original from
          // the slot sunhook fills before the jump.
-         match unsafe { phoenix_hook::Inline::attach_into(target, detour, &PRESENT) } {
+         match unsafe { sunrise_hook::Inline::attach_into(target, detour, &PRESENT) } {
             Ok(_) => {
                log::info!(
                   "window frames: hooked Window::present @ {:#x}",
@@ -270,7 +270,7 @@ mod imp {
          return;
       }
       let spawned = std::thread::Builder::new()
-         .name("sunbird-window-frames".to_owned())
+         .name("sunrise-window-frames".to_owned())
          .spawn(|| {
             loop {
                if !ANIMATING.load(Ordering::Acquire) {

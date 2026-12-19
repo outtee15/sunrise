@@ -1,14 +1,14 @@
 //! The Themes page, listing themes like plugins, each theme's own page, and
 //! what theming can and cannot do on this build.
 
-use phoenix_themes::{
+use sunrise_themes::{
    Param,
    ParamKind,
    Picked,
    mobile::Base,
 };
-use phoenix_ui_mobile::Prop;
-use phoenix_wire::Value;
+use sunrise_ui_mobile::Prop;
+use sunrise_wire::Value;
 use serde_json::Value as JsonValue;
 
 use crate::{
@@ -167,7 +167,7 @@ fn health_notices(health: &Health) -> Vec<Tree> {
             "Restart to finish",
             "Discord did not redraw for this change, likely because its own theme is set instead \
              of following the system. New screens show it now, and all of Discord after a \
-             restart, which leaving Sunbird's settings offers.",
+             restart, which leaving Sunrise's settings offers.",
             false,
          )]
       },

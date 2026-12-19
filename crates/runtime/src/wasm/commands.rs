@@ -34,7 +34,7 @@ use crate::{
    },
    wasm::{
       Guest,
-      bindings::sunbird::plugin::{
+      bindings::sunrise::plugin::{
          commands::{
             self,
             Outcome,

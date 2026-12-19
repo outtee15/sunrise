@@ -1,7 +1,7 @@
-//! The composer's Nitro gift button, which `phoenix.ui.hide("composer.gift")`
-//! leaves out, and `phoenix.ui.addComposerButton`'s buttons, drawn ahead of
+//! The composer's Nitro gift button, which `sunrise.ui.hide("composer.gift")`
+//! leaves out, and `sunrise.ui.addComposerButton`'s buttons, drawn ahead of
 //! the chat bar's own through a detour on the bar's render. The same buttons
-//! go in the account row too, for `phoenix.ui.addAccountButton`.
+//! go in the account row too, for `sunrise.ui.addAccountButton`.
 
 use std::sync::{
    Mutex,
@@ -13,7 +13,7 @@ use std::sync::{
    },
 };
 
-use phoenix_sigs::locate::{
+use sunrise_sigs::locate::{
    CodePatch,
    apply_all,
    composer::composer_gift,
@@ -40,7 +40,7 @@ pub fn install(ix: &crate::located::LazyIndex<'_>) {
 /// Hides the gift button until the matching `hide_gift(false)`. False when
 /// this build's button was not found.
 pub fn hide_gift(hide: bool) -> bool {
-   let (Some(patch), Some(state)) = (GIFT.get(), phoenix_runtime::state()) else {
+   let (Some(patch), Some(state)) = (GIFT.get(), sunrise_runtime::state()) else {
       return false;
    };
    let mut hiders = HIDERS.lock().unwrap_or_else(PoisonError::into_inner);
@@ -63,7 +63,7 @@ pub fn hide_gift(hide: bool) -> bool {
    true
 }
 
-/// DM sidebar rows `phoenix.ui.hide` takes by name.
+/// DM sidebar rows `sunrise.ui.hide` takes by name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Row {
    Nitro,
@@ -137,8 +137,8 @@ pub mod buttons {
       },
    };
 
-   use phoenix_hook::image::Image;
-   use phoenix_sigs::locate::{
+   use sunrise_hook::image::Image;
+   use sunrise_sigs::locate::{
       clickable,
       clickable::IdArg,
       composer,
@@ -176,7 +176,7 @@ pub mod buttons {
       js,
       modal,
    };
-   use phoenix_runtime::wasm::{
+   use sunrise_runtime::wasm::{
       OWNED,
       imports,
    };
@@ -326,7 +326,7 @@ pub mod buttons {
    }
 
    const ACCOUNT_NODE_CAP: usize = 0x400;
-   const ACCOUNT_NODE_KEY: &str = "sunbird-account-actions";
+   const ACCOUNT_NODE_KEY: &str = "sunrise-account-actions";
 
    static ACCOUNT_DIV_ID: AtomicBool = AtomicBool::new(false);
    static ACCOUNT_NODE_HOOKED: AtomicBool = AtomicBool::new(false);
@@ -707,7 +707,7 @@ pub mod buttons {
       out
    }
 
-   /// Whether `Div::id` is hooked, which `phoenix.ui.addUserPanel` draws
+   /// Whether `Div::id` is hooked, which `sunrise.ui.addUserPanel` draws
    /// through too.
    pub fn ids_hooked() -> bool {
       ORIG_ID.get().is_some()
@@ -740,14 +740,14 @@ pub mod buttons {
       });
       for button in buttons.iter() {
          if let Some(cell) = icon_button(button, 0.0) {
-            ours = push_cell(ours, cell, button, "sunbird-composer");
+            ours = push_cell(ours, cell, button, "sunrise-composer");
          }
       }
       drop(buttons);
       div = push_div(div, ours);
       // SAFETY: as above.
       unsafe { ptr::write(wrapper, div) };
-      crate::health::slot_drawn(phoenix_runtime::MountSlot::ComposerActions);
+      crate::health::slot_drawn(sunrise_runtime::MountSlot::ComposerActions);
    }
 
    /// Builds the row of account buttons, with right padding when nested inside
@@ -768,11 +768,11 @@ pub mod buttons {
       });
       for button in buttons.iter() {
          if let Some(cell) = icon_button(button, ACCOUNT_PAD_REMS) {
-            ours = push_cell(ours, cell, button, "sunbird-account");
+            ours = push_cell(ours, cell, button, "sunrise-account");
          }
       }
       drop(buttons);
-      crate::health::slot_drawn(phoenix_runtime::MountSlot::AccountActions);
+      crate::health::slot_drawn(sunrise_runtime::MountSlot::AccountActions);
       Some(ours)
    }
 
@@ -852,7 +852,7 @@ pub mod buttons {
          return Ok(found);
       }
       let thunk = |func: usize| {
-         phoenix_hook::image::sret_caller(func)
+         sunrise_hook::image::sret_caller(func)
             .ok_or_else(|| format!("no memory for a Clickable thunk to {func:#x}"))
       };
       Ok(clickable::Clickable {
@@ -920,7 +920,7 @@ pub mod buttons {
       let cell = icon_button(button, 0.0)?;
       match CLICKABLE.get() {
          Some(found) => {
-            let id = format!("sunbird-gif-{}", button.id);
+            let id = format!("sunrise-gif-{}", button.id);
             Some(tooltipped(cell, &id, &button.label, found))
          },
          None => gpui::div_any(cell),
@@ -941,7 +941,7 @@ pub mod buttons {
    /// `pad_rems` around it.
    fn icon_button(button: &Button, pad_rems: f32) -> Option<RawDiv> {
       let color = button.tint.map_or_else(
-         || crate::mana_theme::color_to_hsla(crate::mana_theme::sunbird_palette().icon, None),
+         || crate::mana_theme::color_to_hsla(crate::mana_theme::sunrise_palette().icon, None),
          gpui::argb_to_hsla,
       );
       let mut cell = h_row(0.0, false)?;
@@ -1082,7 +1082,7 @@ pub mod buttons {
          } else {
             BtnVariant::Secondary
          };
-         let id = format!("sunbird-composer-{}", button.id);
+         let id = format!("sunrise-composer-{}", button.id);
          if let Some(built) = build_raw_button(
             &id,
             &button.label,
@@ -1114,7 +1114,7 @@ pub mod buttons {
          return;
       }
       write_any(push_div(row, bar), sret);
-      crate::health::slot_drawn(phoenix_runtime::MountSlot::ComposerActions);
+      crate::health::slot_drawn(sunrise_runtime::MountSlot::ComposerActions);
    }
 
    static PRESS_VTBL: RcFnVtbl = RcFnVtbl {
@@ -1147,12 +1147,12 @@ pub mod buttons {
       WORKER.get_or_init(|| {
          let (tx, rx) = mpsc::channel::<u64>();
          let _ = std::thread::Builder::new()
-            .name("sunbird-composer".to_owned())
+            .name("sunrise-composer".to_owned())
             .spawn(move || {
                while let Ok(id) = rx.recv() {
                   if id & OWNED != 0 {
                      imports::pressed(id);
-                  } else if let Some(engine) = phoenix_runtime::engine() {
+                  } else if let Some(engine) = sunrise_runtime::engine() {
                      js::ui::press_composer_button(&engine, id);
                   }
                }

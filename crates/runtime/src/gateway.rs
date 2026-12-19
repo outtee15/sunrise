@@ -32,8 +32,8 @@ use std::{
    rc::Rc,
 };
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::{
+use sunrise_hook::image::Image;
+use sunrise_sigs::{
    GATEWAY_HANDLER_FIELD,
    GatewayEvent,
    GatewayHandler,
@@ -159,7 +159,7 @@ struct Queued {
 
 /// The key [`mark`] puts first in an injected frame's payload. Discord never
 /// sends it, so a payload carrying it is ours whatever else it holds.
-const MARK: &str = "\"sunbird_queued\":";
+const MARK: &str = "\"sunrise_queued\":";
 
 /// `data` with the queued entry's id as its first key, so [`marked`] can tell
 /// the injected frame from a real event with the same payload.
@@ -237,7 +237,7 @@ fn record_rewrite(name: &str, event: &GatewayEvent, action: ObserverAction) {
 
 /// Who runs a send hook.
 pub(crate) enum SendHandler {
-   /// A `phoenix.gateway.onSend` function, which the JS engine keeps by the
+   /// A `sunrise.gateway.onSend` function, which the JS engine keeps by the
    /// hook's id.
    Js,
    /// A wasm plugin's `gateway-send.intercept`, answered by its
@@ -1044,7 +1044,7 @@ fn guarded<T>(work: impl FnOnce() -> T) -> Option<T> {
 
 #[cfg(test)]
 mod tests {
-   use phoenix_sigs::registry::GatewayEntry;
+   use sunrise_sigs::registry::GatewayEntry;
 
    use super::*;
 
@@ -1077,12 +1077,12 @@ mod tests {
 
    #[test]
    fn mark_round_trips_and_leaves_real_payloads_unmarked() {
-      assert_eq!(mark(7, r#"{"id":"1"}"#).as_deref(), Some(r#"{"sunbird_queued":7,"id":"1"}"#));
-      assert_eq!(mark(7, " {} ").as_deref(), Some(r#"{"sunbird_queued":7}"#));
+      assert_eq!(mark(7, r#"{"id":"1"}"#).as_deref(), Some(r#"{"sunrise_queued":7,"id":"1"}"#));
+      assert_eq!(mark(7, " {} ").as_deref(), Some(r#"{"sunrise_queued":7}"#));
       assert_eq!(mark(7, "[]"), None);
       assert_eq!(marked(&mark(42, r#"{"id":"1"}"#).unwrap()), Some(42));
       assert_eq!(marked(&mark(42, "{}").unwrap()), Some(42));
-      assert_eq!(marked(r#"{"id":"1","sunbird_queued":3}"#), None);
+      assert_eq!(marked(r#"{"id":"1","sunrise_queued":3}"#), None);
    }
 
    #[test]

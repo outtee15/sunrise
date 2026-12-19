@@ -1,5 +1,5 @@
 //! Phoenix's sticker send, which hands each sticker the picker or
-//! autocomplete chose to `phoenix.messages.onStickerPick` handlers first. A
+//! autocomplete chose to `sunrise.messages.onStickerPick` handlers first. A
 //! handler that takes it stops the send before Phoenix posts the sticker.
 //! While one is registered, the picker's Nitro tests are patched out so a
 //! sticker that needs Nitro reaches the send too, in place of the Nitro ad.
@@ -12,8 +12,8 @@ use std::sync::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::locate::{
+use sunrise_hook::image::Image;
+use sunrise_sigs::locate::{
    CodePatch,
    sticker,
 };
@@ -81,7 +81,7 @@ fn apply() {
       return;
    }
    // Without the send hooked, a sticker needing Nitro would reach Discord.
-   let (Some(gates), Some(_), Some(state)) = (GATES.get(), SEND.get(), phoenix_runtime::state())
+   let (Some(gates), Some(_), Some(state)) = (GATES.get(), SEND.get(), sunrise_runtime::state())
    else {
       return;
    };
@@ -142,8 +142,8 @@ extern "C" fn send(
             log::warn!("sticker send: no sticker and channel where expected");
             return false;
          };
-         phoenix_runtime::wasm_sticker_pick(id, Some(channel))
-            || phoenix_runtime::engine()
+         sunrise_runtime::wasm_sticker_pick(id, Some(channel))
+            || sunrise_runtime::engine()
                .is_some_and(|engine| crate::js::ui::pick_sticker(&engine, id, channel))
       })
       .unwrap_or(false);

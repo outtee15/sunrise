@@ -19,8 +19,8 @@ use std::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::locate::gpui::composer_input::{
+use sunrise_hook::image::Image;
+use sunrise_sigs::locate::gpui::composer_input::{
    ObserverArgs,
    RichTextFocus,
 };

@@ -47,15 +47,15 @@ memchr                  = "2"
 misstep                 = { features = [ "panic-hook", "pretty" ], version = "0.4.1" }
 object                  = { default-features = false, features = [ "elf", "macho", "pe", "read_core", "std" ], version = "0.41" }
 patcher                 = { path = "crates/patcher" }
-phoenix-hook            = { path = "crates/hook" }
-phoenix-runtime         = { path = "crates/runtime" }
-phoenix-runtime-desktop = { path = "crates/runtime-desktop" }
-phoenix-runtime-mobile  = { path = "crates/runtime-mobile" }
-phoenix-sigs            = { path = "crates/sigs" }
-phoenix-themes          = { path = "crates/themes" }
-phoenix-ui-desktop      = { path = "crates/ui-desktop" }
-phoenix-ui-mobile       = { path = "crates/ui-mobile" }
-phoenix-wire            = { path = "crates/wire" }
+sunrise-hook            = { path = "crates/hook" }
+sunrise-runtime         = { path = "crates/runtime" }
+sunrise-runtime-desktop = { path = "crates/runtime-desktop" }
+sunrise-runtime-mobile  = { path = "crates/runtime-mobile" }
+sunrise-sigs            = { path = "crates/sigs" }
+sunrise-themes          = { path = "crates/themes" }
+sunrise-ui-desktop      = { path = "crates/ui-desktop" }
+sunrise-ui-mobile       = { path = "crates/ui-mobile" }
+sunrise-wire            = { path = "crates/wire" }
 pound                   = "0.6.2"
 proc-macro2             = "1"
 quote                   = "1"

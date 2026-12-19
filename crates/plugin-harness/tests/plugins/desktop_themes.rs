@@ -1,4 +1,4 @@
-use phoenix_runtime::Look;
+use sunrise_runtime::Look;
 use plugin_harness::scenario;
 
 scenario!(puts_a_preset_on_and_takes_it_off, |app| {

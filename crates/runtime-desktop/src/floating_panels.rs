@@ -1,9 +1,9 @@
-//! Floating panels (`phoenix.ui.showFloatingPanel`): plugin overlays Discord
+//! Floating panels (`sunrise.ui.showFloatingPanel`): plugin overlays Discord
 //! draws over its own window, moved by dragging their header.
 //!
 //! They ride the overlay stack [`crate::modal`] hooks, so a panel needs no
 //! window of ours and no `WebView`, and it is drawn by the same section
-//! renderer as `phoenix.ui.openPage`. Discord's mouse-move locator is
+//! renderer as `sunrise.ui.openPage`. Discord's mouse-move locator is
 //! x86-only, so a drag follows the OS pointer between frames instead.
 
 use std::{
@@ -20,7 +20,7 @@ use std::{
    },
 };
 
-use phoenix_runtime::{
+use sunrise_runtime::{
    PageEvent,
    PageNode,
    PanelHeight,
@@ -119,7 +119,7 @@ static CONTROL_PRESS: AtomicBool = AtomicBool::new(false);
 // panel opened leaves its id's name behind; pool ids if plugins open panels
 // by the thousand.
 fn body_id(id: u64) -> String {
-   format!("sunbird-panel-{id}")
+   format!("sunrise-panel-{id}")
 }
 
 /// Whether a panel is open at all, which the shared page press handlers ask
@@ -379,7 +379,7 @@ fn clamp(at: (f32, f32), panel: &FloatingPanel) -> (f32, f32) {
 /// Discord's window in points: the OS's answer, or on Linux, where nothing
 /// answers it, what the panels' own stack last measured.
 fn window_size() -> Option<(f32, f32)> {
-   let asked = phoenix_ui_desktop::window_size();
+   let asked = sunrise_ui_desktop::window_size();
    #[cfg(all(target_os = "linux", x86_desktop))]
    let asked = asked.or_else(crate::window_track::size);
    asked
@@ -432,7 +432,7 @@ fn step_drag() -> bool {
    // A released button ends the drag, and so does a pointer that answers
    // nothing (Linux's reader goes quiet outside Discord's window). A release
    // still carries where the pointer let go, which may be past the last frame.
-   let pointer = phoenix_ui_desktop::pointer();
+   let pointer = sunrise_ui_desktop::pointer();
    let held = pointer.is_some_and(|at| at.primary_down);
    let (panel, from) = (live.panel, live.from);
    let to = pointer.map(|at| (from.0 + at.x - live.grab.0, from.1 + at.y - live.grab.1));
@@ -504,7 +504,7 @@ fn begin_drag(panel: u64) {
    if control_pressed() {
       return;
    }
-   let Some(pointer) = phoenix_ui_desktop::pointer() else {
+   let Some(pointer) = sunrise_ui_desktop::pointer() else {
       return;
    };
    // A drag starts from the drawn corner, which a narrow window pulled
@@ -625,7 +625,7 @@ fn place(card: RawDiv, at: (f32, f32)) -> Option<RawDiv> {
 unsafe fn panel_card(panel: &Drawn, window: *mut c_void, app: *mut c_void) -> Option<RawDiv> {
    let (id, minimized) = (panel.id, panel.minimized);
    let spec = &panel.spec;
-   let pal = crate::mana_theme::sunbird_palette();
+   let pal = crate::mana_theme::sunrise_palette();
    let mut card = gpui::v_stack(if minimized { 0.0 } else { BODY_GAP })?;
    gpui::style_div(&mut card, |s| {
       // Its own width, never squeezed into what is left of the window

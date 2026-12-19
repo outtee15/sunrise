@@ -4,7 +4,7 @@
 //! The chat pane's reaction entry fetches the emoji's burst colors before it
 //! reacts when asked for a super reaction, so the reaction draws as super with
 //! its colors from the first frame
-//! ([`phoenix_sigs::locate::reactions::burst_entry`]). While a plugin holds the
+//! ([`sunrise_sigs::locate::reactions::burst_entry`]). While a plugin holds the
 //! tweak, a detour there asks for one on every click. A toggle then asks the
 //! pane's has-reacted check about super reactions, so for a click on a normal
 //! pill the check is asked about the normal reaction too: when the user has
@@ -12,7 +12,7 @@
 //!
 //! Reactions added elsewhere, like `+:emoji:` in the composer, reach
 //! libdiscord's reaction future without colors. A detour on its poll
-//! ([`phoenix_sigs::locate::reactions::reaction_polls`]) sets the burst flag of
+//! ([`sunrise_sigs::locate::reactions::reaction_polls`]) sets the burst flag of
 //! an add before the future starts, so they go out as super reactions and draw
 //! plain until Discord's echo brings the colors.
 
@@ -34,8 +34,8 @@ use std::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::locate::reactions::{
+use sunrise_hook::image::Image;
+use sunrise_sigs::locate::reactions::{
    self,
    BurstEntry,
    ReactionPoll,

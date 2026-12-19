@@ -1,4 +1,4 @@
-//! Desktop `phoenix.ui` bindings backed by [`phoenix_ui_desktop`] and native
+//! Desktop `sunrise.ui` bindings backed by [`sunrise_ui_desktop`] and native
 //! GPUI message accessories ([`crate::accessories`]).
 //!
 //! Native clipboard, toasts, notifications, and `addMessageAccessory` run live
@@ -23,7 +23,7 @@ use std::{
    time::Duration,
 };
 
-use phoenix_runtime::{
+use sunrise_runtime::{
    Align,
    ButtonStyle,
    ChoiceSpec,
@@ -56,7 +56,7 @@ use phoenix_runtime::{
       Cell,
    },
 };
-use phoenix_runtime::ShortcutSpec as Shortcut;
+use sunrise_runtime::ShortcutSpec as Shortcut;
 use rquickjs::{
    Array,
    CatchResultExt,
@@ -140,7 +140,7 @@ pub struct DesktopAccessory<'js> {
    pub render:   Function<'js>,
 }
 
-/// A `phoenix.ui.addMemberDecoration` or `addMessageHeaderDecoration`
+/// A `sunrise.ui.addMemberDecoration` or `addMessageHeaderDecoration`
 /// callback.
 #[derive(Clone)]
 pub struct DesktopMember<'js> {
@@ -208,7 +208,7 @@ fn web_image(ctx: &Ctx<'_>, plugin: &str, uri: &str) -> bool {
       uri.get(..scheme.len())
          .is_some_and(|start| start.eq_ignore_ascii_case(scheme))
    });
-   web && phoenix_runtime::js::image_allowed(ctx, plugin, uri)
+   web && sunrise_runtime::js::image_allowed(ctx, plugin, uri)
 }
 
 /// What a render returned. Under message `message`, an object with `markup:
@@ -765,13 +765,13 @@ fn me_id_in(db: &std::path::Path) -> Option<String> {
 }
 
 fn me_id() -> Option<String> {
-   let state = phoenix_runtime::state()?;
+   let state = sunrise_runtime::state()?;
    let db = store::database(&state.files_dir()).ok()?;
    me_id_in(&db)
 }
 
 fn cached_message_and_me(channel_id: u64, message_id: u64) -> (Option<String>, Option<String>) {
-   let Some(state) = phoenix_runtime::state() else {
+   let Some(state) = sunrise_runtime::state() else {
       return (None, None);
    };
    let Ok(db) = store::database(&state.files_dir()) else {
@@ -1137,7 +1137,7 @@ static NEXT_BTN: AtomicU64 = AtomicU64::new(1);
 static NEXT_HEADER: AtomicU64 = AtomicU64::new(1);
 /// Runs a page button's callback, with the submitted text for an input.
 fn invoke_page_button(button_id: u64, text: Option<String>) {
-   let Some(engine) = phoenix_runtime::engine() else {
+   let Some(engine) = sunrise_runtime::engine() else {
       return;
    };
    engine.with(|ctx| {
@@ -1179,7 +1179,7 @@ impl Control {
 
 /// Runs the handler of the section at `owner` and `section`.
 fn invoke_page_control(owner: u64, section: usize, control: Control) {
-   let Some(engine) = phoenix_runtime::engine() else {
+   let Some(engine) = sunrise_runtime::engine() else {
       return;
    };
    engine.with(|ctx| {
@@ -1233,7 +1233,7 @@ fn register_header<'js>(
 /// dismissal runs on a thread of its own, with no `Ctx` to hand in, so it
 /// takes the engine the way a header press does.
 fn forget_page_callbacks(page_id: u64) {
-   let Some(engine) = phoenix_runtime::engine() else {
+   let Some(engine) = sunrise_runtime::engine() else {
       return;
    };
    engine.with(|ctx| drop_page_callbacks(&ctx, page_id));
@@ -1260,7 +1260,7 @@ fn drop_page_callbacks(ctx: &Ctx<'_>, page_id: u64) {
 /// `header` numbers. A press is queued for the engine and `setHeader` can
 /// run first, so the row it was pressed on has to be the row drawn now.
 fn invoke_header_press(owner: u64, at: usize, header: u64) {
-   let Some(engine) = phoenix_runtime::engine() else {
+   let Some(engine) = sunrise_runtime::engine() else {
       return;
    };
    engine.with(|ctx| {
@@ -1529,7 +1529,7 @@ fn page_sections<'js>(
                   new_controls.push((at, ControlKind::Toggle, func));
                }
                sections.push(ModalSection::Switch {
-                  id:          format!("sunbird-page-{owner}-{at}"),
+                  id:          format!("sunrise-page-{owner}-{at}"),
                   label:       sec_title.unwrap_or_default(),
                   description: sec.get::<_, Option<String>>("description")?,
                   checked:     sec.get::<_, Option<bool>>("value")?.unwrap_or(false),
@@ -1619,7 +1619,7 @@ fn page_sections<'js>(
                   first.1 = true;
                }
                sections.push(ModalSection::Select {
-                  id: format!("sunbird-page-{owner}-{at}"),
+                  id: format!("sunrise-page-{owner}-{at}"),
                   label: sec_title.unwrap_or_default(),
                   description: sec.get::<_, Option<String>>("description")?,
                   chosen: shown.unwrap_or_default(),
@@ -1767,7 +1767,7 @@ fn asked_chrome(options: &Object<'_>) -> rquickjs::Result<AskedChrome> {
    })
 }
 
-/// `phoenix.ui.showFloatingPanel`: a floating panel over Discord's window, drawn from
+/// `sunrise.ui.showFloatingPanel`: a floating panel over Discord's window, drawn from
 /// the same sections as `openPage` and dragged by its header.
 fn open_floating_panel<'js>(
    ctx: &Ctx<'js>,
@@ -1785,7 +1785,7 @@ fn open_floating_panel<'js>(
    }
    let title = options
       .get::<_, Option<String>>("title")?
-      .unwrap_or_else(|| "Sunbird".to_owned());
+      .unwrap_or_else(|| "Sunrise".to_owned());
    // A corner that is not a finite number opens where an absent one does,
    // since no clamp into the window places it.
    let at = (
@@ -2039,7 +2039,7 @@ fn forget_floating_panel<'js>(ctx: &Ctx<'js>, panel_id: u64) -> Option<PanelHand
 
 /// Runs a panel's `onClose` after the close cross was pressed.
 pub fn closed_floating_panel(panel_id: u64) {
-   let Some(engine) = phoenix_runtime::engine() else {
+   let Some(engine) = sunrise_runtime::engine() else {
       return;
    };
    engine.with(|ctx| {
@@ -2076,7 +2076,7 @@ fn call_panel_handler<A>(
 ) where
    A: for<'js> rquickjs::function::IntoArgs<'js>,
 {
-   let Some(engine) = phoenix_runtime::engine() else {
+   let Some(engine) = sunrise_runtime::engine() else {
       return;
    };
    engine.with(|ctx| {
@@ -2101,7 +2101,7 @@ fn open_page<'js>(
    let page_id = NEXT_PAGE.fetch_add(1, Ordering::Relaxed);
    let title = options
       .get::<_, Option<String>>("title")?
-      .unwrap_or_else(|| "Sunbird".to_owned());
+      .unwrap_or_else(|| "Sunrise".to_owned());
    let mut new_buttons = Vec::new();
    let mut new_controls = Vec::new();
    let mut frames = Vec::new();
@@ -2169,7 +2169,7 @@ fn open_page<'js>(
    Ok(obj)
 }
 
-/// A `phoenix.ui.addProfileTab`. Desktop has no profile tabs, so it is a
+/// A `sunrise.ui.addProfileTab`. Desktop has no profile tabs, so it is a
 /// message action that shows the tab for the message's author in a page.
 struct ProfileTab<'js> {
    plugin: String,
@@ -2218,7 +2218,7 @@ fn add_profile_tab<'js>(
          .and_then(|author| author.get::<_, String>("id").ok());
       match author {
          Some(user) => show_tab(&ctx, &opener, user, TabShow::Open),
-         None => phoenix_ui_desktop::toast("This message has no author to show"),
+         None => sunrise_ui_desktop::toast("This message has no author to show"),
       }
    })?;
    register_actions(
@@ -2520,7 +2520,7 @@ fn profile_sections<'js>(
    Ok(sections)
 }
 
-/// `phoenix.ui.hide`. `dm.call` hides the voice and video buttons together,
+/// `sunrise.ui.hide`. `dm.call` hides the voice and video buttons together,
 /// since one function builds both.
 fn hide<'js>(ctx: &Ctx<'js>, plugin: &str, id: &str) -> rquickjs::Result<Function<'js>> {
    // A promise job of an unloaded plugin can still get here.
@@ -2547,13 +2547,13 @@ fn hold_handle<'js>(ctx: &Ctx<'js>, plugin: &str, hold: Hold) -> rquickjs::Resul
    Function::new(ctx.clone(), move || holds::release(id))
 }
 
-/// `phoenix.ui.collapseChannels`: the channel sidebar stays collapsed while
+/// `sunrise.ui.collapseChannels`: the channel sidebar stays collapsed while
 /// any plugin holds it.
 fn collapse_channels<'js>(ctx: &Ctx<'js>, plugin: &str) -> rquickjs::Result<Function<'js>> {
    hold_handle(ctx, plugin, Hold::CollapsedChannels)
 }
 
-/// `phoenix.ui.stayAfterForward`: forwarding to one destination stays in the
+/// `sunrise.ui.stayAfterForward`: forwarding to one destination stays in the
 /// current channel while any plugin holds it.
 fn stay_after_forward<'js>(ctx: &Ctx<'js>, plugin: &str) -> rquickjs::Result<Function<'js>> {
    hold_handle(ctx, plugin, Hold::StayAfterForward)
@@ -2587,7 +2587,7 @@ fn spotify_object<'js>(ctx: &Ctx<'js>, plugin: &str) -> rquickjs::Result<Object<
    Ok(object)
 }
 
-/// `phoenix.ui.addHeaderButton`: a button after the member list toggle in the
+/// `sunrise.ui.addHeaderButton`: a button after the member list toggle in the
 /// channel header toolbar. `update` changes its icon or label.
 fn add_header_button<'js>(
    ctx: &Ctx<'js>,
@@ -2673,8 +2673,8 @@ pub fn press_header_button(engine: &Engine, id: u64) {
    });
 }
 
-/// `phoenix.ui.addComposerButton`: a button ahead of the chat bar's own, or
-/// `phoenix.ui.addAccountButton`, ahead of Mute in the account row, by
+/// `sunrise.ui.addComposerButton`: a button ahead of the chat bar's own, or
+/// `sunrise.ui.addAccountButton`, ahead of Mute in the account row, by
 /// `place`. `update` changes its label, tint or icon until it is removed.
 /// Where the account row isn't hooked, and for a plugin no longer loaded, it
 /// returns a handle that does nothing.
@@ -2804,7 +2804,7 @@ fn composer_icon(icon: Option<String>) -> Option<&'static str> {
       .and_then(|svg| crate::icons::register(&svg))
 }
 
-/// A press of a `phoenix.ui.addUserPanel` button, kept until its panel is
+/// A press of a `sunrise.ui.addUserPanel` button, kept until its panel is
 /// drawn anew, hidden or removed.
 pub struct UserPanelPress<'js> {
    pub button:   u64,
@@ -2863,7 +2863,7 @@ fn read_panel<'js>(
    Ok(PanelSpec {
       image: panel
          .get::<_, Option<String>>("image")?
-         .filter(|uri| phoenix_runtime::js::image_allowed(ctx, plugin, uri)),
+         .filter(|uri| sunrise_runtime::js::image_allowed(ctx, plugin, uri)),
       title: panel.get::<_, String>("title")?,
       subtitle: panel.get::<_, Option<String>>("subtitle")?.unwrap_or_default(),
       progress,
@@ -2913,7 +2913,7 @@ fn hide_panel(registry: &Desktop<'_>, id: u64) {
    crate::user_panel::remove(&[id]);
 }
 
-/// `phoenix.ui.addUserPanel`: a panel above the account row until the
+/// `sunrise.ui.addUserPanel`: a panel above the account row until the
 /// returned remover runs, which `update` redraws (or hides, given `null`).
 /// `{ before, after, hidden }`, the rows drawn around a view and whether the
 /// view itself is.
@@ -3088,7 +3088,7 @@ pub fn press_composer_button(engine: &Engine, id: u64) {
    });
 }
 
-/// `phoenix.ui.addServerListButton`: a button under Home in the server list.
+/// `sunrise.ui.addServerListButton`: a button under Home in the server list.
 /// `update` changes its label until it is removed. Where the server list was
 /// not hooked, it returns a handle that does nothing.
 fn add_server_list_button<'js>(
@@ -3196,7 +3196,7 @@ pub fn press_server_list_button(engine: &Engine, id: u64) {
    });
 }
 
-/// `phoenix.ui.addShortcut`: consumes a modified key while Discord is focused.
+/// `sunrise.ui.addShortcut`: consumes a modified key while Discord is focused.
 fn add_shortcut<'js>(
    ctx: &Ctx<'js>,
    plugin: &str,
@@ -3245,7 +3245,7 @@ fn add_shortcut<'js>(
    })
 }
 
-/// Runs the `phoenix.ui.addShortcut` handlers for `shortcut`.
+/// Runs the `sunrise.ui.addShortcut` handlers for `shortcut`.
 pub fn run_shortcut(engine: &Engine, shortcut: &Shortcut) {
    engine.with(|ctx| {
       let Some(registry) = ctx.userdata::<Desktop<'_>>() else {
@@ -3267,7 +3267,7 @@ pub fn run_shortcut(engine: &Engine, shortcut: &Shortcut) {
    });
 }
 
-/// `phoenix.ui.onEvent`. Desktop sends `rowClick` and `rowDoubleTap`, on
+/// `sunrise.ui.onEvent`. Desktop sends `rowClick` and `rowDoubleTap`, on
 /// message rows.
 fn on_event<'js>(
    ctx: &Ctx<'js>,
@@ -3409,16 +3409,16 @@ fn drop_page_buttons(ctx: &Ctx<'_>, owner: u64) {
    }
 }
 
-/// `phoenix.ui.toast`, as a banner named after the plugin.
+/// `sunrise.ui.toast`, as a banner named after the plugin.
 fn toast(plugin: &str, message: &str) {
    if notices::show(Notice::plain(plugin, message, None)).is_some() {
       log::info!("[toast] {plugin}: {message}");
    } else {
-      phoenix_ui_desktop::toast(message);
+      sunrise_ui_desktop::toast(message);
    }
 }
 
-/// `phoenix.ui.notify`, as a banner named after the plugin. Returns a function
+/// `sunrise.ui.notify`, as a banner named after the plugin. Returns a function
 /// that dismisses it.
 fn notify<'js>(
    ctx: &Ctx<'js>,
@@ -3441,7 +3441,7 @@ fn notify<'js>(
       .get::<_, Option<String>>("image")?
       .filter(|url| {
          let allowed =
-            url.starts_with("https://") && phoenix_runtime::js::image_allowed(ctx, plugin, url);
+            url.starts_with("https://") && sunrise_runtime::js::image_allowed(ctx, plugin, url);
          if !allowed {
             log::warn!(
                "[{plugin}] notify: no picture from {}",
@@ -3461,7 +3461,7 @@ fn notify<'js>(
       picture,
       actions: Vec::new(),
    }) else {
-      phoenix_ui_desktop::notify(&title, body.as_deref());
+      sunrise_ui_desktop::notify(&title, body.as_deref());
       return noop_handle(ctx);
    };
    log::info!("[notify] {plugin}: {title}");
@@ -3482,7 +3482,7 @@ fn notify<'js>(
 
 /// Runs the `onPress` of banner `id`, whose Open button was pressed.
 pub fn press_notice(id: u64) {
-   let Some(engine) = phoenix_runtime::engine() else {
+   let Some(engine) = sunrise_runtime::engine() else {
       return;
    };
    engine.with(|ctx| {
@@ -3498,8 +3498,8 @@ pub fn press_notice(id: u64) {
    });
 }
 
-/// Wires desktop `phoenix.ui`, `phoenix.messages.onSend` / `onEmojiPick` /
-/// `onStickerPick`, and `phoenix.commands` onto the plugin's API objects.
+/// Wires desktop `sunrise.ui`, `sunrise.messages.onSend` / `onEmojiPick` /
+/// `onStickerPick`, and `sunrise.commands` onto the plugin's API objects.
 pub fn desktop_patch_api<'js>(
    ctx: &Ctx<'js>,
    plugin: &str,
@@ -3539,7 +3539,7 @@ pub fn desktop_patch_api<'js>(
 
 #[expect(
    clippy::too_many_lines,
-   reason = "one binding per `phoenix.ui` function"
+   reason = "one binding per `sunrise.ui` function"
 )]
 pub fn desktop_ui_object<'js>(ctx: &Ctx<'js>, plugin: &str) -> rquickjs::Result<Object<'js>> {
    let ui = Object::new(ctx.clone())?;
@@ -3553,7 +3553,7 @@ pub fn desktop_ui_object<'js>(ctx: &Ctx<'js>, plugin: &str) -> rquickjs::Result<
    ui.set(
       "copy",
       Function::new(ctx.clone(), |ctx: Ctx<'js>, text: String| {
-         phoenix_ui_desktop::copy(&text)
+         sunrise_ui_desktop::copy(&text)
             .map_err(|err| Exception::throw_message(&ctx, &err.to_string()))
       })?,
    )?;
@@ -3570,7 +3570,7 @@ pub fn desktop_ui_object<'js>(ctx: &Ctx<'js>, plugin: &str) -> rquickjs::Result<
                ),
             ));
          }
-         phoenix_ui_desktop::open_url(&url)
+         sunrise_ui_desktop::open_url(&url)
             .map_err(|err| Exception::throw_message(&ctx, &err.to_string()))
       })?,
    )?;
@@ -3822,7 +3822,7 @@ pub fn desktop_ui_object<'js>(ctx: &Ctx<'js>, plugin: &str) -> rquickjs::Result<
    Ok(ui)
 }
 
-/// `phoenix.ui.choose` as a native Mana modal; the picked index, or -1 when it
+/// `sunrise.ui.choose` as a native Mana modal; the picked index, or -1 when it
 /// was dismissed.
 fn choose_dialog<'js>(
    ctx: &Ctx<'js>,
@@ -3839,11 +3839,11 @@ fn choose_dialog<'js>(
       ));
    }
    let body = message.map(|text| ModalSection::Text { title: None, text });
-   let title = title.unwrap_or_else(|| "Sunbird".to_owned());
+   let title = title.unwrap_or_else(|| "Sunrise".to_owned());
    in_background(ctx, plugin, move || answer(title, body, items))
 }
 
-/// `phoenix.ui.showSheet` as a native Mana modal with the code viewer.
+/// `sunrise.ui.showSheet` as a native Mana modal with the code viewer.
 fn sheet_dialog<'js>(
    ctx: &Ctx<'js>,
    plugin: &str,
@@ -3864,7 +3864,7 @@ fn sheet_dialog<'js>(
       monospace,
       highlight,
    };
-   let title = title.unwrap_or_else(|| "Sunbird".to_owned());
+   let title = title.unwrap_or_else(|| "Sunrise".to_owned());
    in_background(ctx, plugin, move || answer(title, Some(body), items))
 }
 
@@ -3904,7 +3904,7 @@ fn parse_choice_options<'js>(options: &Object<'js>) -> rquickjs::Result<Vec<moda
 }
 
 /// Runs a plugin command the message types out, then the
-/// `phoenix.messages.onSend` hooks and slash commands, against the JSON payload
+/// `sunrise.messages.onSend` hooks and slash commands, against the JSON payload
 /// of an outgoing `POST /channels/<channel_id>/messages` request on desktop.
 pub fn intercept_send_body(
    engine: Option<&Engine>,
@@ -3922,8 +3922,8 @@ pub fn intercept_send_body(
       });
       if !hooked
          && !commanded
-         && !phoenix_runtime::wasm_intercepts_sends()
-         && !phoenix_runtime::wasm::commands::has_commands()
+         && !sunrise_runtime::wasm_intercepts_sends()
+         && !sunrise_runtime::wasm::commands::has_commands()
       {
          return RequestAction::Pass;
       }
@@ -3950,7 +3950,7 @@ pub fn intercept_send_body(
          Some(ctx) => intercept_text(ctx, channel_id, value),
          None => Some(value),
       };
-      let Some(value) = value.and_then(|value| phoenix_runtime::wasm_on_send(value, Some(channel_id)))
+      let Some(value) = value.and_then(|value| sunrise_runtime::wasm_on_send(value, Some(channel_id)))
       else {
          return RequestAction::Drop;
       };
@@ -3973,12 +3973,12 @@ pub fn send_context<'js>(ctx: &Ctx<'js>, channel_id: &str) -> rquickjs::Result<O
    // Desktop shows a wasm command's reply the same way.
    argument.set(
       "reply",
-      Function::new(ctx.clone(), |text: String| phoenix_runtime::toast(&text))?,
+      Function::new(ctx.clone(), |text: String| sunrise_runtime::toast(&text))?,
    )?;
    Ok(argument)
 }
 
-/// `text` after every `phoenix.messages.onSend` hook, or `None` when one
+/// `text` after every `sunrise.messages.onSend` hook, or `None` when one
 /// cancels the send.
 pub fn intercept_text(ctx: &Ctx<'_>, channel_id: &str, text: String) -> Option<String> {
    let interceptors = ctx.userdata::<Registry<'_>>().map_or_default(|registry| {
@@ -4099,7 +4099,7 @@ pub fn pick_sticker(engine: &Engine, sticker_id: u64, channel_id: u64) -> bool {
    })
 }
 
-/// `phoenix.ui.hideCount`, until the returned remover runs.
+/// `sunrise.ui.hideCount`, until the returned remover runs.
 fn hide_count<'js>(ctx: &Ctx<'js>, plugin: &str, name: &str) -> rquickjs::Result<Function<'js>> {
    let count = name.parse::<Count>().map_err(|()| {
       Exception::throw_type(
@@ -4110,7 +4110,7 @@ fn hide_count<'js>(ctx: &Ctx<'js>, plugin: &str, name: &str) -> rquickjs::Result
    hold_handle(ctx, plugin, Hold::HiddenCount(count))
 }
 
-/// `phoenix.ui.disableCallIdle`, until the returned remover runs.
+/// `sunrise.ui.disableCallIdle`, until the returned remover runs.
 fn disable_call_idle<'js>(
    ctx: &Ctx<'js>,
    plugin: &str,

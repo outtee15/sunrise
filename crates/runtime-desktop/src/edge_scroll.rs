@@ -1,6 +1,6 @@
 //! Scrolls a page's code box sideways while a drag that started in it runs
 //! past its left or right edge, as editors do, from GPUI's scroll handle and a
-//! mouse-move listener ([`phoenix_sigs::locate::scroll`]).
+//! mouse-move listener ([`sunrise_sigs::locate::scroll`]).
 
 use std::{
    collections::HashMap,
@@ -20,7 +20,7 @@ use std::{
    time::Instant,
 };
 
-use phoenix_sigs::locate::scroll::{
+use sunrise_sigs::locate::scroll::{
    MouseMove,
    ScrollHandle,
 };
@@ -51,10 +51,10 @@ static EDGES: OnceLock<Edges> = OnceLock::new();
 
 pub fn install(ix: &crate::located::LazyIndex<'_>) {
    let handle = crate::located::get("scroll::scroll_handle", || {
-      phoenix_sigs::locate::scroll::scroll_handle(ix)
+      sunrise_sigs::locate::scroll::scroll_handle(ix)
    });
    let moves = crate::located::get("scroll::mouse_move", || {
-      phoenix_sigs::locate::scroll::mouse_move(ix)
+      sunrise_sigs::locate::scroll::mouse_move(ix)
    });
    match (handle, moves) {
       (Ok(handle), Ok(moves)) => {

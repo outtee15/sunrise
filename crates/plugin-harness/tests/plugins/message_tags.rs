@@ -1,4 +1,4 @@
-use phoenix_runtime::CommandOutcome;
+use sunrise_runtime::CommandOutcome;
 use plugin_harness::scenario;
 
 scenario!(sends_a_saved_tag_from_its_own_command, |app| {

@@ -1,6 +1,6 @@
 //! Updates the loader in-app. The site's plugins are built against its loader,
 //! so they wait in `plugins.next/` while the new loader,
-//! `plugins/libphoenix-<abi>.so`, is swapped into the installed APK with
+//! `plugins/libsunrise-<abi>.so`, is swapped into the installed APK with
 //! [`patcher::swap_loader`], signed again and handed to Android's installer
 //! through Discord's own `FileProvider`. The new loader moves the staged
 //! plugins in before it loads any. An install from separate splits cannot
@@ -24,7 +24,7 @@ use std::{
 };
 
 use memchr::memmem;
-use phoenix_runtime::update::{
+use sunrise_runtime::update::{
    self,
    Slot,
    Update,
@@ -39,11 +39,11 @@ pub const DISCORD_UPDATE_APK: &str = "discord-update.apk";
 
 /// Named as `loader_crcs` lists it, without the `plugins/` prefix.
 const LOADER_ASSET: &str = if cfg!(target_arch = "x86_64") {
-   "libphoenix-android-x86_64.so"
+   "libsunrise-android-x86_64.so"
 } else if cfg!(target_arch = "arm") {
-   "libphoenix-android-armv7.so"
+   "libsunrise-android-armv7.so"
 } else {
-   "libphoenix-android-arm64.so"
+   "libsunrise-android-arm64.so"
 };
 const ELF: &[u8] = b"\x7fELF";
 /// How an APK signed with another key gets a newer loader.
@@ -57,7 +57,7 @@ pub fn install(slot: Slot, version: &str, update: &Update) {
 }
 
 /// Runs the in-app loader self-update directly against the site's current
-/// `libphoenix-*.so` (also exposed to the gated localhost debug shell).
+/// `libsunrise-*.so` (also exposed to the gated localhost debug shell).
 pub fn self_update_from_site() {
    let Some(slot) = update::begin("Downloading loader...") else {
       log::info!("self-update: already running");
@@ -81,11 +81,11 @@ fn self_update(
    slot: &Slot,
    loader: impl FnOnce() -> Result<patcher::Library, String>,
 ) -> Result<(), String> {
-   if !sunbird_signed() {
+   if !sunrise_signed() {
       return Err(format!("Signed with another key, {REPATCH}"));
    }
    slot.step("Downloading loader...");
-   let _ = crate::picker::toast("Downloading Sunbird update...");
+   let _ = crate::picker::toast("Downloading Sunrise update...");
 
    let loader = loader()?;
    let base = crate::host::base_apk().map_err(|err| format!("Self-update failed: {err}"))?;
@@ -113,24 +113,24 @@ fn listed(version: &str, update: &Update) -> Result<patcher::Library, String> {
 pub fn download() -> Result<patcher::Library, String> {
    let url = format!("{}plugins/{LOADER_ASSET}", update::assets());
    let bytes =
-      phoenix_runtime::fetch::get(&url).map_err(|err| format!("Download failed: {err}"))?;
-   if !bytes.starts_with(ELF) || memmem::find(&bytes, b"phoenix-version:").is_none() {
+      sunrise_runtime::fetch::get(&url).map_err(|err| format!("Download failed: {err}"))?;
+   if !bytes.starts_with(ELF) || memmem::find(&bytes, b"sunrise-version:").is_none() {
       return Err("Downloaded loader is invalid".to_owned());
    }
    library(bytes)
 }
 
-/// Whether the installed APK is signed with Sunbird's key. Android refuses an
+/// Whether the installed APK is signed with Sunrise's key. Android refuses an
 /// update signed with another key than the installed one, and Morphe Manager
 /// signs with the user's own.
-pub fn sunbird_signed() -> bool {
+pub fn sunrise_signed() -> bool {
    static SIGNED: OnceLock<bool> = OnceLock::new();
    *SIGNED.get_or_init(|| {
       let signed = crate::host::base_apk()
          .map_err(|err| err.to_string())
          .and_then(|base| {
             let map = crate::host::Map::open(&base).map_err(|err| format!("{base}: {err}"))?;
-            patcher::signed_by_sunbird(map.bytes()).map_err(|err| err.to_string())
+            patcher::signed_by_sunrise(map.bytes()).map_err(|err| err.to_string())
          });
       signed.unwrap_or_else(|err| {
          log::warn!("reading the APK's signer: {err}");
@@ -147,7 +147,7 @@ fn library(bytes: Vec<u8>) -> Result<patcher::Library, String> {
 /// Where signed update `name` waits for Android's installer, its directory
 /// made.
 pub fn update_path(name: &str) -> Result<PathBuf, String> {
-   let state = phoenix_runtime::state().ok_or("phoenix has not started")?;
+   let state = sunrise_runtime::state().ok_or("phoenix has not started")?;
    let files = crate::install::files_dir().unwrap_or_else(|| state.files_dir());
    fs::create_dir_all(&files).map_err(|err| format!("{}: {err}", files.display()))?;
    Ok(files.join(name))

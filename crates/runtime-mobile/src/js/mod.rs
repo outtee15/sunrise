@@ -1,5 +1,5 @@
-//! The mobile share of the `phoenix` object: `phoenix.ui`, `phoenix.commands`,
-//! `phoenix.bridge`, `phoenix.themes` and the message box hooks.
+//! The mobile share of the `phoenix` object: `sunrise.ui`, `sunrise.commands`,
+//! `sunrise.bridge`, `sunrise.themes` and the message box hooks.
 
 pub mod bridge;
 pub mod messages;
@@ -35,13 +35,13 @@ use crate::{
    },
 };
 
-/// A `phoenix.commands.register` call still in effect.
+/// A `sunrise.commands.register` call still in effect.
 pub struct Registered<'js> {
    pub plugin:     String,
    pub execute:    Function<'js>,
    /// The declared `options` or `subcommands`. Mobile lists no suggestions,
    /// so their `autocomplete` functions go unused.
-   pub declared: phoenix_runtime::js::commands::Declared<'js>,
+   pub declared: sunrise_runtime::js::commands::Declared<'js>,
 }
 
 /// What plugins registered with the mobile UI, kept in the runtime's userdata
@@ -51,33 +51,33 @@ pub struct Mobile<'js> {
    pub ui:            RefCell<HashMap<ContributionId, Callbacks<'js>>>,
    /// Slash commands by lowercase name.
    pub commands:      RefCell<HashMap<String, Registered<'js>>>,
-   /// `phoenix.messages.onEmojiPick` handlers in registration order, by id.
+   /// `sunrise.messages.onEmojiPick` handlers in registration order, by id.
    pub pickers:       RefCell<Vec<(u64, String, Function<'js>)>>,
-   /// `phoenix.messages.onStickerPick` handlers in registration order, by id.
+   /// `sunrise.messages.onStickerPick` handlers in registration order, by id.
    pub sticker_picks: RefCell<Vec<(u64, String, Function<'js>)>>,
-   /// `phoenix.ui.onEvent` handlers, by id.
+   /// `sunrise.ui.onEvent` handlers, by id.
    pub event_hooks:   RefCell<Vec<EventHook<'js>>>,
-   /// `phoenix.ui.onNode` watchers, by id.
+   /// `sunrise.ui.onNode` watchers, by id.
    pub node_watchers: RefCell<HashMap<u64, (String, Function<'js>)>>,
-   /// Open full-screen plugin pages (`phoenix.ui.openPage`) and their button
+   /// Open full-screen plugin pages (`sunrise.ui.openPage`) and their button
    /// callbacks, by page id.
    pub open_pages:    RefCell<HashMap<u32, (String, Vec<Function<'js>>)>>,
-   /// Active in-app notification banner tap callbacks (`phoenix.ui.notify`), by
+   /// Active in-app notification banner tap callbacks (`sunrise.ui.notify`), by
    /// banner id.
    pub banners:       RefCell<HashMap<u32, (String, Function<'js>)>>,
-   /// Active raw JS-mounted subtrees (`phoenix.ui.mount`) and their callbacks,
+   /// Active raw JS-mounted subtrees (`sunrise.ui.mount`) and their callbacks,
    /// by mount id.
    pub mounts:        RefCell<HashMap<u32, (String, Vec<Function<'js>>)>>,
    /// Pages drawn from a plugin's own tree (`openPage({ view })`): the mount
    /// id their callbacks live under and their `onClose`, by page id.
    pub view_pages:    RefCell<HashMap<u32, (u32, Option<Function<'js>>)>>,
-   /// `phoenix.ui.addSettingsEntry` press callbacks, by entry id.
+   /// `sunrise.ui.addSettingsEntry` press callbacks, by entry id.
    pub entries:       RefCell<HashMap<u64, (String, Function<'js>)>>,
 }
 
 /// Runs the press callback of the plugin row `id` in Discord's Settings.
 pub fn settings_entry_pressed(id: u64) {
-   let Some(engine) = phoenix_runtime::engine() else {
+   let Some(engine) = sunrise_runtime::engine() else {
       return;
    };
    engine.with(|ctx| {
@@ -100,7 +100,7 @@ unsafe impl<'js> JsLifetime<'js> for Mobile<'js> {
 
 /// Drops what `name` registered and takes down its pages, banners and mounts.
 pub fn unload(ctx: &Ctx<'_>, name: &str) {
-   if let Some(core) = ctx.userdata::<phoenix_runtime::js::Registry<'_>>() {
+   if let Some(core) = ctx.userdata::<sunrise_runtime::js::Registry<'_>>() {
       patches::set_interceptors(core.interceptors.borrow().len());
    }
    let Some(registry) = ctx.userdata::<Mobile<'_>>() else {

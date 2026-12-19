@@ -6,7 +6,7 @@
 //! its own.
 //!
 //! The future registers its socket and timers with the Tokio runtime of the thread polling it, so
-//! one Sunbird thread enters Discord's runtime as `Handle::enter` does and polls every plugin
+//! one Sunrise thread enters Discord's runtime as `Handle::enter` does and polls every plugin
 //! request. Everything Discord hands back is dropped as Discord drops it (a response through its
 //! located drop glue, the transport and redirect policy through their `Arc`s), and a build where
 //! any of that isn't located refuses plugin requests rather than leak.
@@ -51,7 +51,7 @@ use std::{
    },
 };
 
-use phoenix_runtime::{
+use sunrise_runtime::{
    discord::{
       DiscordError,
       TIMEOUT,
@@ -63,8 +63,8 @@ use phoenix_runtime::{
    },
    traffic,
 };
-use phoenix_sigs::locate::tokio;
-use phoenix_sigs::locate::http::{
+use sunrise_sigs::locate::tokio;
+use sunrise_sigs::locate::http::{
    self,
    ERROR_AT,
    ERROR_KIND,
@@ -748,7 +748,7 @@ impl Drop for Allocations {
 }
 
 /// An `http::HeaderMap` holding `entries` in order, its buffers allocated through `held` and its
-/// names and values on Sunbird's `Bytes`.
+/// names and values on Sunrise's `Bytes`.
 fn header_map(entries: &[Entry], held: &mut Allocations) -> Result<RawHeaderMap, String> {
    let slots = positions(&entries.iter().map(|entry| entry.hash).collect::<Vec<_>>());
    let (indices_ptr, entries_ptr) = if entries.is_empty() {
@@ -1058,7 +1058,7 @@ fn worker() -> Result<&'static Sender<Message>, String> {
          let (sender, receiver) = mpsc::channel();
          let wakes = sender.clone();
          thread::Builder::new()
-            .name("sunbird-discord-http".to_owned())
+            .name("sunrise-discord-http".to_owned())
             .spawn(move || serve(&receiver, wakes))
             .map_err(|err| err.to_string())?;
          Ok(sender)

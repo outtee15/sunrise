@@ -1,4 +1,4 @@
-//! The host side of every `sunbird:plugin` import, and the dispatch from the
+//! The host side of every `sunrise:plugin` import, and the dispatch from the
 //! runtime's hook points into the guests that registered for them.
 //!
 //! Registrations live in process-wide lists keyed by plugin name. Each one is
@@ -31,7 +31,7 @@ use std::{
    },
 };
 
-use phoenix_sigs::registry::EventId;
+use sunrise_sigs::registry::EventId;
 use serde_json::{
    Value as Json,
    value::RawValue,
@@ -86,13 +86,13 @@ use crate::{
       Shared,
       actions,
       bindings::{
-         exports::sunbird::plugin::{
+         exports::sunrise::plugin::{
             gateway_send_handler::Verdict as FrameVerdict,
             messages_handler::Verdict as SendVerdict,
             rewrite_handler::Verdict,
             ui_handler::Event as UiEvent,
          },
-         sunbird::plugin::{
+         sunrise::plugin::{
             discord,
             discord_write,
             gateway,
@@ -181,7 +181,7 @@ impl host::Host for Guest {
       }
    }
 
-   fn sunbird_version(&mut self) -> String {
+   fn sunrise_version(&mut self) -> String {
       crate::update::VERSION.to_owned()
    }
 
@@ -1602,7 +1602,7 @@ fn adds_foreign(plugin: &Shared, before: &[u8], after: &str) -> bool {
 /// is about to send.
 #[must_use]
 pub fn intercept_request(matched: &[u64], method: &str, path: &str, body: &[u8]) -> RequestAction {
-   use crate::wasm::bindings::exports::sunbird::plugin::discord_write_handler::RequestVerdict;
+   use crate::wasm::bindings::exports::sunrise::plugin::discord_write_handler::RequestVerdict;
    if crate::discord::private(path) {
       return RequestAction::Pass;
    }

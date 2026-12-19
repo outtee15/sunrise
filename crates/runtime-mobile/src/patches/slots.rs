@@ -2,13 +2,13 @@
 
 use std::collections::HashSet;
 
-use phoenix_ui_mobile::{
+use sunrise_ui_mobile::{
    Op,
    Prop,
    ViewKind,
    prop,
 };
-use phoenix_wire::Value;
+use sunrise_wire::Value;
 
 use crate::patches::{
    Before,

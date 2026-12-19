@@ -1,4 +1,4 @@
-//! `phoenix.commands` and wasm plugin commands, as Discord's `/` list shows
+//! `sunrise.commands` and wasm plugin commands, as Discord's `/` list shows
 //! them. [`crate::builtins`] lists them among Discord's built-ins and runs
 //! them there; nothing about them reaches Discord.
 
@@ -11,7 +11,7 @@ use std::sync::{
    },
 };
 
-use phoenix_runtime::arguments::{
+use sunrise_runtime::arguments::{
    Parameter,
    Subcommand,
 };
@@ -47,14 +47,14 @@ pub fn sync(entries: Vec<Entry>) {
 
 /// Registers a wasm plugin's slash command for Discord's `/` list.
 pub fn add_wasm(
-   command: &phoenix_runtime::WasmCommand,
-) -> Result<(), phoenix_runtime::CommandRefusal> {
+   command: &sunrise_runtime::WasmCommand,
+) -> Result<(), sunrise_runtime::CommandRefusal> {
    let js = ENTRIES.lock().unwrap_or_else(PoisonError::into_inner);
    let mut wasm = WASM_ENTRIES.lock().unwrap_or_else(PoisonError::into_inner);
    if js.iter().any(|entry| entry.name == command.name)
       || wasm.iter().any(|(_, entry)| entry.name == command.name)
    {
-      return Err(phoenix_runtime::CommandRefusal::Taken);
+      return Err(sunrise_runtime::CommandRefusal::Taken);
    }
    drop(js);
    wasm.push((command.id, Entry {
@@ -95,12 +95,12 @@ pub fn entries() -> Vec<Entry> {
    entries.sort_by(|left, right| left.name.cmp(&right.name));
    if !entries
       .iter()
-      .any(|entry| entry.name == phoenix_runtime::debug::COMMAND)
+      .any(|entry| entry.name == sunrise_runtime::debug::COMMAND)
    {
       entries.push(Entry {
-         name:        phoenix_runtime::debug::COMMAND.to_owned(),
-         description: phoenix_runtime::debug::DESCRIPTION.to_owned(),
-         plugin:      "Sunbird".to_owned(),
+         name:        sunrise_runtime::debug::COMMAND.to_owned(),
+         description: sunrise_runtime::debug::DESCRIPTION.to_owned(),
+         plugin:      "Sunrise".to_owned(),
          parameters:  Vec::new(),
          subcommands: Vec::new(),
       });

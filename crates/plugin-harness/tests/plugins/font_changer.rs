@@ -1,4 +1,4 @@
-use phoenix_runtime::Look;
+use sunrise_runtime::Look;
 use plugin_harness::{
    App,
    Host,

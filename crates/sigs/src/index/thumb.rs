@@ -5,7 +5,7 @@
 //! offset, then `add rN, pc`. The decoder keeps the last constant each
 //! register got and turns that `add` into [`Op::Addr`].
 
-use phoenix_hook::image::Image;
+use sunrise_hook::image::Image;
 
 use crate::index::op::{
    Native,

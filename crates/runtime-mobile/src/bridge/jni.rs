@@ -49,7 +49,7 @@ use jni_sys::{
    jobject,
    jvalue,
 };
-use phoenix_hook::image::swap_words;
+use sunrise_hook::image::swap_words;
 
 use crate::{
    bridge::{
@@ -622,7 +622,7 @@ unsafe extern "system" fn native_dispatch(
          return JNI_TRUE;
       }
       if payload.first() == Some(&4)
-         && let Ok(items) = phoenix_wire::decode_dispatch(&payload)
+         && let Ok(items) = sunrise_wire::decode_dispatch(&payload)
       {
          let wakes = items
             .iter()
@@ -633,7 +633,7 @@ unsafe extern "system" fn native_dispatch(
             if wakes.len() == items.len() {
                return JNI_TRUE;
             }
-            payload = phoenix_wire::without_frames(&payload, &wakes);
+            payload = sunrise_wire::without_frames(&payload, &wakes);
             stripped_wake = true;
          }
       }

@@ -1,5 +1,5 @@
 //! What opens an avatar in the media viewer, for
-//! `phoenix.ui.unlockAvatarViewer`.
+//! `sunrise.ui.unlockAvatarViewer`.
 //!
 //! libdiscord's `avatar_viewer` op, in `ops/media_viewer.rs`, builds a
 //! `ViewerStart` holding one `ViewerItem` named `avatar`, with

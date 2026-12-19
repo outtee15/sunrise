@@ -8,7 +8,7 @@ use std::{
    ops::Range,
 };
 
-use phoenix_sigs::{
+use sunrise_sigs::{
    PLUGIN_BUNDLE,
    file::MachOFile,
    index::{
@@ -47,9 +47,9 @@ const EXECUTABLE: &str = "Payload/Discord.app/Discord";
 const INFO_PLIST: &str = "Payload/Discord.app/Info.plist";
 /// Where the loader and, beside it, [`PLUGIN_BUNDLE`] go.
 const FRAMEWORKS: &str = "Payload/Discord.app/Frameworks/";
-const LOADER: &str = "libphoenix.dylib";
+const LOADER: &str = "libsunrise.dylib";
 /// The path [`EXECUTABLE`] loads [`LOADER`] from.
-const LOADER_PATH: &str = "@executable_path/Frameworks/libphoenix.dylib";
+const LOADER_PATH: &str = "@executable_path/Frameworks/libsunrise.dylib";
 /// Discord 358.0 asks for iOS 18.0 in its `Info.plist`, but every Mach-O in
 /// the app is built for 16.0 and weak-links the newer frameworks.
 const MINIMUM_OS: &str = "16.0";

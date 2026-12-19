@@ -6,7 +6,7 @@ use std::collections::{
    HashSet,
 };
 
-#[cfg(desktop_locators)] use phoenix_hook::image::Image;
+#[cfg(desktop_locators)] use sunrise_hook::image::Image;
 
 use crate::{
    Found,
@@ -84,7 +84,7 @@ const HEAD: usize = 40;
 ///
 /// arm64 copies through an outlined stub that loads the length before its
 /// `b memcpy`. Tags 0 and 1 share this shape, and only tag 1's builders take
-/// no arguments past `self`, as Sunbird's do. Every copy of the layout whose
+/// no arguments past `self`, as Sunrise's do. Every copy of the layout whose
 /// builders never read one must agree.
 pub fn submenu(ix: &Index<'_>) -> Found<SubmenuLayout> {
    let sp = ix.isa.sp();
@@ -317,7 +317,7 @@ pub struct MenuLayout {
    pub on_click_tag: usize,
 }
 
-/// What `phoenix.ui.addMessageAction` needs from `MessageContextMenu`: the
+/// What `sunrise.ui.addMessageAction` needs from `MessageContextMenu`: the
 /// builder, where its input holds the message and its ids, and the
 /// `MenuItem` constructors its items are made with.
 #[cfg(desktop_locators)]
@@ -1293,7 +1293,7 @@ pub fn target_menus(ix: &Index<'_>, item_size: usize) -> Found<TargetMenus> {
 /// through thunks, which [`builder_of`] does not follow.
 #[cfg(desktop_locators)]
 pub fn linux_arm64(ix: &Index<'_>) -> bool {
-   ix.isa == crate::index::Isa::Aarch64 && ix.image.format == phoenix_hook::image::Format::Elf
+   ix.isa == crate::index::Isa::Aarch64 && ix.image.format == sunrise_hook::image::Format::Elf
 }
 
 /// The server menu since 101056: rows of another item type, pushed one call

@@ -1,5 +1,5 @@
 //! Plugin buttons under Home in the server list, for
-//! `phoenix.ui.addServerListButton`.
+//! `sunrise.ui.addServerListButton`.
 //!
 //! A detour on the function that draws the list's entries puts the buttons in
 //! a column under Home's, the first entry. The list keeps the height it
@@ -25,8 +25,8 @@ use std::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::locate::rail;
+use sunrise_hook::image::Image;
+use sunrise_sigs::locate::rail;
 
 use crate::{
    gpui::{
@@ -47,7 +47,7 @@ use crate::{
    js,
    mana_theme::{
       color_to_hsla,
-      sunbird_palette,
+      sunrise_palette,
    },
    modal,
 };
@@ -320,13 +320,13 @@ fn decorate(sret: *mut RawAnyElement) {
    }
    drop(buttons);
    write_any(column, sret);
-   crate::health::slot_drawn(phoenix_runtime::MountSlot::ServerList);
+   crate::health::slot_drawn(sunrise_runtime::MountSlot::ServerList);
 }
 
 /// A button as wide as a server's icon, its label small and centered on the
 /// surface the server list's own controls use, or on none for a ghost.
 fn pill(button: &Button) -> Option<RawDiv> {
-   let palette = sunbird_palette();
+   let palette = sunrise_palette();
    let mut pill = h_row(0.0, false)?;
    style_div(&mut pill, |s| {
       s.length(s.at.size[0], gpui_px(BUTTON_PX));
@@ -344,7 +344,7 @@ fn pill(button: &Button) -> Option<RawDiv> {
    });
    #[cfg(x86_desktop)]
    if button.ghost {
-      gpui::hover_style(&mut pill, &format!("sunbird-server-list-ghost-{}", button.id), |s| {
+      gpui::hover_style(&mut pill, &format!("sunrise-server-list-ghost-{}", button.id), |s| {
          s.hsla(s.at.text_color, color_to_hsla(palette.text, None));
       });
    }
@@ -352,7 +352,7 @@ fn pill(button: &Button) -> Option<RawDiv> {
    if !button.ghost {
       gpui::hover_background(
          &mut pill,
-         &format!("sunbird-server-list-button-{}", button.id),
+         &format!("sunrise-server-list-button-{}", button.id),
          color_to_hsla(palette.bg_surface.mix(palette.text, 0.10), None),
       );
    }
@@ -424,12 +424,12 @@ fn worker() -> Option<&'static mpsc::Sender<u64>> {
    }
    let (tx, rx) = mpsc::channel::<u64>();
    let spawned = std::thread::Builder::new()
-      .name("sunbird-server-list".to_owned())
+      .name("sunrise-server-list".to_owned())
       .spawn(move || {
          while let Ok(id) = rx.recv() {
-            if id & phoenix_runtime::wasm::OWNED != 0 {
-               phoenix_runtime::wasm_button_pressed(id);
-            } else if let Some(engine) = phoenix_runtime::engine() {
+            if id & sunrise_runtime::wasm::OWNED != 0 {
+               sunrise_runtime::wasm_button_pressed(id);
+            } else if let Some(engine) = sunrise_runtime::engine() {
                js::ui::press_server_list_button(&engine, id);
             }
          }

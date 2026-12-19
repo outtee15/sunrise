@@ -9,7 +9,7 @@ use std::{
    sync::OnceLock,
 };
 
-use phoenix_hook::x86;
+use sunrise_hook::x86;
 
 #[repr(C)]
 struct RawVec {
@@ -25,7 +25,7 @@ static WRITER: OnceLock<(SerializeFn, usize)> = OnceLock::new();
 /// Locates the serializer from `prepare`.
 pub fn install(ix: &crate::located::LazyIndex<'_>) {
    match crate::located::get("message::message_writer", || {
-      phoenix_sigs::locate::message::message_writer(ix)
+      sunrise_sigs::locate::message::message_writer(ix)
    }) {
       Ok(found) => {
          // SAFETY: shape-checked by `sigs`, with these Rust-ABI

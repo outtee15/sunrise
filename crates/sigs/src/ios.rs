@@ -3,7 +3,7 @@
 
 use std::borrow::Cow;
 
-use phoenix_hook::{
+use sunrise_hook::{
    arm64::{
       self,
       Insn,

@@ -1,4 +1,4 @@
-//! `phoenix.storage`, a JSON object per plugin on disk, and `phoenix.stores`,
+//! `sunrise.storage`, a JSON object per plugin on disk, and `sunrise.stores`,
 //! read-only SQL over Phoenix's cache.
 
 use std::{
@@ -105,7 +105,7 @@ fn persist<'js>(ctx: &Ctx<'js>, store: &Object<'js>, path: &Path) -> rquickjs::R
       .map_err(|err| throw(ctx, &io_error(path)(err)))
 }
 
-/// `phoenix.stores`, read-only SQL over Phoenix's cache.
+/// `sunrise.stores`, read-only SQL over Phoenix's cache.
 pub fn stores_object<'js>(ctx: &Ctx<'js>, plugin: &str) -> rquickjs::Result<Object<'js>> {
    let stores = Object::new(ctx.clone())?;
    let owner = plugin.to_owned();

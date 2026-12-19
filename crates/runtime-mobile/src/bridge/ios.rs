@@ -31,9 +31,9 @@ use std::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::ios;
-use phoenix_wire::{
+use sunrise_hook::image::Image;
+use sunrise_sigs::ios;
+use sunrise_wire::{
    Value,
    encode_batch,
 };
@@ -84,7 +84,7 @@ enum BridgeError {
    #[error("the slot at {0:#x} changed while it was swapped")]
    Raced(usize),
    #[error("swapping a vtable slot: {0}")]
-   Swap(#[source] phoenix_hook::Error),
+   Swap(#[source] sunrise_hook::Error),
 }
 
 /// Hooks both vtable slots.

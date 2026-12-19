@@ -11,7 +11,7 @@ use std::sync::atomic::{
    Ordering,
 };
 
-use phoenix_hook::image::Image;
+use sunrise_hook::image::Image;
 
 /// The factor as `f32` bits, which the shim reads. 1.0 while no plugin holds
 /// one, which leaves every volume exact.
@@ -22,7 +22,7 @@ static HOOKED: AtomicBool = AtomicBool::new(false);
 /// Hooks the sound player from [`crate::prepare`], before Discord's threads
 /// run.
 pub fn install(image: &Image<'static>, ix: &crate::located::LazyIndex<'_>) {
-   match crate::located::get("sounds::play", || phoenix_sigs::locate::sounds::play(ix)) {
+   match crate::located::get("sounds::play", || sunrise_sigs::locate::sounds::play(ix)) {
       Ok(play) => {
          // SAFETY: runs before Discord's threads, and the shim keeps the
          // player's ABI.

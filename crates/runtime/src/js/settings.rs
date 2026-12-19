@@ -1,4 +1,4 @@
-//! `phoenix.settings`, the settings a plugin defines and what the user chose.
+//! `sunrise.settings`, the settings a plugin defines and what the user chose.
 
 use std::sync::atomic::{
    AtomicBool,
@@ -115,7 +115,7 @@ impl Engine {
    }
 }
 
-/// One setting a plugin defined with `phoenix.settings.define`.
+/// One setting a plugin defined with `sunrise.settings.define`.
 pub struct Definition<'js> {
    pub key:         String,
    pub title:       String,
@@ -463,7 +463,7 @@ mod tests {
 
    #[test]
    fn switch_assignment_is_typed_and_scoped_to_the_plugin() {
-      let engine = Engine::new(&phoenix_sigs::registry::GatewayRegistry::default())
+      let engine = Engine::new(&sunrise_sigs::registry::GatewayRegistry::default())
          .expect("engine initializes");
       engine.with(|ctx| {
          let verify = ctx

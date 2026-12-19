@@ -1,7 +1,7 @@
 The patcher's signing identity. Keep these: every patched APK must be signed by them to install
 over an earlier one.
 
-- `phoenix.pk8`, `phoenix.der`: phoenix's key (`CN=phoenix-unlock`), the one APKs are signed with.
+- `sunrise.pk8`, `sunrise.der`: phoenix's key (`CN=phoenix-unlock`), the one APKs are signed with.
 - `lineage`: the v3 proof of rotation from the key earlier builds used (`CN=Valenced Test`, the
   Valenced test keystore) to phoenix's, so installs signed with either update in place. It holds
   certificates and signatures only, no private key; the old key is not in this repo.

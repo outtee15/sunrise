@@ -53,17 +53,17 @@ let
   ) cargo.androidTargets;
 
   windowsPackages = [
-    "phoenix-hook"
-    "phoenix-sigs"
-    "phoenix-runtime"
-    "phoenix-runtime-desktop"
-    "phoenix-ui-desktop"
+    "sunrise-hook"
+    "sunrise-sigs"
+    "sunrise-runtime"
+    "sunrise-runtime-desktop"
+    "sunrise-ui-desktop"
   ]
   ++ windowsApps
   ++ [
-    "phoenix-wire"
-    "phoenix-ui-mobile"
-    "phoenix-themes"
+    "sunrise-wire"
+    "sunrise-ui-mobile"
+    "sunrise-themes"
   ];
   windows =
     flags:
@@ -116,7 +116,7 @@ let
   # their code, which unoptimized code computes instead of storing.
   standIn = build "release" "stand-in";
   harness = build "dev-fast" "plugin-harness";
-  loader = build "release" "phoenix-loader";
+  loader = build "release" "sunrise-loader";
 
   sigscanArgs =
     common
@@ -142,7 +142,7 @@ let
     ;
   pluginChecks = import ./plugin-checks.nix {
     plugins = pkgs.symlinkJoin {
-      name = "sunbird-tested-plugins";
+      name = "sunrise-tested-plugins";
       paths = [
         plugins
         (plugins.repo pluginsRepo)
@@ -191,7 +191,7 @@ androidChecks
         };
     in
     # `.dev` runs the same check on a loader that builds in a third of the time.
-    live loader // { dev = live (build "dev-fast" "phoenix-loader"); };
+    live loader // { dev = live (build "dev-fast" "sunrise-loader"); };
   live-windows-x86_64 = import ./live-windows.nix {
     inherit
       pkgs

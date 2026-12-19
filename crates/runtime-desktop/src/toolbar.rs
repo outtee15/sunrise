@@ -1,5 +1,5 @@
 //! Plugin buttons in the channel header toolbar, for
-//! `phoenix.ui.addHeaderButton`.
+//! `sunrise.ui.addHeaderButton`.
 //!
 //! The toolbar's member list button is built by Discord's own icon button
 //! builder and added with `append`. Building the member list button hands
@@ -26,8 +26,8 @@ use std::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::{
+use sunrise_hook::image::Image;
+use sunrise_sigs::{
    layout,
    locate::channel,
 };
@@ -60,7 +60,7 @@ pub struct HeaderButton {
    pub icon:     u16,
    pub label:    String,
    pub priority: i32,
-   /// Element id, `sunbird-header-{id}`.
+   /// Element id, `sunrise-header-{id}`.
    element:      &'static str,
 }
 
@@ -150,7 +150,7 @@ pub fn set(id: u64, icon: u16, label: String, priority: i32) {
             icon,
             label,
             priority,
-            element: gpui::intern_str(&format!("sunbird-header-{id}")),
+            element: gpui::intern_str(&format!("sunrise-header-{id}")),
          });
       },
    }
@@ -212,7 +212,7 @@ unsafe extern "C" fn append_detour(out: *mut u8, toolbar: *mut u8, button: *mut 
       for button in &buttons {
          let _ = std::panic::catch_unwind(|| add(toolbar, button, cx as *mut c_void));
       }
-      crate::health::slot_drawn(phoenix_runtime::MountSlot::HeaderActions);
+      crate::health::slot_drawn(sunrise_runtime::MountSlot::HeaderActions);
    }
    toolbar
 }
@@ -269,7 +269,7 @@ fn add(toolbar: *mut u8, button: &HeaderButton, cx: *mut c_void) {
    }
 }
 
-/// The `Fn::call` slot of the click handler, shaped like Sunbird's own
+/// The `Fn::call` slot of the click handler, shaped like Sunrise's own
 /// buttons' (`gpui::button_callback`).
 unsafe extern "C" fn on_click(
    data: *const u64,
@@ -289,12 +289,12 @@ fn worker() -> &'static mpsc::Sender<u64> {
    WORKER.get_or_init(|| {
       let (tx, rx) = mpsc::channel::<u64>();
       let _ = std::thread::Builder::new()
-         .name("sunbird-header".to_owned())
+         .name("sunrise-header".to_owned())
          .spawn(move || {
             while let Ok(id) = rx.recv() {
-               if id & phoenix_runtime::wasm::OWNED != 0 {
-                  phoenix_runtime::wasm_button_pressed(id);
-               } else if let Some(engine) = phoenix_runtime::engine() {
+               if id & sunrise_runtime::wasm::OWNED != 0 {
+                  sunrise_runtime::wasm_button_pressed(id);
+               } else if let Some(engine) = sunrise_runtime::engine() {
                   crate::js::ui::press_header_button(&engine, id);
                }
             }

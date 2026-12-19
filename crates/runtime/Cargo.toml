@@ -1,5 +1,5 @@
 [package]
-name              = "phoenix-runtime"
+name              = "sunrise-runtime"
 description       = "QuickJS plugin runtime that drives phoenix's gateway hooks, shared by every platform"
 edition.workspace = true
 license.workspace = true
@@ -11,8 +11,8 @@ crc32fast    = { workspace = true }
 flub         = { workspace = true }
 futures      = { workspace = true }
 log          = { workspace = true }
-phoenix-hook = { workspace = true }
-phoenix-sigs = { workspace = true }
+sunrise-hook = { workspace = true }
+sunrise-sigs = { workspace = true }
 regress      = { workspace = true }
 rquickjs     = { workspace = true }
 rusqlite     = { optional = true, workspace = true }

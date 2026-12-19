@@ -1,4 +1,4 @@
-//! `sunbird-plugins.json`, a list of plugins to share or carry over.
+//! `sunrise-plugins.json`, a list of plugins to share or carry over.
 //!
 //! It names each plugin an install has, whether it is on, and the settings
 //! the user changed. The site reads the same file to preselect the plugins it
@@ -29,11 +29,11 @@ const VERSION: u32 = 1;
 const MAX_BYTES: usize = 1 << 20;
 
 /// The name exports suggest.
-pub const FILE_NAME: &str = "sunbird-plugins.json";
+pub const FILE_NAME: &str = "sunrise-plugins.json";
 
 #[derive(Serialize, Deserialize)]
 struct List {
-   sunbird: u32,
+   sunrise: u32,
    plugins: Vec<Entry>,
 }
 
@@ -73,9 +73,9 @@ pub enum ListError {
    NotStarted,
    #[error("the file is over 1 MiB, not a plugin list")]
    TooLarge,
-   #[error("not a Sunbird plugin list: {0}")]
+   #[error("not a Sunrise plugin list: {0}")]
    Json(serde_json::Error),
-   #[error("the list is format {0}, update Sunbird to import it")]
+   #[error("the list is format {0}, update Sunrise to import it")]
    Newer(u32),
 }
 
@@ -92,7 +92,7 @@ pub fn export() -> Result<String, ListError> {
       .map(|plugin| entry(plugin, saved.settings.get(&plugin.name)))
       .collect();
    serde_json::to_string_pretty(&List {
-      sunbird: VERSION,
+      sunrise: VERSION,
       plugins,
    })
    .map_err(ListError::Json)
@@ -162,8 +162,8 @@ fn parse(bytes: &[u8]) -> Result<List, ListError> {
       return Err(ListError::TooLarge);
    }
    let list: List = serde_json::from_slice(bytes).map_err(ListError::Json)?;
-   if list.sunbird > VERSION {
-      return Err(ListError::Newer(list.sunbird));
+   if list.sunrise > VERSION {
+      return Err(ListError::Newer(list.sunrise));
    }
    Ok(list)
 }
@@ -173,7 +173,7 @@ fn parse(bytes: &[u8]) -> Result<List, ListError> {
 pub struct Imported {
    pub applied:   usize,
    pub installed: Vec<String>,
-   /// Not installed here and not in Sunbird's catalog for this build.
+   /// Not installed here and not in Sunrise's catalog for this build.
    pub missing:   Vec<String>,
    pub failed:    Vec<String>,
    /// Settings this install's plugins don't have, or values they don't take.
@@ -202,7 +202,7 @@ impl fmt::Display for Imported {
 
 /// Applies a plugin list, `None` when the user declined.
 ///
-/// Installs the list's plugins this install lacks from Sunbird's catalog,
+/// Installs the list's plugins this install lacks from Sunrise's catalog,
 /// then sets each plugin's switch and settings as the list has them. Plugins
 /// and settings this install can't take are counted and skipped. Asks first,
 /// so it blocks.
@@ -285,7 +285,7 @@ fn confirmed(count: usize, install: &[&crate::update::Listed]) -> bool {
          .map(|item| item.name.as_str())
          .collect::<Vec<_>>()
          .join(", ");
-      message = format!("{message} Installs {names} from Sunbird's catalog.");
+      message = format!("{message} Installs {names} from Sunrise's catalog.");
    }
    let choices = [
       ChoiceSpec::new("Import", false),
@@ -355,20 +355,20 @@ mod tests {
          ("removed".to_owned(), Chosen::Number(2.0)),
       ]);
       let json = serde_json::to_string(&List {
-         sunbird: VERSION,
+         sunrise: VERSION,
          plugins: vec![entry(&plugin, Some(&saved))],
       })
       .expect("serializes");
       assert_eq!(
          json,
-         r#"{"sunbird":1,"plugins":[{"name":"demo","enabled":true,"settings":{"on":true}}]}"#
+         r#"{"sunrise":1,"plugins":[{"name":"demo","enabled":true,"settings":{"on":true}}]}"#
       );
    }
 
    #[test]
    fn reads_lists_and_skips_bad_values() {
       let list = parse(
-         br#"{"sunbird":1,"extra":0,"plugins":[{"name":"a","settings":{"x":{"y":1},"n":2,"l":["p","q"]}}]}"#,
+         br#"{"sunrise":1,"extra":0,"plugins":[{"name":"a","settings":{"x":{"y":1},"n":2,"l":["p","q"]}}]}"#,
       )
       .expect("parses");
       let entry = &list.plugins[0];
@@ -395,7 +395,7 @@ mod tests {
       );
       assert_eq!(accept(&Control::Switch(true), &Chosen::Number(1.0)), None);
       assert!(matches!(
-         parse(br#"{"sunbird":2,"plugins":[]}"#),
+         parse(br#"{"sunrise":2,"plugins":[]}"#),
          Err(ListError::Newer(2))
       ));
       assert!(matches!(parse(b"[]"), Err(ListError::Json(_))));

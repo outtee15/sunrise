@@ -1,7 +1,7 @@
 //! macOS-only patch sites: the webview stacking hCaptcha needs and how the
 //! updater relaunches the app.
 
-use phoenix_hook::arm64::Insn;
+use sunrise_hook::arm64::Insn;
 
 use crate::{
    Found,

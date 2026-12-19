@@ -3,8 +3,8 @@ use std::cell::{
    RefCell,
 };
 
-use exports::sunbird::plugin::ui_handler;
-use sunbird::plugin::{
+use exports::sunrise::plugin::ui_handler;
+use sunrise::plugin::{
    discord_write::set_game_activity,
    gateway::{
       Filter,
@@ -31,7 +31,7 @@ use sunbird::plugin::{
       toast,
    },
 };
-use sunbird_sdk::{
+use sunrise_sdk::{
    Event,
    Slot,
    USER_SETTINGS,
@@ -47,7 +47,7 @@ const SLASH: &str = r##"<mask id="gap"><rect fill="#fff" width="24" height="24"/
 /// hold the old value.
 const CACHE_LAG_MS: u32 = 5000;
 
-#[derive(Clone, Copy, PartialEq, Eq, sunbird_sdk::Tag)]
+#[derive(Clone, Copy, PartialEq, Eq, sunrise_sdk::Tag)]
 enum Hook {
    Press,
    Refresh,
@@ -117,14 +117,14 @@ fn draw(shown: bool) {
 
 struct GameActivityToggle;
 
-#[sunbird_sdk::plugin(
+#[sunrise_sdk::plugin(
    grants: [discord_write, gateway],
    description: "Adds a game activity button next to Mute button (Desktop)",
    version: "1.2.0",
    author: "yeongaori",
    platform: "desktop",
    // The first loader with the set-game-activity WIT function.
-   min_sunbird: "2026.12.14.1516",
+   min_sunrise: "2026.12.14.1516",
    tags: Hook,
 )]
 impl Plugin for GameActivityToggle {

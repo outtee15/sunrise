@@ -1,5 +1,5 @@
 //! Plugin decorations before channel names in the channel list
-//! (`phoenix.ui.addChannelDecoration`).
+//! (`sunrise.ui.addChannelDecoration`).
 //!
 //! The channel row hands the name to mana-html's `ListItem` label setter,
 //! found by [`channel::channel_row`]. That call is pointed at a detour that
@@ -22,8 +22,8 @@ use std::{
    time::Duration,
 };
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::locate::channel;
+use sunrise_hook::image::Image;
+use sunrise_sigs::locate::channel;
 
 #[cfg(any(x86_desktop, target_os = "macos"))]
 use crate::redraw::{self, Target};
@@ -90,7 +90,7 @@ pub fn redraw_soon() {
    let worker = WORKER.get_or_init(|| {
       let (tx, rx) = mpsc::channel::<()>();
       let _ = std::thread::Builder::new()
-         .name("sunbird-channel-redraw".to_owned())
+         .name("sunrise-channel-redraw".to_owned())
          .spawn(move || {
             while rx.recv().is_ok() {
                PENDING.store(false, Ordering::Release);
@@ -140,7 +140,7 @@ pub fn install(image: &Image<'static>, ix: &crate::located::LazyIndex<'_>) {
    }
    let Some(target) = image
       .read(row.site, 6)
-      .and_then(|code| phoenix_hook::x86::call_target(image, code, row.site))
+      .and_then(|code| sunrise_hook::x86::call_target(image, code, row.site))
       .map(|(_, callee)| callee)
    else {
       log::warn!("desktop channels: no call at {:#x}, skipping", row.site);
@@ -149,7 +149,7 @@ pub fn install(image: &Image<'static>, ix: &crate::located::LazyIndex<'_>) {
    // SAFETY: `target` is the call's own label setter, stored before the call
    // can reach the detour.
    let _ = ORIG_LABEL.set(unsafe { std::mem::transmute::<usize, LabelFn>(target) });
-   let frame = row.frame.island(phoenix_hook::x86::Abi::of(image).arg(3));
+   let frame = row.frame.island(sunrise_hook::x86::Abi::of(image).arg(3));
    // SAFETY: runs from `prepare` before Discord's threads; the island only
    // sets the fourth argument register, which the three-argument setter does
    // not read.
@@ -160,7 +160,7 @@ pub fn install(image: &Image<'static>, ix: &crate::located::LazyIndex<'_>) {
    match row.start {
       Some(start) => hook_start(image, start),
       // The start slot locator reads only Win64 setters.
-      None if matches!(phoenix_hook::x86::Abi::of(image), phoenix_hook::x86::Abi::SysV) => {
+      None if matches!(sunrise_hook::x86::Abi::of(image), sunrise_hook::x86::Abi::SysV) => {
          log::info!("desktop channels: leading decorations draw before the name on System V");
       },
       None => {
@@ -375,8 +375,8 @@ mod arm64 {
       },
    };
 
-   use phoenix_hook::image::Image;
-   use phoenix_sigs::locate::channel::ChannelRow;
+   use sunrise_hook::image::Image;
+   use sunrise_sigs::locate::channel::ChannelRow;
 
    use crate::channels::{
       LabelFn,

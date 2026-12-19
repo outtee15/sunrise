@@ -15,13 +15,13 @@ use std::{
    time::Duration,
 };
 
-use phoenix_runtime::{
+use sunrise_runtime::{
    Code,
    Plugin,
    PluginState,
    wasm::session::settle,
 };
-use phoenix_sigs::registry::{
+use sunrise_sigs::registry::{
    GatewayEntry,
    GatewayRegistry,
 };
@@ -76,8 +76,8 @@ pub struct Paths {
 }
 
 impl Paths {
-   /// The paths `SUNBIRD_STAND_IN`, `SUNBIRD_EVENTS` and `SUNBIRD_PLUGINS`
-   /// name, where `SUNBIRD_EVENTS` is a folder of `<host>.events`, one per
+   /// The paths `SUNRISE_STAND_IN`, `SUNRISE_EVENTS` and `SUNRISE_PLUGINS`
+   /// name, where `SUNRISE_EVENTS` is a folder of `<host>.events`, one per
    /// client to run as.
    pub fn from_env(host: Host) -> Result<Self, Error> {
       let read = |name, what| {
@@ -86,22 +86,22 @@ impl Paths {
             .ok_or(Error::Unset { name, what })
       };
       Ok(Self {
-         stand_in: read("SUNBIRD_STAND_IN", "a release build of libstand_in.so")?,
+         stand_in: read("SUNRISE_STAND_IN", "a release build of libstand_in.so")?,
          events:   Self::events()?.join(format!("{host}.events")),
-         plugins:  read("SUNBIRD_PLUGINS", "the folder of built .wasm plugins")?,
+         plugins:  read("SUNRISE_PLUGINS", "the folder of built .wasm plugins")?,
       })
    }
 
    fn events() -> Result<PathBuf, Error> {
-      env::var_os("SUNBIRD_EVENTS")
+      env::var_os("SUNRISE_EVENTS")
          .map(PathBuf::from)
          .ok_or(Error::Unset {
-            name: "SUNBIRD_EVENTS",
+            name: "SUNRISE_EVENTS",
             what: "a folder of <host>.events, each the output of `sigscan <Discord binary> events`",
          })
    }
 
-   /// The clients `SUNBIRD_EVENTS` holds a Discord build's events for.
+   /// The clients `SUNRISE_EVENTS` holds a Discord build's events for.
    pub fn hosts() -> Result<Vec<Host>, Error> {
       let events = Self::events()?;
       Ok(Host::ALL
@@ -134,8 +134,8 @@ impl Session {
       let names = String::from_utf8_lossy(&read(&paths.events)?).into_owned();
       let (receive, taken, registry) = gateway(&paths.stand_in, &names)?;
       let bytes = read(&paths.plugins.join(format!("{name}.wasm")))?;
-      let files = env::temp_dir().join(format!("sunbird-harness-{}", std::process::id()));
-      let home = files.join("sunbird");
+      let files = env::temp_dir().join(format!("sunrise-harness-{}", std::process::id()));
+      let home = files.join("sunrise");
       // The runtime looks for the account's cache before it asks the platform.
       let store = files.join("store").join(ACCOUNT.to_string());
       let made = |source| {
@@ -149,14 +149,14 @@ impl Session {
 
       RECORDER.run_as(host);
 
-      let start = |err: phoenix_runtime::Error| Error::Start(err.to_string());
-      let image = phoenix_runtime::target().map_err(start)?;
-      let registry = phoenix_runtime::hook_walked(&image, registry).map_err(start)?;
+      let start = |err: sunrise_runtime::Error| Error::Start(err.to_string());
+      let image = sunrise_runtime::target().map_err(start)?;
+      let registry = sunrise_runtime::hook_walked(&image, registry).map_err(start)?;
       let bundled = vec![Plugin {
          name: name.to_owned(),
          code: Code::Wasm(bytes),
       }];
-      phoenix_runtime::start_hooked(&RECORDER, image, registry, home, bundled)
+      sunrise_runtime::start_hooked(&RECORDER, image, registry, home, bundled)
          .map_err(start)?;
       let session = Self {
          name: name.to_owned(),
@@ -182,12 +182,12 @@ impl Session {
 
    /// Turns the plugin on or off as its switch in settings does.
    pub fn turn(&self, on: bool) -> Result<(), Error> {
-      phoenix_runtime::set_enabled(&self.name, on);
+      sunrise_runtime::set_enabled(&self.name, on);
       self.wait()
    }
 
    pub fn state(&self) -> Result<PluginState, Error> {
-      phoenix_runtime::plugins()
+      sunrise_runtime::plugins()
          .into_iter()
          .find(|plugin| plugin.name == self.name)
          .map(|plugin| plugin.state)

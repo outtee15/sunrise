@@ -6,7 +6,7 @@
 //!   target.
 //! - Channel numbers are the cases of the host's setter, `mh.e0.d`.
 
-use phoenix_wire::Value;
+use sunrise_wire::Value;
 
 use crate::{
    Prop,

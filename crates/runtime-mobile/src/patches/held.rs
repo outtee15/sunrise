@@ -1,4 +1,4 @@
-//! `phoenix.ui.holdProps` and sticky `patchProps`: props that stay on a node
+//! `sunrise.ui.holdProps` and sticky `patchProps`: props that stay on a node
 //! when Phoenix later updates the same props itself.
 //!
 //! A plain `update` lasts until Rust next sends that prop, which it does
@@ -14,7 +14,7 @@ use std::{
    },
 };
 
-use phoenix_ui_mobile::{
+use sunrise_ui_mobile::{
    Props,
    get_prop,
    set_prop,
@@ -118,8 +118,8 @@ pub fn overlay(update: &mut Props, held: &Props) {
 
 #[cfg(test)]
 mod tests {
-   use phoenix_ui_mobile::Prop;
-   use phoenix_wire::Value;
+   use sunrise_ui_mobile::Prop;
+   use sunrise_wire::Value;
 
    use super::*;
    use crate::patches::nodes::NodeMatch;
@@ -196,9 +196,9 @@ mod tests {
          state.held_over(3, &bg(0)).is_none(),
          "an unknown node matches nothing"
       );
-      let frame = phoenix_ui_mobile::Op::Create {
+      let frame = sunrise_ui_mobile::Op::Create {
          id:    3,
-         kind:  phoenix_ui_mobile::ViewKind::View,
+         kind:  sunrise_ui_mobile::ViewKind::View,
          props: vec![(
             Prop::ACCESSIBILITY_ID,
             Value::Str("composer-controls-frame".to_owned()),

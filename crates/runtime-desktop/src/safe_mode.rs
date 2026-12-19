@@ -65,13 +65,13 @@ pub fn begin(home: &Path) {
    if let Some(reason) = reason {
       log::warn!("safe mode: plugins stay off this start ({streak} bad sessions in a row)");
       let _ = REASON.set(reason);
-      phoenix_runtime::set_safe_mode(true);
+      sunrise_runtime::set_safe_mode(true);
    }
    write_streak(streak.saturating_add(1));
    // SAFETY: `clean_exit` takes no locks and only writes a file.
    unsafe { atexit(clean_exit) };
    let _ = std::thread::Builder::new()
-      .name("sunbird-safe-mode".to_owned())
+      .name("sunrise-safe-mode".to_owned())
       .spawn(move || watch(streak));
 }
 
@@ -86,12 +86,12 @@ pub fn restart_without_plugins() {
       return;
    };
    if let Err(err) = std::fs::write(home.join(ASKED_FILE), "") {
-      phoenix_ui_desktop::toast(&format!("Couldn't restart without plugins: {err}"));
+      sunrise_ui_desktop::toast(&format!("Couldn't restart without plugins: {err}"));
       return;
    }
    if let Err(err) = crate::recovery::restart() {
       let _ = std::fs::remove_file(home.join(ASKED_FILE));
-      phoenix_ui_desktop::toast(&format!("Couldn't restart without plugins: {err}"));
+      sunrise_ui_desktop::toast(&format!("Couldn't restart without plugins: {err}"));
    }
 }
 

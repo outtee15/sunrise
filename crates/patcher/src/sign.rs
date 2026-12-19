@@ -45,8 +45,8 @@ use crate::{
    },
 };
 
-const KEY: &[u8] = include_bytes!("../keys/phoenix.pk8");
-const CERTIFICATE: &[u8] = include_bytes!("../keys/phoenix.der");
+const KEY: &[u8] = include_bytes!("../keys/sunrise.pk8");
+const CERTIFICATE: &[u8] = include_bytes!("../keys/sunrise.der");
 /// apksigner's lineage file, a 12-byte header in front of the proof-of-rotation
 /// attribute value.
 const LINEAGE: &[u8] = include_bytes!("../keys/lineage");

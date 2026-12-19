@@ -12,7 +12,7 @@ use jni_sys::{
    jobject,
    jvalue,
 };
-use phoenix_runtime::fetch::{
+use sunrise_runtime::fetch::{
    FetchError,
    LIMIT,
    Request,

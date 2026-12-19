@@ -2257,7 +2257,7 @@
     "message.author:",
     "message.content:",
     "message.timestamp:",
-    "phoenix.command.{name}",
+    "sunrise.command.{name}",
     "phoenix.in-app-notification",
     "phoenix.in-app-notification.body",
     "phoenix.in-app-notification.dismiss",

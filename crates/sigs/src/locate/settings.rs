@@ -1,9 +1,9 @@
 //! Desktop User Settings: page 24, the sidebar and page changes the runtime
-//! adds Sunbird's entry with, and the client's optimistic message delete.
+//! adds Sunrise's entry with, and the client's optimistic message delete.
 
 use std::collections::HashMap;
 
-use phoenix_hook::{
+use sunrise_hook::{
    arm64::Insn,
    image::Format,
 };
@@ -317,7 +317,7 @@ fn subtracts(ix: &Index<'_>, step: &Step) -> Option<(Reg, u64)> {
             disp.unsigned_abs(),
          ))
       },
-      Native::Arm64(phoenix_hook::arm64::Insn::Other(word))
+      Native::Arm64(sunrise_hook::arm64::Insn::Other(word))
          if word & 0xFFC0_0000 == 0x5100_0000 =>
       {
          Some(((word & 0x1F) as Reg, u64::from((word >> 10) & 0xFFF)))
@@ -417,7 +417,7 @@ pub fn settings_section(ix: &Index<'_>) -> Found<Section> {
    })
 }
 
-/// The User Settings sidebar's entry list, which Sunbird's row joins.
+/// The User Settings sidebar's entry list, which Sunrise's row joins.
 ///
 /// The sidebar render (the one loader of Log Out's `us-logout` id) moves each
 /// entry into a `Vec` through one push. Log Out's row comes from its own
@@ -444,7 +444,7 @@ pub struct SidebarRows {
    /// Log Out's click vtable, stored at `click_offset` after the box.
    pub click_vtable:  usize,
    pub click_offset:  usize,
-   /// Mana's gear icon, Sunbird's.
+   /// Mana's gear icon, Sunrise's.
    pub gear:          u16,
 }
 

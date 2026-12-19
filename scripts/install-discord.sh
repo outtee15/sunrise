@@ -1,36 +1,36 @@
 #!/bin/sh
 # Installs or updates Discord Phoenix in a per-user folder (on macOS, its app
-# in ~/Applications) and installs Sunbird for it. Lists the build Sunbird
+# in ~/Applications) and installs Sunrise for it. Lists the build Sunrise
 # recommends (web/discord.json's `distros`) first, then the latest build on
 # each of Discord's channels. Running it again replaces the build it installed.
 #
 #   curl -fsSL https://assets.sunbird.tools/plugins/install-discord.sh | sh
-#   curl -fsSL https://assets.sunbird.tools/plugins/install-discord.sh | sh -s -- [--update] [--no-sunbird] [dir]
+#   curl -fsSL https://assets.sunbird.tools/plugins/install-discord.sh | sh -s -- [--update] [--no-sunrise] [dir]
 #   curl -fsSL https://assets.sunbird.tools/plugins/install-discord.sh | sh -s -- --uninstall [dir]
 #   curl -fsSL https://assets.sunbird.tools/plugins/install-discord.sh | sh -s -- --channel prerelease
 #
 # --update skips the menu and installs the recommended build when it differs
-# from the installed one, leaving Sunbird as it is. --uninstall removes the
-# folder and Sunbird, and keeps Discord's data and login.
+# from the installed one, leaving Sunrise as it is. --uninstall removes the
+# folder and Sunrise, and keeps Discord's data and login.
 #
-# --channel stable|prerelease (or SUNBIRD_CHANNEL) recommends the build that
-# Sunbird channel is tested with and installs Sunbird on it. Without one, an
+# --channel stable|prerelease (or SUNRISE_CHANNEL) recommends the build that
+# Sunrise channel is tested with and installs Sunrise on it. Without one, an
 # install keeps the channel its launcher.conf names.
 #
-# Needs curl, tar, and `brotli` or node to unpack Discord's package. SUNBIRD_SITE
-# points the pins and the Sunbird install at a local server for testing.
+# Needs curl, tar, and `brotli` or node to unpack Discord's package. SUNRISE_SITE
+# points the pins and the Sunrise install at a local server for testing.
 set -eu
 
 main() {
-   site=${SUNBIRD_SITE:-https://assets.sunbird.tools}
-   sunbird=1
+   site=${SUNRISE_SITE:-https://assets.sunbird.tools}
+   sunrise=1
    update=
    uninstall=
-   channel=${SUNBIRD_CHANNEL:-}
+   channel=${SUNRISE_CHANNEL:-}
    while :; do
       case ${1:-} in
-         --no-sunbird) sunbird= ;;
-         --update) update=1 sunbird= ;;
+         --no-sunrise) sunrise= ;;
+         --update) update=1 sunrise= ;;
          --uninstall) uninstall=1 ;;
          --channel=*) channel=${1#--channel=} ;;
          --channel)
@@ -38,7 +38,7 @@ main() {
             [ $# -ge 2 ] && shift
             ;;
          --*)
-            echo "Unknown option '$1'. Usage: sh -s -- [--update] [--no-sunbird] [--channel stable|prerelease] [dir]" >&2
+            echo "Unknown option '$1'. Usage: sh -s -- [--update] [--no-sunrise] [--channel stable|prerelease] [dir]" >&2
             echo "Or to remove everything: sh -s -- --uninstall [dir]" >&2
             exit 1
             ;;
@@ -53,7 +53,7 @@ main() {
    case $channel in
       '' | stable | prerelease) ;;
       *)
-         echo "There is no Sunbird channel named '$channel'. Use stable or prerelease." >&2
+         echo "There is no Sunrise channel named '$channel'. Use stable or prerelease." >&2
          exit 1
          ;;
    esac
@@ -86,7 +86,7 @@ main() {
       sha256() { shasum -a 256 "$1" | cut -d' ' -f1; }
    fi
 
-   # One folder per user, replaced on each run, so Sunbird's launcher keeps finding
+   # One folder per user, replaced on each run, so Sunrise's launcher keeps finding
    # Discord after an update.
    case $os in
       # Not under XDG_DATA_HOME, where Discord keeps its data in discord-phoenix.
@@ -105,15 +105,15 @@ main() {
       dir=$(cd "$dir" 2>/dev/null && pwd -P || printf %s "$dir")
    fi
 
-   # The channel an existing Sunbird install updates from (`launcher.conf`, as
-   # sunbird-linux.sh and sunbird-macos.sh read it).
+   # The channel an existing Sunrise install updates from (`launcher.conf`, as
+   # sunrise-linux.sh and sunrise-macos.sh read it).
    case $os in
       linux) conf=${LIBDISCORD_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/discord-phoenix} ;;
       macos) conf=${LIBDISCORD_DATA_DIR:-$HOME/Library/Application Support/libdiscord} ;;
       windows) conf=$(cygpath -u "$LOCALAPPDATA")/DiscordPhoenix ;;
    esac
    if [ -z "$channel" ]; then
-      channel=$(sed -n 's/^ *channel *= *//p' "$conf/sunbird/launcher.conf" 2>/dev/null | tail -n 1 | tr -d ' \r')
+      channel=$(sed -n 's/^ *channel *= *//p' "$conf/sunrise/launcher.conf" 2>/dev/null | tail -n 1 | tr -d ' \r')
    fi
    [ "$channel" = prerelease ] || channel=stable
    # Each channel's build publishes the pins its release is tested with.
@@ -152,7 +152,7 @@ main() {
       installed=$(cat "$dir/$stamp" 2>/dev/null || true)
    fi
 
-   # What Sunbird's Updater tab leaves beside the folder (scripts/sunbird-linux.sh),
+   # What Sunrise's Updater tab leaves beside the folder (scripts/sunrise-linux.sh),
    # removed only when it carries the marker: a staged build would otherwise
    # replace a fresh install on the next start.
    clear_staged() {
@@ -174,13 +174,13 @@ main() {
       done
    }
 
-   # Runs Sunbird's installer for this OS. Fetched whole first, so a failed
+   # Runs Sunrise's installer for this OS. Fetched whole first, so a failed
    # download is an error instead of an empty script that does nothing.
-   sunbird_sh() {
+   sunrise_sh() {
       case $site in
          https://* | http://127.0.0.1 | http://127.0.0.1[:/]* | http://localhost | http://localhost[:/]*) ;;
          *)
-            echo "SUNBIRD_SITE must be https:// or a localhost server, not $site" >&2
+            echo "SUNRISE_SITE must be https:// or a localhost server, not $site" >&2
             exit 1
             ;;
       esac
@@ -189,9 +189,9 @@ main() {
       base=$site
       [ "$channel" = stable ] || base=$site/$channel
       tmp_script=$(mktemp) ||
-         { echo "Couldn't download Sunbird's installer from $site" >&2; exit 1; }
-      if ! curl -fsSL -o "$tmp_script" "$base/plugins/sunbird-$os.sh"; then
-         echo "Couldn't download Sunbird's installer from $site" >&2
+         { echo "Couldn't download Sunrise's installer from $site" >&2; exit 1; }
+      if ! curl -fsSL -o "$tmp_script" "$base/plugins/sunrise-$os.sh"; then
+         echo "Couldn't download Sunrise's installer from $site" >&2
          rm -f "$tmp_script"
          exit 1
       fi
@@ -202,22 +202,22 @@ main() {
          want_crc=
          if version_json=$(curl -fsSL "$base/version.json" 2>/dev/null); then
             want_crc=$(printf '%s\n' "$version_json" |
-               sed -n "s/.*\"sunbird-$os.sh\": *\([0-9]*\).*/\1/p" | head -n 1)
+               sed -n "s/.*\"sunrise-$os.sh\": *\([0-9]*\).*/\1/p" | head -n 1)
          fi
          have_crc=$(gzip -c <"$tmp_script" | tail -c8 | od -An -N4 -tu4 | tr -d ' \n' 2>/dev/null)
          if [ -z "$want_crc" ] || [ "$have_crc" != "$want_crc" ]; then
-            echo "Couldn't verify Sunbird's installer from $base/version.json; not refreshing the launcher." >&2
+            echo "Couldn't verify Sunrise's installer from $base/version.json; not refreshing the launcher." >&2
             rm -f "$tmp_script"
             exit 1
          fi
       fi
       status=0
-      SUNBIRD_CHANNEL=$channel SUNBIRD_APP=${SUNBIRD_APP:-} sh -s -- "$@" <"$tmp_script" || status=$?
+      SUNRISE_CHANNEL=$channel SUNRISE_APP=${SUNRISE_APP:-} sh -s -- "$@" <"$tmp_script" || status=$?
       rm -f "$tmp_script"
       return $status
    }
 
-   # The discord='...' line the Sunbird installers write into the launcher,
+   # The discord='...' line the Sunrise installers write into the launcher,
    # with single quotes decoded back to the path they were written from.
    launcher_discord() {
       sed -n "s/^discord='//p" "$1" | tail -n 1 |
@@ -264,15 +264,15 @@ $1"
    # Rebuild the pending list aligned with the apps launchers actually
    # target, when those apps are ones this install managed (the marker's
    # current or pending apps, or apps in the legacy folder), retaining
-   # every prior pending name. An independent Sunbird run may have
+   # every prior pending name. An independent Sunrise run may have
    # retargeted one launcher while another still needs the older name.
    align_pending() {
       old_pending=$pending_apps
       pending_apps=
       dir_real=$(cd "$dir" 2>/dev/null && pwd -P || printf %s "$dir")
-      for candidate in /Applications/Sunbird.app "$HOME/Applications/Sunbird.app"; do
-         [ -f "$candidate/Contents/MacOS/sunbird" ] || continue
-         stored=$(launcher_discord "$candidate/Contents/MacOS/sunbird")
+      for candidate in /Applications/Sunrise.app "$HOME/Applications/Sunrise.app"; do
+         [ -f "$candidate/Contents/MacOS/sunrise" ] || continue
+         stored=$(launcher_discord "$candidate/Contents/MacOS/sunrise")
          base=$(basename -- "$stored")
          managed=
          case $stored in
@@ -303,21 +303,21 @@ $1"
    # The launcher's own update policy, parsed as LauncherConfig reads
    # launcher.conf: trimmed key and value, last valid assignment wins.
    auto_update_off() {
-      [ -n "${conf:-}" ] && [ -f "$conf/sunbird/launcher.conf" ] || return 1
+      [ -n "${conf:-}" ] && [ -f "$conf/sunrise/launcher.conf" ] || return 1
       value=$(sed -n \
          -e 's/^[[:space:]]*auto_update[[:space:]]*=[[:space:]]*false[[:space:]]*$/false/p' \
          -e 's/^[[:space:]]*auto_update[[:space:]]*=[[:space:]]*true[[:space:]]*$/true/p' \
-         "$conf/sunbird/launcher.conf" 2>/dev/null | tail -n 1)
+         "$conf/sunrise/launcher.conf" 2>/dev/null | tail -n 1)
       [ "$value" = false ]
    }
 
    # A launcher keeps the Discord path it was installed with. When this run
    # replaces that app under a new name (an app bundle on macOS, the
-   # executable on Linux) and the Sunbird step is skipped, the launcher
+   # executable on Linux) and the Sunrise step is skipped, the launcher
    # would start a path that no longer exists. Refresh only its target, and
    # only for a launcher already set up for this install: --launcher-only
    # rewrites the launcher and keeps the loader, and the bundle it rewrites
-   # is named through SUNBIRD_APP when both install locations exist. On
+   # is named through SUNRISE_APP when both install locations exist. On
    # macOS that mode downloads a loader when none is present, so require
    # the existing one. A failed refresh leaves the replaced app's name on
    # the marker (see clear_pending_app), so the next run still recognises
@@ -327,7 +327,7 @@ $1"
       launcher_app=
       case $os in
          linux)
-            launcher=${XDG_DATA_HOME:-$HOME/.local/share}/sunbird/sunbird
+            launcher=${XDG_DATA_HOME:-$HOME/.local/share}/sunrise/sunrise
             [ -f "$launcher" ] || return 0
             dir_real=$(cd "$dir" 2>/dev/null && pwd -P || printf %s "$dir")
             case $(physical_path "$(launcher_discord "$launcher")") in
@@ -336,7 +336,7 @@ $1"
             esac
             ;;
          macos)
-            [ -f "$HOME/Library/Application Support/Sunbird/libphoenix.dylib" ] || return 1
+            [ -f "$HOME/Library/Application Support/Sunrise/libsunrise.dylib" ] || return 1
             # $dir holds every app in ~/Applications, so a launcher for a
             # different Discord there is not this install's: match the app
             # the marker names (before a rename), the target (after it),
@@ -354,10 +354,10 @@ $1"
             if [ -n "$legacy" ]; then
                legacy_real=$(cd "$legacy" 2>/dev/null && pwd -P || printf %s "$legacy")
             fi
-            for candidate in /Applications/Sunbird.app "$HOME/Applications/Sunbird.app"; do
-               [ -f "$candidate/Contents/MacOS/sunbird" ] || continue
+            for candidate in /Applications/Sunrise.app "$HOME/Applications/Sunrise.app"; do
+               [ -f "$candidate/Contents/MacOS/sunrise" ] || continue
                seen_launcher=1
-               stored=$(launcher_discord "$candidate/Contents/MacOS/sunbird")
+               stored=$(launcher_discord "$candidate/Contents/MacOS/sunrise")
                eligible=
                if [ "$stored" = "$target" ] ||
                   [ "$(physical_path "$stored")" = "$(physical_path "$target")" ]; then
@@ -384,28 +384,28 @@ $1"
                fi
                [ -n "$eligible" ] || continue
                eligible_found=1
-               launcher=$candidate/Contents/MacOS/sunbird
+               launcher=$candidate/Contents/MacOS/sunrise
                launcher_app=$candidate
                if [ "$(physical_path "$stored")" = "$(physical_path "$target")" ]; then
                   continue
                fi
                if auto_update_off; then
                   if [ -z "$policy_note" ]; then
-                     echo "Sunbird's launcher is left as it is (auto_update is off in launcher.conf)."
+                     echo "Sunrise's launcher is left as it is (auto_update is off in launcher.conf)."
                      policy_note=1
                   fi
                   failed=1
                   continue
                fi
-               echo "Refreshing Sunbird's launcher for $target..."
-               if (SUNBIRD_APP=$launcher_app sunbird_sh --launcher-only "$target"); then
+               echo "Refreshing Sunrise's launcher for $target..."
+               if (SUNRISE_APP=$launcher_app sunrise_sh --launcher-only "$target"); then
                   :
                else
                   failed=1
                fi
             done
             if [ -n "$failed" ]; then
-               echo "Couldn't refresh Sunbird's launcher for $target. Run the installer again to point Sunbird at it." >&2
+               echo "Couldn't refresh Sunrise's launcher for $target. Run the installer again to point Sunrise at it." >&2
                return 1
             fi
             # A launcher that is not this install's must not clear a
@@ -424,20 +424,20 @@ $1"
          return 0
       fi
       if auto_update_off; then
-         echo "Sunbird's launcher is left as it is (auto_update is off in launcher.conf)."
+         echo "Sunrise's launcher is left as it is (auto_update is off in launcher.conf)."
          return 1
       fi
-      echo "Refreshing Sunbird's launcher for $target..."
-      if (SUNBIRD_APP=$launcher_app sunbird_sh --launcher-only "$target"); then
+      echo "Refreshing Sunrise's launcher for $target..."
+      if (SUNRISE_APP=$launcher_app sunrise_sh --launcher-only "$target"); then
          return 0
       else
-         echo "Couldn't refresh Sunbird's launcher for $target. Run the installer again to point Sunbird at it." >&2
+         echo "Couldn't refresh Sunrise's launcher for $target. Run the installer again to point Sunrise at it." >&2
          return 1
       fi
    }
 
    # Drop the marker's pending app line once a launcher step has succeeded
-   # in pointing Sunbird at the current app, by refresh or full install.
+   # in pointing Sunrise at the current app, by refresh or full install.
    clear_pending_app() {
       [ "$os" = macos ] || return 0
       [ -n "$pending_apps" ] || return 0
@@ -481,9 +481,9 @@ $1"
       else
          echo "Discord isn't installed in $dir"
       fi
-      # Sunbird goes too only when its launcher starts this Discord: one set up for
+      # Sunrise goes too only when its launcher starts this Discord: one set up for
       # another Discord (an AppImage, say) stays.
-      launcher=${XDG_DATA_HOME:-$HOME/.local/share}/sunbird/sunbird
+      launcher=${XDG_DATA_HOME:-$HOME/.local/share}/sunrise/sunrise
       matches=
       if [ "$os" = linux ] && [ -f "$launcher" ]; then
          case $(physical_path "$(launcher_discord "$launcher")") in
@@ -491,10 +491,10 @@ $1"
          esac
       fi
       if [ -n "$matches" ]; then
-         sunbird_sh --uninstall
+         sunrise_sh --uninstall
       elif [ "$os" != windows ]; then
-         echo "Sunbird was left as it is. To remove it too, run:"
-         echo "  curl -fsSL $site/plugins/sunbird-$os.sh | sh -s -- --uninstall"
+         echo "Sunrise was left as it is. To remove it too, run:"
+         echo "  curl -fsSL $site/plugins/sunrise-$os.sh | sh -s -- --uninstall"
       fi
       exit 0
    fi
@@ -541,9 +541,9 @@ $1"
       url=$(echo "$pin" | field url)
       version=$(echo "$pin" | field version)
       allowed "$url" && pinned=1 &&
-         echo "$version (recommended, Sunbird supported)|$version|$url|$(echo "$pin" | field sha256)|$(echo "$pin" | field size)" >>"$list"
+         echo "$version (recommended, Sunrise supported)|$version|$url|$(echo "$pin" | field sha256)|$(echo "$pin" | field size)" >>"$list"
    fi
-   # Discord's release channels, kept apart from the Sunbird `channel`.
+   # Discord's release channels, kept apart from the Sunrise `channel`.
    for release in stable ptb canary development; do
       manifest=$(curl -fsS "https://discord.com/api/updates/distributions/phoenix/manifests/latest?channel=$release&platform=$platform&arch=$cdn_arch" 2>/dev/null) || continue
       full=$(echo "$manifest" | sed -n 's/.*"full": *{\([^}]*\)}.*/\1/p')
@@ -560,7 +560,7 @@ $1"
    if [ -n "$update" ]; then
       # --update means the supported build only, never whatever leads the
       # list when the pin couldn't be fetched.
-      [ -n "$pinned" ] || { echo "Couldn't fetch the build Sunbird supports from $builds" >&2; exit 1; }
+      [ -n "$pinned" ] || { echo "Couldn't fetch the build Sunrise supports from $builds" >&2; exit 1; }
       version=$(sed -n '1p' "$list" | cut -d'|' -f2)
       # Like the launchers, never downgrade a build picked from the menu.
       if [ -n "$installed" ] && awk -v a="$installed" -v b="$version" 'BEGIN {
@@ -568,7 +568,7 @@ $1"
          for (i = 1; i <= n || i <= m; i++) if (x[i] + 0 != y[i] + 0) exit !(x[i] + 0 > y[i] + 0)
          exit 1
       }'; then
-         echo "Discord $installed is newer than $version, the build Sunbird supports, so it stays."
+         echo "Discord $installed is newer than $version, the build Sunrise supports, so it stays."
          exit 0
       fi
       if [ "$version" = "$installed" ]; then
@@ -596,7 +596,7 @@ $1"
 
    pick=1
    count=$(wc -l <"$list" | tr -d ' ')
-   # The cursor moves over the builds and then the Sunbird checkbox, row count+1.
+   # The cursor moves over the builds and then the Sunrise checkbox, row count+1.
    cursor=1
    box=$((count + 1))
    # stdin is this script under `curl | sh`, so keys come from the terminal. With
@@ -614,7 +614,7 @@ $1"
             line = sprintf("%s %s", NR == p ? "(*)" : "( )", $1)
             printf (NR == c ? "\033[1;36m> %s\033[0m" : "  %s"), line; printf "\033[K\n"
          }' "$list" >&3
-         line="[$([ -n "$sunbird" ] && echo x || echo ' ')] Install Sunbird for it"
+         line="[$([ -n "$sunrise" ] && echo x || echo ' ')] Install Sunrise for it"
          if [ "$cursor" = "$box" ]; then
             printf '\n\033[1;36m> %s\033[0m\033[K\n' "$line" >&3
          else
@@ -638,10 +638,10 @@ $1"
             ' ')
                if [ "$cursor" != "$box" ]; then
                   pick=$cursor
-               elif [ -n "$sunbird" ]; then
-                  sunbird=
+               elif [ -n "$sunrise" ]; then
+                  sunrise=
                else
-                  sunbird=1
+                  sunrise=1
                fi
                ;;
             q) exit 1 ;;
@@ -650,7 +650,7 @@ $1"
       done
       printf '\033[?25h' >&3
    elif [ -z "$pinned" ]; then
-      echo "Couldn't fetch the build Sunbird supports from $builds" >&2
+      echo "Couldn't fetch the build Sunrise supports from $builds" >&2
       exit 1
    fi
    build=$(sed -n "${pick}p" "$list")
@@ -697,19 +697,19 @@ EOF
       replace_with_backup "$unpacked/$name" "$app"
       # The app another Discord channel's build installed before.
       [ -z "$installed_app" ] || [ "$installed_app" = "$name" ] || rm -rf "${dir:?}/$installed_app"
-      # A Sunbird set up for the old folder starts the app in it until the
-      # Sunbird step below points it here.
-      if [ -n "$legacy" ] && [ -n "$sunbird" ]; then
+      # A Sunrise set up for the old folder starts the app in it until the
+      # Sunrise step below points it here.
+      if [ -n "$legacy" ] && [ -n "$sunrise" ]; then
          rm -rf "$legacy"
       elif [ -n "$legacy" ]; then
-         echo "$legacy stays: Sunbird may still start the app in it. Remove it once nothing does."
+         echo "$legacy stays: Sunrise may still start the app in it. Remove it once nothing does."
       fi
       # Keep each replaced app's name on its own following line until the
-      # launcher step below succeeds in pointing Sunbird at the new app:
+      # launcher step below succeeds in pointing Sunrise at the new app:
       # a failed refresh must still be recognisable as this install's
       # launcher on the next run, per launcher. Align the names with the
       # apps launchers actually target when those apps are direct
-      # children this install managed, as an independent Sunbird run may
+      # children this install managed, as an independent Sunrise run may
       # have retargeted one launcher since the names were recorded.
       if [ -n "$pending_apps" ] || { [ -n "$installed_app" ] && [ "$installed_app" != "$name" ]; }; then
          align_pending
@@ -727,7 +727,7 @@ EOF
    else
       if [ "$os" = linux ]; then
          # Package 2.0.2 renamed the executable. Check the extracted package
-         # before replacing the working installation, including with --no-sunbird.
+         # before replacing the working installation, including with --no-sunrise.
          for app in bin/discord-phoenix bin/DiscordDevelopment ''; do
             [ -f "$unpacked/$app" ] && [ -x "$unpacked/$app" ] && break
          done
@@ -743,15 +743,15 @@ EOF
       linux) app=$dir/$app ;;
       macos) ;;
       windows)
-         if [ -n "$sunbird" ]; then
-            echo "On Windows, install Sunbird with its launcher from $site instead."
+         if [ -n "$sunrise" ]; then
+            echo "On Windows, install Sunrise with its launcher from $site instead."
          fi
          exit 0
          ;;
    esac
    [ -n "$app" ] || { echo "Couldn't find Discord's executable in $dir" >&2; exit 1; }
-   if [ -z "$sunbird" ]; then
-      # --update, --no-sunbird, or a declined prompt leaves Sunbird's
+   if [ -z "$sunrise" ]; then
+      # --update, --no-sunrise, or a declined prompt leaves Sunrise's
       # loader alone, but a launcher for this folder must not keep
       # pointing at the app this run replaced.
       if refresh_launcher "$app"; then
@@ -759,8 +759,8 @@ EOF
       fi
       exit 0
    fi
-   echo "Installing Sunbird..."
-   sunbird_sh "$app"
+   echo "Installing Sunrise..."
+   sunrise_sh "$app"
    clear_pending_app
 }
 

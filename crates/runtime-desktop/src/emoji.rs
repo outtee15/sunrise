@@ -1,5 +1,5 @@
 //! Phoenix's emoji check, which while a plugin holds an
-//! `phoenix.messages.onEmojiPick` handler stops locking emojis that need Nitro
+//! `sunrise.messages.onEmojiPick` handler stops locking emojis that need Nitro
 //! in the message box. The picker and autocomplete then insert them like any
 //! other, and `onSend` sees them in the message Phoenix posts.
 
@@ -11,8 +11,8 @@ use std::sync::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::locate;
+use sunrise_hook::image::Image;
+use sunrise_sigs::locate;
 
 /// `getEmojiUnavailableReason(&Emoji, &EmojiContext) -> u8`, or a function
 /// that inlines it and takes up to [`ARGS`] arguments.

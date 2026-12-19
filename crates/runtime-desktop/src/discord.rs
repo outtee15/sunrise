@@ -33,8 +33,8 @@ use std::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_runtime::{
+use sunrise_hook::image::Image;
+use sunrise_runtime::{
    console::url_encoded,
    discord::{
       AUTHORIZE_TIMEOUT,
@@ -55,7 +55,7 @@ use phoenix_runtime::{
    },
    fetch::Response,
 };
-use phoenix_sigs::locate::http;
+use sunrise_sigs::locate::http;
 use serde::Deserialize;
 
 mod outgoing;
@@ -488,7 +488,7 @@ pub fn hooked() -> bool {
    INSTALLED.get().is_some()
 }
 
-/// Whether responses pass through Sunbird, which response rewrites need.
+/// Whether responses pass through Sunrise, which response rewrites need.
 pub fn rewrites_responses() -> bool {
    INSTALLED.get().is_some_and(|installed| installed.poll.is_some())
 }
@@ -801,7 +801,7 @@ unsafe fn finish(
             RequestAction::Rewrite { path, body } => {
                // SAFETY: reading the live URL of `req`.
                let target = unsafe { read_str(req_ref.url) }
-                  .and_then(|url| phoenix_runtime::discord::rewritten_url(url, &path));
+                  .and_then(|url| sunrise_runtime::discord::rewritten_url(url, &path));
                if !target.is_some_and(|target| set_url(&mut req_ref, &target)) {
                   log::error!("discord onRequest: could not send to another path, dropping");
                   if !fail_message(&mut req_ref) {
@@ -813,7 +813,7 @@ unsafe fn finish(
             },
          }
          if installed.poll.is_some() {
-            watched = if phoenix_runtime::remote::listening() {
+            watched = if sunrise_runtime::remote::listening() {
                // SAFETY: the body is the original or the one a hook just put
                // in its place.
                let sent = unsafe { fields(req, installed.request) };
@@ -860,7 +860,7 @@ mod deferred {
       task::Context,
    };
 
-   use phoenix_runtime::discord::{
+   use sunrise_runtime::discord::{
       Later,
       RequestAction,
    };
@@ -892,7 +892,7 @@ mod deferred {
       /// The request, moved out of `send`'s argument.
       request:   Vec<u64>,
       later:     Option<Later>,
-      /// `phoenix.messages.onSend`'s body, which the hooks started from.
+      /// `sunrise.messages.onSend`'s body, which the hooks started from.
       sent:      Option<Vec<u8>>,
       inner:     Option<RawPinnedFuture>,
    }
@@ -1152,7 +1152,7 @@ mod body_stream {
       },
    };
 
-   use phoenix_runtime::discord::{
+   use sunrise_runtime::discord::{
       InFlight,
       run_response_hooks,
    };
@@ -1396,7 +1396,7 @@ unsafe fn replace_host_vec(
 }
 
 // ---------------------------------------------------------------------------
-// High-level session capture, hook dispatch & `phoenix.discord.*` transport
+// High-level session capture, hook dispatch & `sunrise.discord.*` transport
 // ---------------------------------------------------------------------------
 
 /// Points a canceled message send or edit at a local 404, without its body, so
@@ -1494,7 +1494,7 @@ fn redirect_to_synthetic(req: &mut HostRequest<'_>, status: u16, body: Vec<u8>) 
 
 /// A loopback listener that answers every request the way Discord's API answers
 /// an unknown path, or once with a response an `onRequest` hook registered, so
-/// a request Sunbird answers itself still gets a response from Discord's
+/// a request Sunrise answers itself still gets a response from Discord's
 /// transport without leaving the machine. Requests carry the session's
 /// `authorization` header, so they are read only to find their end and never
 /// kept.
@@ -1549,7 +1549,7 @@ mod missing {
             .ok()?;
          let port = listener.local_addr().ok()?.port();
          thread::Builder::new()
-            .name("sunbird-404".to_owned())
+            .name("sunrise-404".to_owned())
             .spawn(move || {
                for stream in listener.incoming().flatten() {
                   thread::spawn(move || answer(stream));
@@ -1573,7 +1573,7 @@ mod missing {
    /// Holds `status` and `body` for the next request to [`url_for`] the
    /// returned token.
    pub fn register(status: u16, body: Vec<u8>) -> Option<String> {
-      let token = phoenix_runtime::remote::random_token();
+      let token = sunrise_runtime::remote::random_token();
       let mut pending = PENDING.lock().unwrap_or_else(PoisonError::into_inner);
       pending.retain(|_, held| held.at.elapsed() < EXPIRY);
       if pending.len() >= MAX_PENDING {
@@ -1665,7 +1665,7 @@ pub fn send_channel_id(path: &str) -> Option<&str> {
    (!id.is_empty() && id.bytes().all(|byte| byte.is_ascii_digit())).then_some(id)
 }
 
-/// Desktop has no composer hook, so `phoenix.messages.onSend` runs on the
+/// Desktop has no composer hook, so `sunrise.messages.onSend` runs on the
 /// request that posts a message, before the request hooks, and its body comes
 /// back beside their verdict.
 fn observe(
@@ -1676,13 +1676,13 @@ fn observe(
 ) -> (Observed, Option<Vec<u8>>) {
    // The account switched to starts sending requests at once, whatever page
    // it opens on.
-   phoenix_runtime::account::nudge();
+   sunrise_runtime::account::nudge();
    let path = api_path(url);
    let channel = path
       .filter(|_| method.eq_ignore_ascii_case("POST"))
       .and_then(send_channel_id);
    let sent = channel.map_or(RequestAction::Pass, |channel| {
-      let engine = phoenix_runtime::engine();
+      let engine = sunrise_runtime::engine();
       crate::js::ui::intercept_send_body(engine.as_deref(), channel, body)
    });
    let sent = match sent {
@@ -1716,8 +1716,8 @@ fn front_session(
    // Discord's own record of the account switched to last, the one plugins
    // are told is in front, so a request never goes out as another account
    // than the last switch named.
-   let front = phoenix_runtime::state()
-      .and_then(|state| phoenix_runtime::store::front_account(&state.files_dir()));
+   let front = sunrise_runtime::state()
+      .and_then(|state| sunrise_runtime::store::front_account(&state.files_dir()));
    // What the account's own clients sign in with, compared with each session
    // Discord's requests carried and dropped when this returns.
    let held = front
@@ -1885,12 +1885,12 @@ mod tests {
 
    #[test]
    fn owned_bytes_clone_and_drop_roundtrip() {
-      let raw = make_owned_bytes(b"hello sunbird".to_vec());
+      let raw = make_owned_bytes(b"hello sunrise".to_vec());
       assert_eq!(raw.len, 13);
       // SAFETY: testing our own vtable clone + double drop.
       unsafe {
          let cloned = ((*raw.vtable).clone)(&raw.data, raw.ptr, raw.len);
-         assert_eq!(read_bytes(&cloned), b"hello sunbird");
+         assert_eq!(read_bytes(&cloned), b"hello sunrise");
          ((*raw.vtable).drop)(raw.data.load(Ordering::Relaxed), raw.ptr, raw.len);
          ((*cloned.vtable).drop)(cloned.data.load(Ordering::Relaxed), cloned.ptr, cloned.len);
       }

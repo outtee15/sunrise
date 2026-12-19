@@ -17,8 +17,8 @@ use std::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::StaffField as Field;
+use sunrise_hook::image::Image;
+use sunrise_sigs::StaffField as Field;
 
 const STAFF: u64 = 1;
 
@@ -38,7 +38,7 @@ pub fn start(image: &'static Image<'static>) {
 
 fn locate(ix: &crate::located::LazyIndex<'_>) -> Option<Field> {
    let field = crate::located::get("locate::staff::staff", || {
-      phoenix_sigs::locate::staff::staff(ix)
+      sunrise_sigs::locate::staff::staff(ix)
    })
    .inspect_err(|err| log::warn!("staff: {err}, leaving flag_override as is"))
    .ok()?
@@ -80,7 +80,7 @@ pub unsafe fn apply(state: *mut c_void) {
       }
       let had = ptr::read(tag) == 1;
       let current = if had { ptr::read(value) } else { 0 };
-      let wanted = if phoenix_runtime::staff_enabled() {
+      let wanted = if sunrise_runtime::staff_enabled() {
          current | STAFF
       } else {
          current & !STAFF
@@ -91,7 +91,7 @@ pub unsafe fn apply(state: *mut c_void) {
       ptr::write(value, wanted);
       ptr::write(tag, u32::from(wanted != 0));
    }
-   if phoenix_runtime::staff_enabled() && !LOGGED.swap(true, Ordering::AcqRel) {
+   if sunrise_runtime::staff_enabled() && !LOGGED.swap(true, Ordering::AcqRel) {
       log::info!("staff: unlocked (flag_override bit 0 set)");
    }
 }

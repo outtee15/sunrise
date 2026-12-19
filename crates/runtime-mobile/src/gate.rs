@@ -15,12 +15,12 @@ use std::{
    sync::OnceLock,
 };
 
-use phoenix_hook::{
+use sunrise_hook::{
    Hook,
    Inline,
    image::Image,
 };
-use phoenix_sigs::{
+use sunrise_sigs::{
    index::{
       Index,
       Isa,
@@ -51,7 +51,7 @@ pub fn open(image: &Image<'_>, home: &Path) {
    let key = image
       .build_id
       .as_ref()
-      .map(|build| format!("{}:{build}", phoenix_sigs::SOURCE));
+      .map(|build| format!("{}:{build}", sunrise_sigs::SOURCE));
    let path = home.join(FILE);
    let saved = key.as_ref().and_then(|key| {
       fs::read(&path)

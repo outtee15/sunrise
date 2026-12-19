@@ -19,9 +19,9 @@ use std::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_runtime::MenuEntry;
-use phoenix_sigs::locate::gif_picker::{
+use sunrise_hook::image::Image;
+use sunrise_runtime::MenuEntry;
+use sunrise_sigs::locate::gif_picker::{
    self,
    GifPicker,
 };
@@ -512,7 +512,7 @@ fn cells() -> Vec<(RawDiv, f32)> {
          } else {
             let labels: Vec<&str> = entry.menu.iter().map(|row| row.label.as_str()).collect();
             let chosen = entry.menu.iter().position(|row| row.on);
-            let id = format!("sunbird-gif-{}", entry.button.id);
+            let id = format!("sunrise-gif-{}", entry.button.id);
             gpui::native_select(&id, &labels, chosen, &raw const SELECT_VTBL, entry.button.id)
          }?;
          let mut cell = raw_div()?;
@@ -530,7 +530,7 @@ fn cells() -> Vec<(RawDiv, f32)> {
       .collect();
    drop(buttons);
    if !built.is_empty() {
-      crate::health::slot_drawn(phoenix_runtime::MountSlot::GifPicker);
+      crate::health::slot_drawn(sunrise_runtime::MountSlot::GifPicker);
    }
    built
 }
@@ -570,8 +570,8 @@ unsafe fn select_changed(
       refresh();
       // The plugin runs off Discord's UI thread.
       let _ = std::thread::Builder::new()
-         .name("sunbird-gif-menu".into())
-         .spawn(move || phoenix_runtime::wasm::imports::menu_toggled(id, tag, true));
+         .name("sunrise-gif-menu".into())
+         .spawn(move || sunrise_runtime::wasm::imports::menu_toggled(id, tag, true));
       accessories::invalidate_discord_windows();
    });
 }

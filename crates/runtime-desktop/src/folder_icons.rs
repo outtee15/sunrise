@@ -31,8 +31,8 @@ use std::{
    thread::LocalKey,
 };
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::{
+use sunrise_hook::image::Image;
+use sunrise_sigs::{
    index::Isa,
    locate::folder_icon::{
       FIELDS,

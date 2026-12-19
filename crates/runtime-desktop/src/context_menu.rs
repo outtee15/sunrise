@@ -1,4 +1,4 @@
-//! Native GPUI context menus (`phoenix.ui.addMessageAction` and
+//! Native GPUI context menus (`sunrise.ui.addMessageAction` and
 //! `add-menu-action`) for Desktop Phoenix.
 //!
 //! Hooks Discord's `MessageContextMenu` item builder (called by both the
@@ -35,15 +35,15 @@ use std::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_runtime::{
+use sunrise_hook::image::Image;
+use sunrise_runtime::{
    ChoiceSpec,
    IconSpec,
    MenuTarget,
    WasmAction,
    WasmTab,
 };
-use phoenix_sigs::{
+use sunrise_sigs::{
    layout,
    locate::menu::{
       ItemMenu,
@@ -237,7 +237,7 @@ const fn slot(kind: MenuTarget) -> usize {
    }
 }
 
-/// Snapshot of one registered `phoenix.ui.addMessageAction` item, read on the
+/// Snapshot of one registered `sunrise.ui.addMessageAction` item, read on the
 /// GPUI thread when a message context menu opens.
 #[derive(Clone, Debug)]
 pub struct ActionMeta {
@@ -480,7 +480,7 @@ fn ensure_worker() -> &'static mpsc::Sender<PendingClick> {
    WORKER_TX.get_or_init(|| {
       let (tx, rx) = mpsc::channel::<PendingClick>();
       let _ = std::thread::Builder::new()
-         .name("sunbird-msg-act".to_owned())
+         .name("sunrise-msg-act".to_owned())
          .spawn(move || {
             while let Ok(click) = rx.recv() {
                let owner = ACTIONS.read().ok().and_then(|actions| {
@@ -492,14 +492,14 @@ fn ensure_worker() -> &'static mpsc::Sender<PendingClick> {
                };
                match (owner, message) {
                   (Some(Owner::Wasm { action, child }), Some((id, channel))) => {
-                     phoenix_runtime::wasm_action_press(
+                     sunrise_runtime::wasm_action_press(
                         action,
                         child,
                         &message_json(id, channel),
                      );
                   },
                   (Some(Owner::Wasm { action, child }), None) => {
-                     phoenix_runtime::wasm_menu_press(
+                     sunrise_runtime::wasm_menu_press(
                         action,
                         child,
                         click.target.kind(),
@@ -508,17 +508,17 @@ fn ensure_worker() -> &'static mpsc::Sender<PendingClick> {
                   },
                   (Some(Owner::Tab(tab)), Some((id, channel))) => {
                      match author_of(&message_json(id, channel)) {
-                        Some(user) => phoenix_runtime::wasm_tab_opened(tab, user),
-                        None => phoenix_ui_desktop::toast("This message has no author to show"),
+                        Some(user) => sunrise_runtime::wasm_tab_opened(tab, user),
+                        None => sunrise_ui_desktop::toast("This message has no author to show"),
                      }
                   },
                   (Some(Owner::Js), Some((id, channel))) => {
-                     if let Some(engine) = phoenix_runtime::engine() {
+                     if let Some(engine) = sunrise_runtime::engine() {
                         crate::js::ui::invoke_message_action(&engine, click.action, id, channel);
                      }
                   },
                   (Some(Owner::Js), None) => {
-                     if let Some(engine) = phoenix_runtime::engine() {
+                     if let Some(engine) = sunrise_runtime::engine() {
                         crate::js::ui::invoke_menu_action(
                            &engine,
                            click.action,
@@ -1146,22 +1146,22 @@ fn is_action_visible(action: &ActionMeta, target: Target) -> bool {
    match (action.owner, target) {
       (Owner::Wasm { action: id, .. }, Target::Message { id: message, channel }) => {
          shown(action.id, target, || {
-            phoenix_runtime::wasm_action_asked(id, &message_json(message, channel))
+            sunrise_runtime::wasm_action_asked(id, &message_json(message, channel))
          })
       },
       (Owner::Wasm { action: id, .. }, _) => {
          shown(action.id, target, || {
-            phoenix_runtime::wasm_menu_asked(id, kind, target.id())
+            sunrise_runtime::wasm_menu_asked(id, kind, target.id())
          })
       },
       (Owner::Tab(_), _) => true,
       (Owner::Js, Target::Message { id, channel }) => shown(action.id, target, || {
-         phoenix_runtime::try_engine().map(|engine| {
+         sunrise_runtime::try_engine().map(|engine| {
             crate::js::ui::check_action_visible(&engine, action.id, id, channel)
          })
       }),
       (Owner::Js, _) => shown(action.id, target, || {
-         phoenix_runtime::try_engine().map(|engine| {
+         sunrise_runtime::try_engine().map(|engine| {
             crate::js::ui::check_menu_visible(&engine, action.id, kind, target.id())
          })
       }),
@@ -1354,7 +1354,7 @@ fn finish_item(
    action: &ActionMeta,
 ) -> RawMenuItem {
    let label_ss = SharedString::from_str(&action.label);
-   let id_str = gpui::intern_str(&format!("sunbird-msg-action-{}", action.id));
+   let id_str = gpui::intern_str(&format!("sunrise-msg-action-{}", action.id));
    // SAFETY: `props_new` fills `props_size` bytes at `props`, inside the item;
    // the builders take the item by value and return it through buffers that
    // fit it.
@@ -1416,7 +1416,7 @@ fn submenu(ix: &crate::located::LazyIndex<'_>) -> Option<SubmenuLayout> {
    let Some(call) = (if crate::X86_CODE {
       Some(build)
    } else {
-      phoenix_hook::image::sret_callee(build)
+      sunrise_hook::image::sret_callee(build)
    }) else {
       log::warn!("desktop context menu: no memory for the submenu thunk, submenus show inline");
       return None;
@@ -1537,10 +1537,10 @@ fn apply_relabel(children: &mut [ActionMeta], rows: &[ChoiceSpec]) {
 fn ask_children(owner: Owner, parent: u64, target: Target) -> Option<Vec<ChoiceSpec>> {
    match owner {
       Owner::Wasm { action, .. } => {
-         phoenix_runtime::wasm_menu_children(action, target.kind(), target.id())
+         sunrise_runtime::wasm_menu_children(action, target.kind(), target.id())
       },
       Owner::Js => {
-         let engine = phoenix_runtime::try_engine()?;
+         let engine = sunrise_runtime::try_engine()?;
          crate::js::ui::menu_children(&engine, parent, target.kind(), target.id())
       },
       Owner::Tab(_) => None,
@@ -1599,7 +1599,7 @@ unsafe extern "C" fn build_submenu(out: *mut RawMenuVec, data: *const u64) -> *m
 }
 
 /// `MessageContextMenu` on macOS, arm64
-/// ([`phoenix_sigs::locate::menu::message_context_menu`]).
+/// ([`sunrise_sigs::locate::menu::message_context_menu`]).
 ///
 /// The builder takes `x0` input, `x1` the context the item constructors take,
 /// `x2`..`x5` and `d0`, and returns `Vec<MenuItem>` through `x8`, which a
@@ -1614,11 +1614,11 @@ mod arm64 {
       sync::OnceLock,
    };
 
-   use phoenix_hook::image::{
+   use sunrise_hook::image::{
       Image,
       sret_caller,
    };
-   use phoenix_runtime::MenuTarget;
+   use sunrise_runtime::MenuTarget;
 
    use super::{
       MENU_SYMS,

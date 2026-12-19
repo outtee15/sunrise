@@ -9,7 +9,7 @@ use object::{
    ObjectSection,
    elf,
 };
-use phoenix_sigs::{
+use sunrise_sigs::{
    file::{
       ElfFile,
       Machine,

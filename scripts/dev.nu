@@ -14,14 +14,14 @@ def is-phoenix [dir: string] {
    $marked and not ($dir | path join Update.exe | path exists)
 }
 
-# The Discord Phoenix the injector starts, picked as it does: SUNBIRD_DISCORD, else the install the
+# The Discord Phoenix the injector starts, picked as it does: SUNRISE_DISCORD, else the install the
 # launcher saved, else the official installer's, else the newest build of a Discord Stable, PTB or
-# Canary install. A channel install keeps its data, and with it Sunbird's home, in <channel>\phoenix.
+# Canary install. A channel install keeps its data, and with it Sunrise's home, in <channel>\phoenix.
 def phoenix [] {
    let local = $env.LOCALAPPDATA
-   let saved = $local | path join Sunbird discord.txt
-   let dirs = if ($env.SUNBIRD_DISCORD? | default "") != "" {
-      [$env.SUNBIRD_DISCORD]
+   let saved = $local | path join Sunrise discord.txt
+   let dirs = if ($env.SUNRISE_DISCORD? | default "") != "" {
+      [$env.SUNRISE_DISCORD]
    } else {
       let found = if ($saved | path exists) { [(open --raw $saved | str trim)] } else { [] }
       $found | append ([DiscordPhoenix Discord DiscordPTB DiscordCanary] | each {|d| $local | path join $d })
@@ -40,7 +40,7 @@ def phoenix [] {
       let channel = ($app | path basename | str starts-with phoenix-) and ($root | path join Update.exe | path exists)
       return {
          app: $app
-         home: (if $channel { $root | path join phoenix sunbird } else { $local | path join DiscordPhoenix sunbird })
+         home: (if $channel { $root | path join phoenix sunrise } else { $local | path join DiscordPhoenix sunrise })
          # Any build of a channel install, so a Discord still running an older build stops too, and
          # Electron Discord beside it keeps running.
          under: (if $channel { $root | path join phoenix- } else { $"($app)\\" })
@@ -49,7 +49,7 @@ def phoenix [] {
          discord: (if $channel { $root } else if $app != ($local | path join DiscordPhoenix app) { $app })
       }
    }
-   error make {msg: "no Discord Phoenix install found, set SUNBIRD_DISCORD to the folder it is installed in"}
+   error make {msg: "no Discord Phoenix install found, set SUNRISE_DISCORD to the folder it is installed in"}
 }
 
 def home [] { phoenix | get home }
@@ -68,7 +68,7 @@ def esbuild [] {
 # Desktop's shell is always on and wants the per-start token it writes beside its plugins.
 def headers [] {
    let file = home | path join debug-shell-token
-   if ($file | path exists) { {X-Sunbird-Token: (open --raw $file | str trim)} } else { {} }
+   if ($file | path exists) { {X-Sunrise-Token: (open --raw $file | str trim)} } else { {} }
 }
 
 def matching [filter?: string] {
@@ -88,10 +88,10 @@ def launch [profile: string] {
    let phoenix = phoenix
    stop-phoenix $phoenix
    let out = target | path join $profile
-   let discord = if $phoenix.discord == null { [] } else { [--discord $phoenix.discord] }
+   let discord = if $sunrise.discord == null { [] } else { [--discord $sunrise.discord] }
    # The debug shell otherwise waits for DevTools to open, and the commands below need it.
-   with-env {SUNBIRD_DEVTOOLS: "1"} {
-      ^($out | path join phoenix-inject.exe) ...$discord ($out | path join phoenix.dll)
+   with-env {SUNRISE_DEVTOOLS: "1"} {
+      ^($out | path join sunrise-inject.exe) ...$discord ($out | path join sunrise.dll)
    }
 }
 
@@ -116,15 +116,15 @@ def build [profile: string] {
    }
    # A running Phoenix maps the DLL, so cargo can't replace it, but Windows lets a mapped file
    # be renamed.
-   let dll = target | path join $profile phoenix.dll
+   let dll = target | path join $profile sunrise.dll
    if ($dll | path exists) {
       rm -f $"($dll).old"
       try { mv -f $dll $"($dll).old" }
    }
 
-   print $"Building phoenix-loader and phoenix-inject \(windows, profile=($profile))..."
+   print $"Building sunrise-loader and sunrise-inject \(windows, profile=($profile))..."
    with-env {PATH: $path, CARGO_TARGET_DIR: (target)} {
-      ^cargo +stable-x86_64-pc-windows-gnu build -p phoenix-loader -p phoenix-inject --profile $profile
+      ^cargo +stable-x86_64-pc-windows-gnu build -p sunrise-loader -p sunrise-inject --profile $profile
    }
 }
 
@@ -205,6 +205,6 @@ def "main reset" [] {
 def "main test" [] {
    cd (root)
    with-env {CARGO_TARGET_DIR: (target)} {
-      ^cargo +stable-x86_64-pc-windows-gnu test -p phoenix-ui-mobile -p phoenix-ui-desktop -p phoenix-wire
+      ^cargo +stable-x86_64-pc-windows-gnu test -p sunrise-ui-mobile -p sunrise-ui-desktop -p sunrise-wire
    }
 }

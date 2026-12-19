@@ -1,4 +1,4 @@
-//! Keyboard shortcuts for `phoenix.ui.addShortcut`. Discord's UI thread only
+//! Keyboard shortcuts for `sunrise.ui.addShortcut`. Discord's UI thread only
 //! checks the pressed key against what plugins registered and hands a match to
 //! a worker, which runs the handlers, so the window never waits for the
 //! plugin engine.
@@ -11,7 +11,7 @@ use std::sync::{
    mpsc,
 };
 
-use phoenix_runtime::ShortcutSpec as Shortcut;
+use sunrise_runtime::ShortcutSpec as Shortcut;
 
 /// The keys plugins registered, each with how many handlers hold it.
 static KEYS: Mutex<Vec<(Shortcut, usize)>> = Mutex::new(Vec::new());
@@ -54,7 +54,7 @@ pub fn release_wasm(id: u64) {
 /// Starts taking `shortcut` from Discord, until the matching [`release`].
 pub fn hold(shortcut: &Shortcut) {
    if !native_available() {
-      phoenix_ui_desktop::set_shortcut_handler(take_legacy);
+      sunrise_ui_desktop::set_shortcut_handler(take_legacy);
    }
    let mut keys = KEYS.lock().unwrap_or_else(PoisonError::into_inner);
    match keys.iter_mut().find(|(key, _)| key == shortcut) {
@@ -92,7 +92,7 @@ pub fn key_name(key: &str) -> Option<Arc<str>> {
    Some(key.to_ascii_lowercase().into())
 }
 
-fn take_legacy(shortcut: phoenix_ui_desktop::Shortcut) -> bool {
+fn take_legacy(shortcut: sunrise_ui_desktop::Shortcut) -> bool {
    if native_available() {
       return false;
    }
@@ -149,10 +149,10 @@ fn worker() -> &'static mpsc::Sender<Shortcut> {
    WORKER.get_or_init(|| {
       let (tx, rx) = mpsc::channel::<Shortcut>();
       let _ = std::thread::Builder::new()
-         .name("sunbird-shortcuts".to_owned())
+         .name("sunrise-shortcuts".to_owned())
          .spawn(move || {
             while let Ok(shortcut) = rx.recv() {
-               if let Some(engine) = phoenix_runtime::engine() {
+               if let Some(engine) = sunrise_runtime::engine() {
                   crate::js::ui::run_shortcut(&engine, &shortcut);
                }
                let ids = WASM
@@ -163,7 +163,7 @@ fn worker() -> &'static mpsc::Sender<Shortcut> {
                   .map(|(id, _)| *id)
                   .collect::<Vec<_>>();
                for id in ids {
-                  phoenix_runtime::wasm_button_pressed(id);
+                  sunrise_runtime::wasm_button_pressed(id);
                }
             }
          });
@@ -202,8 +202,8 @@ pub mod linux {
       },
    };
 
-   use phoenix_hook::Inline;
-   use phoenix_ui_desktop::Shortcut;
+   use sunrise_hook::Inline;
+   use sunrise_ui_desktop::Shortcut;
 
    /// libwayland-client's `wl_dispatcher_func_t`, with `union wl_argument`
    /// read as the 8-byte words it is.
@@ -231,9 +231,9 @@ pub mod linux {
    /// The evdev code of the taken key still held down, 0 for none.
    static HELD: AtomicU32 = AtomicU32::new(0);
 
-   pub fn tap_modifiers() -> phoenix_runtime::TapModifiers {
+   pub fn tap_modifiers() -> sunrise_runtime::TapModifiers {
       let state = MODIFIERS.load(Ordering::Relaxed);
-      phoenix_runtime::TapModifiers {
+      sunrise_runtime::TapModifiers {
          ctrl:  state & CONTROL != 0,
          shift: state & SHIFT != 0,
       }
@@ -307,9 +307,9 @@ pub mod linux {
    static BACKSPACE_DOWN: AtomicBool = AtomicBool::new(false);
 
    /// The keys held down in Discord's window, as its key events left them.
-   pub fn held() -> phoenix_runtime::HeldKeys {
+   pub fn held() -> sunrise_runtime::HeldKeys {
       let state = MODIFIERS.load(Ordering::Relaxed);
-      phoenix_runtime::HeldKeys {
+      sunrise_runtime::HeldKeys {
          backspace: BACKSPACE_DOWN.load(Ordering::Relaxed),
          shift:     state & SHIFT != 0,
          ctrl:      state & CONTROL != 0,
@@ -339,7 +339,7 @@ pub mod linux {
          return true;
       }
       // `HELD` drops F1's repeats and release along with the press.
-      if code == KEY_F1 && phoenix_ui_desktop::f1_taken() {
+      if code == KEY_F1 && sunrise_ui_desktop::f1_taken() {
          HELD.store(code, Ordering::Relaxed);
          return true;
       }
@@ -357,7 +357,7 @@ pub mod linux {
       };
       let taken = if key == b'X' && shortcut.ctrl && shortcut.shift && !shortcut.alt {
          // Opening spawns a browser, which must not block GPUI's thread.
-         std::thread::spawn(phoenix_ui_desktop::open_devtools);
+         std::thread::spawn(sunrise_ui_desktop::open_devtools);
          true
       } else {
          (shortcut.ctrl || shortcut.alt) && super::take_legacy(shortcut)
@@ -517,16 +517,16 @@ pub mod linux {
       })
    }
 
-   /// The pointer now, for `phoenix_ui_desktop`'s drags, in the points GPUI
+   /// The pointer now, for `sunrise_ui_desktop`'s drags, in the points GPUI
    /// lays out in: a Wayland surface reports its coordinates in points
    /// already, and an X11 window in device pixels, which are the same where X
    /// is unscaled.
    ///
    /// Unscaled on purpose, unlike [`query_window_input`], which multiplies by
    /// the surface scale for the physical pixels a plugin asks in.
-   pub fn pointer_now() -> Option<phoenix_ui_desktop::Pointer> {
+   pub fn pointer_now() -> Option<sunrise_ui_desktop::Pointer> {
       let ([x, y], down) = input::pointer_now()?;
-      Some(phoenix_ui_desktop::Pointer {
+      Some(sunrise_ui_desktop::Pointer {
          x,
          y,
          primary_down: down,

@@ -1,8 +1,8 @@
-//! Sunbird stylesheets and JSON manifests painted into Phoenix mobile color
+//! Sunrise stylesheets and JSON manifests painted into Phoenix mobile color
 //! tables.
 //!
 //! Theming is [`Off`] on a build whose tables are not found or do not fit the
-//! slot list Sunbird ships, and every other part of Sunbird runs as before.
+//! slot list Sunrise ships, and every other part of Sunrise runs as before.
 //! Painting always starts from Phoenix's stock colors, so applying the same
 //! theme twice changes nothing and no theme is exactly stock.
 
@@ -23,9 +23,9 @@ use std::{
    time::Instant,
 };
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::locate::mobile_theme::BASES;
-use phoenix_themes::{
+use sunrise_hook::image::Image;
+use sunrise_sigs::locate::mobile_theme::BASES;
+use sunrise_themes::{
    ThemeSpec,
    load_active_spec,
    load_config,
@@ -36,7 +36,7 @@ use phoenix_themes::{
       from_rgba,
    },
 };
-use phoenix_wire::{
+use sunrise_wire::{
    HostCall,
    Value,
    decode_dispatch,
@@ -100,7 +100,7 @@ fn ready() -> Result<&'static Tables, Off> {
    match TABLES.get() {
       Some(Ok(tables)) => Ok(tables),
       Some(Err(off)) => Err(off.clone()),
-      None => Err(Off::NotFound("Sunbird has not started".to_owned())),
+      None => Err(Off::NotFound("Sunrise has not started".to_owned())),
    }
 }
 
@@ -140,7 +140,7 @@ pub fn observe(payload: &[u8]) {
       return;
    };
    for item in items {
-      if let phoenix_wire::DispatchEvent::Host {
+      if let sunrise_wire::DispatchEvent::Host {
          event: got, args, ..
       } = item.event
          && got == event

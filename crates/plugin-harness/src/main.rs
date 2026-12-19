@@ -15,7 +15,7 @@
 //! prints every platform call it made.
 //!
 //! `plugin-harness probe <host:port>` asks a running client's debug shell,
-//! with its token in `SUNBIRD_DEBUG_TOKEN`: every hook landed, every plugin
+//! with its token in `SUNRISE_DEBUG_TOKEN`: every hook landed, every plugin
 //! that is on started, and the rows of the client's cache the plugins read
 //! still parse as the rows the harness's Discord writes. It only reads, and
 //! exits 1 when one of them does not hold.
@@ -54,7 +54,7 @@ use misstep::{
    ResultExt,
    bail,
 };
-use phoenix_runtime::PluginState;
+use sunrise_runtime::PluginState;
 use plugin_harness::{
    Host,
    Live,
@@ -87,8 +87,8 @@ fn main() -> misstep::Result<ExitCode> {
       },
       [live, shell, data, fake, client, canary] if live == "live" => {
          let canary = fs::read(canary).with_context(|| canary.clone())?;
-         let seed = match env::var("SUNBIRD_LIVE_SEED") {
-            Ok(seed) => seed.parse::<u64>().context("SUNBIRD_LIVE_SEED is not a number")?,
+         let seed = match env::var("SUNRISE_LIVE_SEED") {
+            Ok(seed) => seed.parse::<u64>().context("SUNRISE_LIVE_SEED is not a number")?,
             // The same messages every run, so a change is never failed by ones it did not meet.
             Err(_) => 1,
          };
@@ -142,7 +142,7 @@ enum Probe {
 
 /// Probes the client whose debug shell is at `shell`.
 fn live(shell: &str, probe: &Probe) -> misstep::Result<ExitCode> {
-   let token = env::var("SUNBIRD_DEBUG_TOKEN").context("SUNBIRD_DEBUG_TOKEN is not set")?;
+   let token = env::var("SUNRISE_DEBUG_TOKEN").context("SUNRISE_DEBUG_TOKEN is not set")?;
    let token = token.trim();
    let report = match probe {
       Probe::Shapes => plugin_harness::probe(shell, token)?,

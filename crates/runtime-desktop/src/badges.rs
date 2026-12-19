@@ -22,8 +22,8 @@ use std::{
    sync::OnceLock,
 };
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::locate;
+use sunrise_hook::image::Image;
+use sunrise_sigs::locate;
 
 use crate::gpui;
 

@@ -25,7 +25,7 @@
 set -eu
 
 dist=${1:-}
-repo=${GITHUB_REPOSITORY:-sunbird-tools/sunbird}
+repo=${GITHUB_REPOSITORY:-sunbird-tools/sunrise}
 [ -n "$dist" ] || { echo "usage: $0 <dist>" >&2; exit 1; }
 fields='[.tag_name, .draft, .prerelease, any(.assets[]; .name == "site.tar.gz")] | map(tostring) | @tsv'
 

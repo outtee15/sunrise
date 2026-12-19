@@ -211,7 +211,7 @@ pub fn is_supported() -> bool {
    hook::installed()
 }
 
-pub fn install(image: &phoenix_hook::image::Image<'static>, ix: &crate::located::LazyIndex<'_>) {
+pub fn install(image: &sunrise_hook::image::Image<'static>, ix: &crate::located::LazyIndex<'_>) {
    hook::install(image, ix);
    #[cfg(windows)]
    match dwrite::fall_back_to_japanese() {
@@ -416,7 +416,7 @@ mod dwrite {
 
          let slot = (*factory).add(18) as usize;
          let _ = ORIGINAL.set(method(factory, 18));
-         phoenix_hook::image::swap_words(&[(slot, create_text_layout as *const () as usize)])
+         sunrise_hook::image::swap_words(&[(slot, create_text_layout as *const () as usize)])
             .map_err(|err| err.to_string())?;
       }
       Ok(())
@@ -659,8 +659,8 @@ mod hook {
       },
    };
 
-   use phoenix_hook::image::Image;
-   use phoenix_sigs::locate;
+   use sunrise_hook::image::Image;
+   use sunrise_sigs::locate;
 
    use super::{
       FONTS,
@@ -839,7 +839,7 @@ mod tests {
 
    #[test]
    fn a_font_file_over_the_cap_is_refused() {
-      let path = std::env::temp_dir().join(format!("sunbird-large-font-{}", std::process::id()));
+      let path = std::env::temp_dir().join(format!("sunrise-large-font-{}", std::process::id()));
       let file = std::fs::File::create(&path).expect("font file");
       file.set_len(LARGEST + 1).expect("sparse file");
       let refused = load(&path).expect_err("over the cap");

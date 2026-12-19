@@ -1,5 +1,5 @@
 //! The `native-titlebar` tweak: Discord's window asks the compositor for its
-//! titlebar and frame ([`phoenix_sigs::locate::titlebar`]).
+//! titlebar and frame ([`sunrise_sigs::locate::titlebar`]).
 //!
 //! GPUI asks each backend's `request_decorations` for client-side decorations
 //! when it opens the window. Asked server-side instead, a compositor with
@@ -20,8 +20,8 @@ use std::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::locate::titlebar;
+use sunrise_hook::image::Image;
+use sunrise_sigs::locate::titlebar;
 
 /// `request_decorations(&self, WindowDecorations)`.
 type RequestFn = unsafe extern "C" fn(*const c_void, u8);

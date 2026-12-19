@@ -87,11 +87,11 @@ let
         ]
         ++ map files selected
         ++ lib.optional config ../.cargo
-        ++ lib.optional (has "phoenix-hook") ../crates/platform.rs
-        ++ lib.optional (has "phoenix-runtime") ../wit
-        ++ lib.optional (has "phoenix-runtime-desktop") ../crates/inject
-        ++ lib.optional (has "phoenix-inject") ../crates/loader/winres.rs
-        ++ lib.optional (tests && has "phoenix-themes") ../docs/element-rules.md
+        ++ lib.optional (has "sunrise-hook") ../crates/platform.rs
+        ++ lib.optional (has "sunrise-runtime") ../wit
+        ++ lib.optional (has "sunrise-runtime-desktop") ../crates/inject
+        ++ lib.optional (has "sunrise-inject") ../crates/loader/winres.rs
+        ++ lib.optional (tests && has "sunrise-themes") ../docs/element-rules.md
         ++
           lib.optionals (has "plugin-harness" && builtins.pathExists ../crates/plugin-harness/src/calls.rs)
             [

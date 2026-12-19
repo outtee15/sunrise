@@ -1,7 +1,7 @@
 //! The Plugins tab: one toolbar for search, install and bulk actions, then an
 //! equal-height card grid.
 
-use phoenix_runtime::PluginInfo;
+use sunrise_runtime::PluginInfo;
 
 use super::{
    Action,
@@ -99,10 +99,10 @@ fn bulk_links(b: &Builder) -> RawDiv {
    links
 }
 
-/// Shows Sunbird's plugins folder in the file manager. The opener waits for
+/// Shows Sunrise's plugins folder in the file manager. The opener waits for
 /// its child, so it runs off Discord's UI thread.
 pub(super) fn open_folder() {
-   let Some(dir) = phoenix_runtime::state().map(phoenix_runtime::State::plugins_dir) else {
+   let Some(dir) = sunrise_runtime::state().map(sunrise_runtime::State::plugins_dir) else {
       return;
    };
    std::thread::spawn(move || crate::gpui_theme::open_dir(&dir));
@@ -111,19 +111,19 @@ pub(super) fn open_folder() {
 /// Copies the plugin list to the clipboard, as there is no save dialog to
 /// write it with.
 pub(super) fn export_list() {
-   let copied = phoenix_runtime::plugin_list::export()
+   let copied = sunrise_runtime::plugin_list::export()
       .map_err(|err| err.to_string())
-      .and_then(|json| phoenix_ui_desktop::copy(&json).map_err(|err| err.to_string()));
+      .and_then(|json| sunrise_ui_desktop::copy(&json).map_err(|err| err.to_string()));
    match copied {
       Ok(()) => {
-         phoenix_ui_desktop::toast(&format!(
+         sunrise_ui_desktop::toast(&format!(
             "Copied your plugin list, paste it into {} to share it",
-            phoenix_runtime::plugin_list::FILE_NAME
+            sunrise_runtime::plugin_list::FILE_NAME
          ));
       },
       Err(err) => {
-         log::warn!("sunbird settings: export plugin list: {err}");
-         phoenix_ui_desktop::toast(&format!("Export failed: {err}"));
+         log::warn!("sunrise settings: export plugin list: {err}");
+         sunrise_ui_desktop::toast(&format!("Export failed: {err}"));
       },
    }
 }
@@ -131,24 +131,24 @@ pub(super) fn export_list() {
 /// Applies a plugin list the user picks. The picker and the import's dialog
 /// both wait, so it runs off Discord's UI thread.
 pub(super) fn import_list() {
-   let Some(path) = phoenix_ui_desktop::pick_path(&phoenix_ui_desktop::Pick::PLUGIN_LIST) else {
+   let Some(path) = sunrise_ui_desktop::pick_path(&sunrise_ui_desktop::Pick::PLUGIN_LIST) else {
       return;
    };
    let imported = std::fs::read(&path)
       .map_err(|err| err.to_string())
       .and_then(|bytes| {
-         phoenix_runtime::plugin_list::import(&bytes).map_err(|err| err.to_string())
+         sunrise_runtime::plugin_list::import(&bytes).map_err(|err| err.to_string())
       });
    match imported {
       Ok(Some(done)) => {
-         log::info!("sunbird settings: {done}");
-         phoenix_ui_desktop::toast(&done.to_string());
+         log::info!("sunrise settings: {done}");
+         sunrise_ui_desktop::toast(&done.to_string());
          crate::settings::refresh();
       },
       Ok(None) => {},
       Err(err) => {
-         log::warn!("sunbird settings: import plugin list: {err}");
-         phoenix_ui_desktop::toast(&format!("Import failed: {err}"));
+         log::warn!("sunrise settings: import plugin list: {err}");
+         sunrise_ui_desktop::toast(&format!("Import failed: {err}"));
       },
    }
 }
@@ -164,7 +164,7 @@ fn toolbar_actions(b: &Builder) -> RawDiv {
    ];
    let mut actions = b.h_row(2.0, false);
    for (icon, label, action) in tools {
-      let id = format!("sunbird-tool-{icon}");
+      let id = format!("sunrise-tool-{icon}");
       if let Some(mut tool) = b.tool_button(&id, icon, label, b.theme.muted, action) {
          b.push_any(&mut actions, &mut tool);
       }
@@ -202,7 +202,7 @@ fn card(b: &Builder, plugin: &PluginInfo) -> RawDiv {
       (GEAR_SVG, "\u{2699}", "Settings")
    };
    if let Some(mut icon) = b.icon_button(
-      &format!("sunbird-plugin-open-{}", plugin.name),
+      &format!("sunrise-plugin-open-{}", plugin.name),
       svg,
       fallback,
       label,
@@ -215,7 +215,7 @@ fn card(b: &Builder, plugin: &PluginInfo) -> RawDiv {
       controls = b.push_div(
          controls,
          b.switch_row(
-            &format!("sunbird-plugin-{}", plugin.name),
+            &format!("sunrise-plugin-{}", plugin.name),
             "",
             None,
             plugin.state.is_on(),

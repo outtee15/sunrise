@@ -4,7 +4,7 @@ use std::collections::{
    HashSet,
 };
 
-use phoenix_hook::image::Image;
+use sunrise_hook::image::Image;
 
 use crate::{
    Found,
@@ -636,7 +636,7 @@ fn table_entries<'image>(
 
 #[test]
 fn session_table_can_use_a_later_copy_of_its_seed() {
-   use phoenix_hook::image::{Format, Segment};
+   use sunrise_hook::image::{Format, Segment};
    use crate::index::test_image::{BASE, image};
 
    let mut text = vec![0xC3; 2];

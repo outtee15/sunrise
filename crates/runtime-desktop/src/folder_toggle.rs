@@ -27,8 +27,8 @@ use std::{
    },
 };
 
-use phoenix_runtime::FolderAct;
-use phoenix_sigs::locate::{
+use sunrise_runtime::FolderAct;
+use sunrise_sigs::locate::{
    folder_toggle::{
       FolderToggle,
       Selected,

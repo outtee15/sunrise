@@ -7,7 +7,7 @@ use std::sync::{
    PoisonError,
 };
 
-use phoenix_sigs::locate::{
+use sunrise_sigs::locate::{
    CodePatch,
    apply_all,
    profile_roles,
@@ -57,7 +57,7 @@ pub fn release() {
 }
 
 fn write(patches: &[CodePatch], on: bool) -> bool {
-   let Some(state) = phoenix_runtime::state() else {
+   let Some(state) = sunrise_runtime::state() else {
       return false;
    };
    // SAFETY: each patch is one x86 byte, two bytes inside an aligned word, or

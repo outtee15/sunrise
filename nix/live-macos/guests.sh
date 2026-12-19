@@ -2,7 +2,7 @@
 # Boots a Tart guest for each live check that asks for one. Virtualization.framework gives a
 # guest only to a user signed in to the desktop, which a nix build's user never is, so a Mac
 # that builds the check runs this as a LaunchAgent of its signed-in user, with tart on PATH and
-# TART_HOME=/Users/Shared/sunbird-live, and advertises the system feature tart-guests.
+# TART_HOME=/Users/Shared/sunrise-live, and advertises the system feature tart-guests.
 set -u
 asks=$TART_HOME/asks
 mkdir -p "$asks"

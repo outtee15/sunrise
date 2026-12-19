@@ -3,7 +3,7 @@ use std::{
    collections::HashMap,
 };
 
-use sunbird::plugin::{
+use sunrise::plugin::{
    discord::get,
    host::{
       defer,
@@ -27,13 +27,13 @@ use sunbird::plugin::{
       decorate,
    },
 };
-use sunbird_sdk::{
+use sunrise_sdk::{
    Decoration,
    USER_SETTINGS,
    UserSettings,
 };
 
-#[derive(Clone, Copy, sunbird_sdk::Tag)]
+#[derive(Clone, Copy, sunrise_sdk::Tag)]
 enum Hook {
    Tooltip,
 }
@@ -230,7 +230,7 @@ async fn fetch() -> Result<(), String> {
 
 struct MemberCount;
 
-#[sunbird_sdk::plugin(
+#[sunrise_sdk::plugin(
    platform: "desktop",
    grants: [discord_read, gateway],
    description: "Shows how many members a server has, and how many are online, in its tooltip in the server list",

@@ -1,4 +1,4 @@
-use phoenix_runtime::Tweak;
+use sunrise_runtime::Tweak;
 use plugin_harness::scenario;
 
 scenario!(hides_both_counts_until_one_is_switched_off, |app| {

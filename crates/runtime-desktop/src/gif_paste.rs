@@ -9,8 +9,8 @@ use std::sync::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::locate::gif_picker;
+use sunrise_hook::image::Image;
+use sunrise_sigs::locate::gif_picker;
 
 /// `<ChatPaneView as PanePickers>::chat_send_gif_link(&mut self, _, link:
 /// String, ...)`, the link passed by pointer and dropped by the send. Eight

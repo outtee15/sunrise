@@ -1,5 +1,5 @@
-//! `launcher.conf` in Sunbird's home: `key=value` lines that the launchers
-//! read too (`crates/inject`, `scripts/sunbird-{linux,macos}.sh`), so it stays
+//! `launcher.conf` in Sunrise's home: `key=value` lines that the launchers
+//! read too (`crates/inject`, `scripts/sunrise-{linux,macos}.sh`), so it stays
 //! plain enough for `/bin/sh` and needs no parser crate there.
 
 use std::{
@@ -10,8 +10,8 @@ use std::{
    },
 };
 
-use phoenix_runtime::update::Channel;
-use phoenix_ui_desktop::Autostart;
+use sunrise_runtime::update::Channel;
+use sunrise_ui_desktop::Autostart;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 // The launcher.conf keys are flags by design, apart from the channel; the
@@ -20,7 +20,7 @@ use phoenix_ui_desktop::Autostart;
 pub struct LauncherConfig {
    /// The first-launch modal was answered or dismissed.
    pub onboarded:          bool,
-   /// The OS starts Sunbird's launcher at login.
+   /// The OS starts Sunrise's launcher at login.
    pub auto_start:         bool,
    /// Windows opens Discord in the tray at login.
    pub start_minimized:    bool,
@@ -109,7 +109,7 @@ impl LauncherConfig {
 }
 
 fn path() -> Option<PathBuf> {
-   phoenix_runtime::state().map(|state| state.home.join("launcher.conf"))
+   sunrise_runtime::state().map(|state| state.home.join("launcher.conf"))
 }
 
 /// The config in `home`, for the startup paths that run before the runtime's
@@ -179,7 +179,7 @@ fn save() -> Result<(), String> {
    std::fs::write(&tmp, config.render())
       .and_then(|()| std::fs::rename(&tmp, &path))
       .map_err(|err| format!("{}: {err}", path.display()))?;
-   phoenix_ui_desktop::set_autostart(config.autostart()).map_err(|err| err.to_string())
+   sunrise_ui_desktop::set_autostart(config.autostart()).map_err(|err| err.to_string())
 }
 
 /// Saves `channel` as the one the launcher starts from next, keeping the
@@ -196,7 +196,7 @@ pub fn save_channel(channel: Channel) -> Result<(), String> {
 pub fn save_or_report() {
    if let Err(err) = save() {
       log::warn!("launcher.conf: {err}");
-      phoenix_ui_desktop::toast(&format!("Could not save Sunbird's startup settings: {err}"));
+      sunrise_ui_desktop::toast(&format!("Could not save Sunrise's startup settings: {err}"));
    }
 }
 

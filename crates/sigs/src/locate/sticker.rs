@@ -1,10 +1,10 @@
-//! The chat pane's sticker send, where `phoenix.messages.onStickerPick` sees
+//! The chat pane's sticker send, where `sunrise.messages.onStickerPick` sees
 //! a sticker the picker or autocomplete chose, and the picker's tests that
 //! keep a sticker needing Nitro from reaching it.
 
 use std::collections::BTreeSet;
 
-use phoenix_hook::arm64::Insn;
+use sunrise_hook::arm64::Insn;
 
 use crate::{
    Found,

@@ -1,4 +1,4 @@
-//! Disk storage for Sunbird's `themes/` folder and `themes.json` config.
+//! Disk storage for Sunrise's `themes/` folder and `themes.json` config.
 
 use std::{
    collections::BTreeMap,
@@ -21,7 +21,7 @@ use crate::{
    spec::ThemeSpec,
 };
 
-/// Persisted theme configuration in `<sunbird-home>/themes.json`.
+/// Persisted theme configuration in `<sunrise-home>/themes.json`.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ThemeConfig {
    #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -217,7 +217,7 @@ mod tests {
          .expect("clock")
          .as_nanos();
       let dir = std::env::temp_dir().join(format!(
-         "phoenix-themes-{tag}-{}-{stamp}",
+         "sunrise-themes-{tag}-{}-{stamp}",
          std::process::id()
       ));
       fs::create_dir_all(&dir).expect("mkdir");
@@ -316,7 +316,7 @@ mod tests {
       let css = r"
          /**
           * @name Catppuccin Dual
-          * @author Sunbird
+          * @author Sunrise
           * @version 1.0.0
           * @description Adaptive dark and light palette
           */
@@ -339,7 +339,7 @@ mod tests {
 
       let spec = ThemeSpec::parse_css(css);
       assert_eq!(spec.meta.name, "Catppuccin Dual");
-      assert_eq!(spec.meta.author.as_deref(), Some("Sunbird"));
+      assert_eq!(spec.meta.author.as_deref(), Some("Sunrise"));
       assert_eq!(spec.meta.version.as_deref(), Some("1.0.0"));
       assert_eq!(spec.radius_scale, Some(1.25));
 
@@ -478,7 +478,7 @@ mod tests {
       assert!(saved.contains(r##""bg": "#101010""##), "{saved}");
       let loaded = load_config(&cfg_path);
       assert_eq!(loaded, cfg);
-      // A config an older Sunbird wrote reads with nothing picked.
+      // A config an older Sunrise wrote reads with nothing picked.
       assert_eq!(
          serde_json::from_str::<ThemeConfig>(r#"{ "active": "ink.theme.css" }"#)
             .expect("parses")

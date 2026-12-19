@@ -145,7 +145,7 @@ mod metallib;
 #[cfg(desktop_locators)]
 pub mod select;
 
-use phoenix_hook::{
+use sunrise_hook::{
    arm64::Insn,
    image::Image,
 };
@@ -210,7 +210,7 @@ pub unsafe fn apply_all(
    image: &Image<'static>,
    patches: &[CodePatch],
    on: bool,
-) -> Result<(), phoenix_hook::Error> {
+) -> Result<(), sunrise_hook::Error> {
    let write = |patch: &CodePatch| {
       let bytes = if on { patch.patched } else { patch.shipped };
       // SAFETY: forwarded from the caller.
@@ -267,10 +267,10 @@ mod register {
 impl Frame {
    /// What `abi` builds address frame slots from.
    #[must_use]
-   pub const fn of(abi: phoenix_hook::x86::Abi) -> Self {
+   pub const fn of(abi: sunrise_hook::x86::Abi) -> Self {
       match abi {
-         phoenix_hook::x86::Abi::Win64 => Self::Reg(iced_x86::Register::RBP),
-         phoenix_hook::x86::Abi::SysV => Self::Stack,
+         sunrise_hook::x86::Abi::Win64 => Self::Reg(iced_x86::Register::RBP),
+         sunrise_hook::x86::Abi::SysV => Self::Stack,
       }
    }
 
@@ -503,7 +503,7 @@ pub(crate) fn copies(ix: &Index<'_>, steps: &[Step], regs: &[Regs]) -> Vec<Copie
       .filter_map(|(at, step)| {
          // PE arm64 links `memcpy` in, and its frames keep a -2 in `x2` for
          // the unwinder's state slot across calls.
-         if ix.image.format == phoenix_hook::image::Format::Pe
+         if ix.image.format == sunrise_hook::image::Format::Pe
             && matches!(step.native, Native::Arm64(_))
             && let Op::Call(target) | Op::Jump(target) = step.op
             && !ix.is_block_copy(target)
@@ -555,7 +555,7 @@ pub struct Locator {
 #[cfg(desktop_locators)]
 const fn redraw_desktop(ix: &Index<'_>) -> bool {
    use crate::index::Isa;
-   use phoenix_hook::image::Format;
+   use sunrise_hook::image::Format;
    matches!(ix.isa, Isa::X86_64 { .. })
       || matches!((ix.isa, ix.image.format), (Isa::Aarch64, Format::MachO))
 }
@@ -563,8 +563,8 @@ const fn redraw_desktop(ix: &Index<'_>) -> bool {
 /// Where element rules run: the targets their locators are checked on.
 #[cfg(desktop_locators)]
 #[must_use]
-pub const fn elements_target(isa: Isa, format: phoenix_hook::image::Format) -> bool {
-   use phoenix_hook::image::Format;
+pub const fn elements_target(isa: Isa, format: sunrise_hook::image::Format) -> bool {
+   use sunrise_hook::image::Format;
    matches!(
       (isa, format),
       (Isa::Aarch64, Format::MachO)
@@ -577,7 +577,7 @@ pub const fn elements_target(isa: Isa, format: phoenix_hook::image::Format) -> b
 /// and friend rows are hooked, and a note elsewhere.
 #[cfg(desktop_locators)]
 fn on_profiles_target(ix: &Index<'_>, found: impl FnOnce() -> Found<String>) -> Found<String> {
-   use phoenix_hook::image::Format;
+   use sunrise_hook::image::Format;
    match (ix.isa, ix.image.format) {
       (Isa::X86_64 { .. }, Format::Pe | Format::Elf) => found(),
       (Isa::Aarch64, _) => Ok("not located on arm64".to_owned()),
@@ -1125,7 +1125,7 @@ pub const LOCATORS: &[Locator] = &[
       families: DESKTOP,
       // Only Linux builds have the playback allowlist.
       run:      |ix| {
-         if ix.image.format == phoenix_hook::image::Format::Elf {
+         if ix.image.format == sunrise_hook::image::Format::Elf {
             video::video_fallbacks(ix).map(|found| format!("{found:x?}"))
          } else {
             Ok("not a Linux build".to_owned())
@@ -1137,7 +1137,7 @@ pub const LOCATORS: &[Locator] = &[
       name:     "video HTTP source check",
       families: DESKTOP,
       run:      |ix| {
-         if ix.image.format == phoenix_hook::image::Format::Elf
+         if ix.image.format == sunrise_hook::image::Format::Elf
             && matches!(ix.isa, crate::index::Isa::X86_64 { win64: false })
          {
             video::http_source_check(ix).map(|patch| format!("{patch:x?}"))
@@ -1229,7 +1229,7 @@ pub const LOCATORS: &[Locator] = &[
       name:     "wheel line height",
       families: DESKTOP,
       run:      |ix| {
-         if ix.image.format != phoenix_hook::image::Format::Elf {
+         if ix.image.format != sunrise_hook::image::Format::Elf {
             Ok(wheel::LINUX_ONLY.to_owned())
          } else if ix.isa == crate::index::Isa::Aarch64 {
             Ok(wheel::X86_ONLY.to_owned())
@@ -1243,7 +1243,7 @@ pub const LOCATORS: &[Locator] = &[
       name:     "window decorations",
       families: DESKTOP,
       run:      |ix| {
-         if ix.image.format != phoenix_hook::image::Format::Elf {
+         if ix.image.format != sunrise_hook::image::Format::Elf {
             return Ok(titlebar::LINUX_ONLY.to_owned());
          }
          let found = titlebar::decorations(ix)?;
@@ -1308,7 +1308,7 @@ pub const LOCATORS: &[Locator] = &[
       name:     "GPUI shortcuts",
       families: DESKTOP,
       run:      |ix| {
-         if ix.image.format == phoenix_hook::image::Format::MachO
+         if ix.image.format == sunrise_hook::image::Format::MachO
             || matches!(ix.isa, crate::index::Isa::X86_64 { .. })
          {
             gpui::keystroke_dispatch(ix).map(|found| {
@@ -1327,7 +1327,7 @@ pub const LOCATORS: &[Locator] = &[
       name:     "window validation",
       families: DESKTOP,
       run:      |ix| {
-         if ix.image.format == phoenix_hook::image::Format::Pe {
+         if ix.image.format == sunrise_hook::image::Format::Pe {
             gpui::window_validation(ix).map(|offset| format!("+{offset:#x}"))
          } else {
             Ok("not a Windows build".to_owned())
@@ -1533,7 +1533,7 @@ pub const LOCATORS: &[Locator] = &[
       name:     "GPUI linux loop",
       families: DESKTOP,
       run:      |ix| {
-         if ix.image.format == phoenix_hook::image::Format::Elf
+         if ix.image.format == sunrise_hook::image::Format::Elf
             && matches!(ix.isa, crate::index::Isa::X86_64 { win64: false })
          {
             gpui::linux_event_loop(ix).map(|found| format!("{found:x?}"))
@@ -1670,7 +1670,7 @@ pub const LOCATORS: &[Locator] = &[
       families: DESKTOP,
       run:      |ix| {
          if matches!(ix.isa, crate::index::Isa::X86_64 { .. })
-            && ix.image.format != phoenix_hook::image::Format::MachO
+            && ix.image.format != sunrise_hook::image::Format::MachO
          {
             frames::window_frames(ix).and_then(|found| {
                Ok(format!(
@@ -3632,7 +3632,7 @@ pub fn hookable(ix: &Index<'_>, func: usize) -> Found<String> {
 /// trampoline, or why it cannot.
 #[cfg(desktop_locators)]
 pub fn entry_moved(image: &Image<'_>, func: usize) -> Found<usize> {
-   phoenix_hook::x86::displaced(image, func)
+   sunrise_hook::x86::displaced(image, func)
       .map(|displaced| displaced.iter().map(iced_x86::Instruction::len).sum())
       .map_err(|err| format!("{func:#x}: {err}"))
 }
@@ -3876,7 +3876,7 @@ mod tests {
       let date = |release: &str| {
          let mut bytes = format!("sentry.io/451discord-desktop-phoenix@{release}").into_bytes();
          bytes.resize(bytes.len() + 64, 0);
-         build_date(&image(phoenix_hook::image::Format::Pe, bytes))
+         build_date(&image(sunrise_hook::image::Format::Pe, bytes))
       };
       assert_eq!(
          date("0.1.0-dev.20261209223016.g5738c3c+integrated1796856434236").as_deref(),
@@ -3916,7 +3916,7 @@ mod tests {
    fn islands_hand_over_the_frame() {
       let text = |frame: Frame, arg: Register| {
          let code = frame.island(arg);
-         let lines = phoenix_hook::x86::disasm(&code, 0, usize::MAX);
+         let lines = sunrise_hook::x86::disasm(&code, 0, usize::MAX);
          assert_eq!(lines.iter().map(|line| line.len).sum::<usize>(), code.len());
          lines
             .into_iter()

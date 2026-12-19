@@ -1128,12 +1128,12 @@ dependencies = [
  "memchr",
  "misstep",
  "object 0.41.0",
- "phoenix-sigs",
- "phoenix-wire",
  "rsa",
  "serde",
  "serde_json",
  "sha2 0.11.3",
+ "sunrise-sigs",
+ "sunrise-wire",
 ]
 
 [[package]]
@@ -1153,157 +1153,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a6305423e0e7738146434843d1694d621cce767262b2a86910beab705e4493d9"
 dependencies = [
  "base64ct",
-]
-
-[[package]]
-name = "phoenix-hook"
-version = "0.8.5"
-dependencies = [
- "flub",
- "iced-x86",
- "libc",
- "memchr",
- "sunhook-sys",
-]
-
-[[package]]
-name = "phoenix-inject"
-version = "0.8.5"
-dependencies = [
- "brotli-decompressor",
- "crc32fast",
- "misstep",
- "sha2 0.11.3",
- "tar",
-]
-
-[[package]]
-name = "phoenix-loader"
-version = "0.8.5"
-dependencies = [
- "android_logger",
- "base64",
- "libc",
- "log",
- "misstep",
- "phoenix-runtime",
- "phoenix-runtime-desktop",
- "phoenix-runtime-mobile",
- "phoenix-sigs",
- "serde_json",
- "zip",
-]
-
-[[package]]
-name = "phoenix-runtime"
-version = "0.8.5"
-dependencies = [
- "base64",
- "crc32fast",
- "flub",
- "futures",
- "libc",
- "log",
- "phoenix-hook",
- "phoenix-sigs",
- "regress",
- "rquickjs",
- "rusqlite",
- "semver",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "wasmparser 0.264.0",
- "wasmtime",
-]
-
-[[package]]
-name = "phoenix-runtime-desktop"
-version = "0.8.5"
-dependencies = [
- "brotli-decompressor",
- "crc32fast",
- "libc",
- "log",
- "phoenix-hook",
- "phoenix-runtime",
- "phoenix-sigs",
- "phoenix-themes",
- "phoenix-ui-desktop",
- "rquickjs",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "tar",
-]
-
-[[package]]
-name = "phoenix-runtime-mobile"
-version = "0.8.5"
-dependencies = [
- "base64",
- "flub",
- "jni-sys",
- "libc",
- "log",
- "memchr",
- "patcher",
- "phoenix-hook",
- "phoenix-runtime",
- "phoenix-sigs",
- "phoenix-themes",
- "phoenix-ui-mobile",
- "phoenix-wire",
- "rquickjs",
- "serde",
- "serde_json",
- "sha2 0.11.3",
-]
-
-[[package]]
-name = "phoenix-sigs"
-version = "0.8.5"
-dependencies = [
- "flub",
- "iced-x86",
- "memchr",
- "object 0.41.0",
- "phoenix-hook",
- "serde",
-]
-
-[[package]]
-name = "phoenix-themes"
-version = "0.8.5"
-dependencies = [
- "flub",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "phoenix-ui-desktop"
-version = "0.8.5"
-dependencies = [
- "flub",
- "log",
-]
-
-[[package]]
-name = "phoenix-ui-mobile"
-version = "0.8.5"
-dependencies = [
- "flub",
- "phoenix-wire",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "phoenix-wire"
-version = "0.8.5"
-dependencies = [
- "flub",
 ]
 
 [[package]]
@@ -1346,15 +1195,15 @@ dependencies = [
  "flub",
  "libc",
  "misstep",
- "phoenix-hook",
- "phoenix-runtime",
- "phoenix-sigs",
  "rquickjs",
  "rusqlite",
  "serde",
  "serde_ignored",
  "serde_json",
  "sha1_smol",
+ "sunrise-hook",
+ "sunrise-runtime",
+ "sunrise-sigs",
 ]
 
 [[package]]
@@ -1799,12 +1648,12 @@ name = "sigscan"
 version = "0.8.5"
 dependencies = [
  "misstep",
- "phoenix-hook",
- "phoenix-sigs",
- "phoenix-themes",
  "pound",
  "serde",
  "serde_json",
+ "sunrise-hook",
+ "sunrise-sigs",
+ "sunrise-themes",
 ]
 
 [[package]]
@@ -1848,9 +1697,9 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 name = "stand-in"
 version = "0.8.5"
 dependencies = [
- "phoenix-sigs",
  "serde",
  "serde_json",
+ "sunrise-sigs",
 ]
 
 [[package]]
@@ -1862,16 +1711,130 @@ dependencies = [
 ]
 
 [[package]]
-name = "sunbird-sdk"
+name = "sunhook-sys"
+version = "0.1.0"
+source = "git+https://github.com/sunbird-tools/sunhook#728582a3ea921bc6fa11ca270e015eb7ab9f5872"
+dependencies = [
+ "cc",
+ "libc",
+]
+
+[[package]]
+name = "sunrise-hook"
 version = "0.8.5"
 dependencies = [
- "sunbird-sdk-macros",
+ "flub",
+ "iced-x86",
+ "libc",
+ "memchr",
+ "sunhook-sys",
+]
+
+[[package]]
+name = "sunrise-inject"
+version = "0.8.5"
+dependencies = [
+ "brotli-decompressor",
+ "crc32fast",
+ "misstep",
+ "sha2 0.11.3",
+ "tar",
+]
+
+[[package]]
+name = "sunrise-loader"
+version = "0.8.5"
+dependencies = [
+ "android_logger",
+ "base64",
+ "libc",
+ "log",
+ "misstep",
+ "serde_json",
+ "sunrise-runtime",
+ "sunrise-runtime-desktop",
+ "sunrise-runtime-mobile",
+ "sunrise-sigs",
+ "zip",
+]
+
+[[package]]
+name = "sunrise-runtime"
+version = "0.8.5"
+dependencies = [
+ "base64",
+ "crc32fast",
+ "flub",
+ "futures",
+ "libc",
+ "log",
+ "regress",
+ "rquickjs",
+ "rusqlite",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "sunrise-hook",
+ "sunrise-sigs",
+ "wasmparser 0.264.0",
+ "wasmtime",
+]
+
+[[package]]
+name = "sunrise-runtime-desktop"
+version = "0.8.5"
+dependencies = [
+ "brotli-decompressor",
+ "crc32fast",
+ "libc",
+ "log",
+ "rquickjs",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "sunrise-hook",
+ "sunrise-runtime",
+ "sunrise-sigs",
+ "sunrise-themes",
+ "sunrise-ui-desktop",
+ "tar",
+]
+
+[[package]]
+name = "sunrise-runtime-mobile"
+version = "0.8.5"
+dependencies = [
+ "base64",
+ "flub",
+ "jni-sys",
+ "libc",
+ "log",
+ "memchr",
+ "patcher",
+ "rquickjs",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "sunrise-hook",
+ "sunrise-runtime",
+ "sunrise-sigs",
+ "sunrise-themes",
+ "sunrise-ui-mobile",
+ "sunrise-wire",
+]
+
+[[package]]
+name = "sunrise-sdk"
+version = "0.8.5"
+dependencies = [
+ "sunrise-sdk-macros",
  "talc",
  "wit-bindgen",
 ]
 
 [[package]]
-name = "sunbird-sdk-macros"
+name = "sunrise-sdk-macros"
 version = "0.8.5"
 dependencies = [
  "proc-macro2",
@@ -1882,12 +1845,49 @@ dependencies = [
 ]
 
 [[package]]
-name = "sunhook-sys"
-version = "0.1.0"
-source = "git+https://github.com/sunbird-tools/sunhook#728582a3ea921bc6fa11ca270e015eb7ab9f5872"
+name = "sunrise-sigs"
+version = "0.8.5"
 dependencies = [
- "cc",
- "libc",
+ "flub",
+ "iced-x86",
+ "memchr",
+ "object 0.41.0",
+ "serde",
+ "sunrise-hook",
+]
+
+[[package]]
+name = "sunrise-themes"
+version = "0.8.5"
+dependencies = [
+ "flub",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "sunrise-ui-desktop"
+version = "0.8.5"
+dependencies = [
+ "flub",
+ "log",
+]
+
+[[package]]
+name = "sunrise-ui-mobile"
+version = "0.8.5"
+dependencies = [
+ "flub",
+ "serde",
+ "serde_json",
+ "sunrise-wire",
+]
+
+[[package]]
+name = "sunrise-wire"
+version = "0.8.5"
+dependencies = [
+ "flub",
 ]
 
 [[package]]

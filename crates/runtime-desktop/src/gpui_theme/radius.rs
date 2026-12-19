@@ -3,8 +3,8 @@ use std::sync::{
    atomic::AtomicBool,
 };
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::locate::mana_theme::SceneDraw;
+use sunrise_hook::image::Image;
+use sunrise_sigs::locate::mana_theme::SceneDraw;
 
 use crate::gpui_theme::geometry::{
    QUAD_SIZE,
@@ -27,7 +27,7 @@ struct NativeDraw(usize);
 #[cfg(any(x86_desktop, arm64_desktop))]
 impl NativeDraw {
    fn enter(renderer: usize) -> Self {
-      phoenix_runtime::native::draw(renderer, true);
+      sunrise_runtime::native::draw(renderer, true);
       Self(renderer)
    }
 }
@@ -35,7 +35,7 @@ impl NativeDraw {
 #[cfg(any(x86_desktop, arm64_desktop))]
 impl Drop for NativeDraw {
    fn drop(&mut self) {
-      phoenix_runtime::native::draw(self.0, false);
+      sunrise_runtime::native::draw(self.0, false);
    }
 }
 
@@ -444,7 +444,7 @@ mod tests {
       assert_eq!(quads, original);
    }
 
-   // A Sunbird dialog's 1px outline over a transparent fill at its native 12px
+   // A Sunrise dialog's 1px outline over a transparent fill at its native 12px
    // radius, as GPUI split it on Windows.
    const CARD: [f32; 4] = [189.0, 277.0, 680.0, 340.0];
    const OUTLINE: [[f32; 4]; 4] = [

@@ -903,7 +903,7 @@ fn reads(ix: &Index<'_>, func: &Func<'_>) -> Vec<usize> {
 
 #[cfg(test)]
 mod tests {
-   use phoenix_hook::image::{
+   use sunrise_hook::image::{
       Format,
       FunctionStarts,
    };

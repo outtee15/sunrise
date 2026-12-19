@@ -58,8 +58,8 @@ use std::{
    time::Instant,
 };
 
-use phoenix_runtime::PageNode;
-use phoenix_ui_mobile::{
+use sunrise_runtime::PageNode;
+use sunrise_ui_mobile::{
    Node,
    Op,
    Prop,
@@ -70,7 +70,7 @@ use phoenix_ui_mobile::{
    mirror::Mirror,
    set_prop,
 };
-use phoenix_wire::{
+use sunrise_wire::{
    Key,
    Value,
 };
@@ -336,7 +336,7 @@ enum Handler {
    BannerPress(u32),
    /// Tap on an in-app notification banner's dismiss button.
    BannerDismiss(u32),
-   /// Events on a raw JS-mounted subtree (`phoenix.ui.mount`).
+   /// Events on a raw JS-mounted subtree (`sunrise.ui.mount`).
    Mounted {
       mount:   u32,
       press:   Option<u32>,
@@ -394,7 +394,7 @@ enum SlotKind {
    Page(u32),
    /// A native top in-app notification banner attached to the root view.
    Banner(u32),
-   /// A raw JS-mounted subtree (`phoenix.ui.mount`).
+   /// A raw JS-mounted subtree (`sunrise.ui.mount`).
    Mounted(u32),
 }
 
@@ -477,11 +477,11 @@ struct Patches {
    /// Pagers whose own tab labels we color, since a plugin tab was opened:
    /// their animation stops at Phoenix's last tab and would light it up.
    static_tabs:    HashSet<i32>,
-   /// Accessibility ids hidden by `phoenix.ui.hide`, with active refcount.
+   /// Accessibility ids hidden by `sunrise.ui.hide`, with active refcount.
    hidden:         HashMap<String, usize>,
-   /// `(handle, plugin, aid)` entries for `phoenix.ui.hide`.
+   /// `(handle, plugin, aid)` entries for `sunrise.ui.hide`.
    hidden_entries: Vec<(u64, String, String)>,
-   /// Node ids on which `phoenix.ui.hide` currently holds `hidden: true`
+   /// Node ids on which `sunrise.ui.hide` currently holds `hidden: true`
    /// (`View.GONE`). Reconciled on every batch so dynamic swaps (like
    /// `"Record Voice Message"` -> `"send"` inside the same wrapper) restore
    /// visibility automatically.
@@ -492,7 +492,7 @@ struct Patches {
    banner_actions: HashMap<u32, BannerAction>,
    /// The tree drawn on each open wasm page, by page.
    trees:          HashMap<u32, pages::Shown>,
-   /// Props plugins hold on single nodes (`phoenix.ui.holdProps`).
+   /// Props plugins hold on single nodes (`sunrise.ui.holdProps`).
    holds:          Vec<held::Hold>,
    /// The views of each mounted subtree as last sent, by mount id.
    mounted:        HashMap<u32, pages::Placed>,
@@ -533,9 +533,9 @@ fn patches() -> MutexGuard<'static, Patches> {
 }
 
 /// The channel on screen and the signed-in user, from Phoenix's store.
-pub fn here() -> phoenix_runtime::Here {
+pub fn here() -> sunrise_runtime::Here {
    let context = worker::press_context(&Place::Screen);
-   phoenix_runtime::Here {
+   sunrise_runtime::Here {
       channel: context.channel_id,
       guild:   None,
       me:      context.current_user_id,
@@ -766,14 +766,14 @@ pub fn set_sticker_pickers(count: usize) {
 }
 
 /// Whether a wasm plugin takes `picker`'s presses.
-pub fn set_wasm_picker(picker: phoenix_runtime::Picker, on: bool) {
+pub fn set_wasm_picker(picker: sunrise_runtime::Picker, on: bool) {
    if on {
       ACTIVE.store(true, Ordering::Release);
    }
    let mut state = patches();
    match picker {
-      phoenix_runtime::Picker::Emoji => state.wasm_emoji = on,
-      phoenix_runtime::Picker::Sticker => state.wasm_stickers = on,
+      sunrise_runtime::Picker::Emoji => state.wasm_emoji = on,
+      sunrise_runtime::Picker::Sticker => state.wasm_stickers = on,
    }
    let unlocked = state.takes_emoji();
    drop(state);

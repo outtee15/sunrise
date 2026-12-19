@@ -1,5 +1,5 @@
 //! Wheel scrolling in the message and DM lists at GPUI's own line height, for
-//! the `wheel-line-height` tweak ([`phoenix_sigs::locate::wheel`]).
+//! the `wheel-line-height` tweak ([`sunrise_sigs::locate::wheel`]).
 //!
 //! GPUI scrolls Settings and its other boxes `Window::line_height()` px per
 //! wheel line, which grows with Discord's zoom, while the message list and the
@@ -22,8 +22,8 @@ use std::sync::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::locate::wheel::{
+use sunrise_hook::image::Image;
+use sunrise_sigs::locate::wheel::{
    self,
    PER_LINE,
    Wheel,
@@ -150,7 +150,7 @@ fn per_line(hooked: &Hooked, window: *mut u8) -> Option<f32> {
 }
 
 fn write(hooked: &Hooked, bits: u64) -> bool {
-   let Some(state) = phoenix_runtime::state() else {
+   let Some(state) = sunrise_runtime::state() else {
       return false;
    };
    // SAFETY: an aligned `f64` only the two handlers read, both on this

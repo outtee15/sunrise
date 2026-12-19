@@ -9,7 +9,7 @@ use std::collections::{
    HashSet,
 };
 
-use phoenix_hook::{
+use sunrise_hook::{
    arm64::{
       Insn,
       thunk_target,

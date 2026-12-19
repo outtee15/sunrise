@@ -1,4 +1,4 @@
-//! Spotify behaviors `phoenix.spotify` turns off, each a one-instruction
+//! Spotify behaviors `sunrise.spotify` turns off, each a one-instruction
 //! rewrite of `libdiscord/crates/ops-spotify` and the presence builder.
 
 use crate::{
@@ -198,7 +198,7 @@ fn reads_idle_state(before: &[Step], state: Reg) -> bool {
 }
 
 mod arm64 {
-   use phoenix_hook::arm64::Insn;
+   use sunrise_hook::arm64::Insn;
 
    use crate::index::{
       Index,

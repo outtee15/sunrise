@@ -1,11 +1,11 @@
 //! The console page and the colored log lines it shows.
 
-use phoenix_ui_mobile::{
+use sunrise_ui_mobile::{
    Prop,
    prop,
    templates,
 };
-use phoenix_wire::Value;
+use sunrise_wire::Value;
 
 use crate::{
    highlight,
@@ -34,7 +34,7 @@ const LOG_LINES: usize = 150;
 
 /// The newest kept lines, colored by part: time, `[plugin]` tag, level.
 pub fn log_lines() -> Vec<Tree> {
-   let lines = phoenix_runtime::console::lines();
+   let lines = sunrise_runtime::console::lines();
    if lines.is_empty() {
       return vec![log_line(&[(
          "Nothing logged yet".to_owned(),
@@ -48,7 +48,7 @@ pub fn log_lines() -> Vec<Tree> {
       .collect()
 }
 
-fn line_spans(line: &phoenix_runtime::console::Line) -> Vec<(String, i64)> {
+fn line_spans(line: &sunrise_runtime::console::Line) -> Vec<(String, i64)> {
    let mut spans = vec![(format!("{} ", line.time), Color::Muted.argb())];
    let body = match line.level {
       log::Level::Error => Color::Error.argb(),

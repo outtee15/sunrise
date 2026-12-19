@@ -11,7 +11,7 @@ use std::{
    ops::Range,
 };
 
-use phoenix_hook::{
+use sunrise_hook::{
    arm64::Insn,
    image::Image,
 };
@@ -718,7 +718,7 @@ fn thumb_getter(ix: &Index<'_>, at: usize) -> Option<usize> {
 mod tests {
    use std::borrow::Cow;
 
-   use phoenix_hook::image::{
+   use sunrise_hook::image::{
       DataHits,
       Format,
       Image,

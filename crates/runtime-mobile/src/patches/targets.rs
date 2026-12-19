@@ -1,4 +1,4 @@
-use phoenix_ui_mobile::{
+use sunrise_ui_mobile::{
    Node,
    Prop,
    Props,
@@ -11,7 +11,7 @@ use phoenix_ui_mobile::{
    prop,
    templates,
 };
-use phoenix_wire::Value;
+use sunrise_wire::Value;
 
 use crate::patches::{
    Contribution,
@@ -970,7 +970,7 @@ pub fn text(props: &Props, rendered: &Rendered) -> Draft {
 
 #[cfg(test)]
 mod tests {
-   use phoenix_ui_mobile::Op;
+   use sunrise_ui_mobile::Op;
 
    use super::*;
 

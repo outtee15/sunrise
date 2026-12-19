@@ -10,7 +10,7 @@ use std::sync::{
    },
 };
 
-use phoenix_runtime::FolderAct;
+use sunrise_runtime::FolderAct;
 
 #[cfg(all(target_os = "linux", x86_desktop))] use crate::wheel;
 use crate::{
@@ -304,7 +304,7 @@ fn apply(held: &[Held]) {
    }));
    folder_icons::show_plain(held.iter().any(|entry| entry.hold == Hold::PlainFolders));
    stream::unlock(held.iter().any(|entry| entry.hold == Hold::StreamQuality));
-   phoenix_runtime::discord::premium_spotify(
+   sunrise_runtime::discord::premium_spotify(
       held.iter().any(|entry| entry.hold == Hold::SpotifyPremium),
    );
    super_reactions::enable(held.iter().any(|entry| entry.hold == Hold::SuperReactions));
@@ -312,5 +312,5 @@ fn apply(held: &[Held]) {
    composer::hide_rows(held.iter().filter_map(|entry| {
       if let Hold::HiddenRow(row) = entry.hold { Some(row) } else { None }
    }));
-   phoenix_ui_desktop::take_f1(held.iter().any(|entry| entry.hold == Hold::NoF1));
+   sunrise_ui_desktop::take_f1(held.iter().any(|entry| entry.hold == Hold::NoF1));
 }

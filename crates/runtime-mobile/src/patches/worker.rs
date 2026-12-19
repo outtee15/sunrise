@@ -11,16 +11,16 @@ use std::sync::{
    },
 };
 
-use phoenix_runtime::{
+use sunrise_runtime::{
    PageEvent,
    js::Engine,
    store,
 };
-use phoenix_ui_mobile::{
+use sunrise_ui_mobile::{
    Op,
    Props,
 };
-use phoenix_wire::{
+use sunrise_wire::{
    Key,
    Value,
 };
@@ -186,12 +186,12 @@ pub enum Job {
    },
    /// Re-apply declarative `PatchTarget::List` prop patches to live lists.
    RefreshPropPatches,
-   /// Send a raw `Op::Update` requested by `phoenix.ui.update`.
+   /// Send a raw `Op::Update` requested by `sunrise.ui.update`.
    UpdateNode {
       node:  i32,
       props: Props,
    },
-   /// A view event matching one or more `phoenix.ui.onEvent` handlers.
+   /// A view event matching one or more `sunrise.ui.onEvent` handlers.
    ViewEvent {
       node:       i32,
       event:      Key,
@@ -200,7 +200,7 @@ pub enum Job {
       message_id: Option<String>,
       frame:      Option<Vec<u8>>,
    },
-   /// A node matching one or more `phoenix.ui.onNode` watchers was created.
+   /// A node matching one or more `sunrise.ui.onNode` watchers was created.
    NodeCreated {
       watchers: Vec<u64>,
       info:     NodeInfo,
@@ -299,7 +299,7 @@ pub fn run(job: Job) -> Vec<Op> {
          child,
          message,
       } => {
-         phoenix_runtime::wasm_action_press(action, Some(child), &message);
+         sunrise_runtime::wasm_action_press(action, Some(child), &message);
          Vec::new()
       },
       Job::OpenPage {
@@ -381,7 +381,7 @@ fn node_created(watchers: &[u64], info: &NodeInfo) -> Vec<Op> {
 }
 
 fn callback(call: impl FnOnce(&Engine)) -> Vec<Op> {
-   if let Some(engine) = phoenix_runtime::engine() {
+   if let Some(engine) = sunrise_runtime::engine() {
       call(&engine);
    }
    Vec::new()
@@ -440,7 +440,7 @@ fn evaluate(contribution: ContributionId, place: Place) -> Vec<Op> {
       _ => None,
    };
    let outcome = owned.or_else(|| {
-      phoenix_runtime::engine()
+      sunrise_runtime::engine()
          .and_then(|engine| ui_evaluate(&engine, contribution, &place, &context))
    });
    outcome.map_or_else(Vec::new, |outcome| {
@@ -488,7 +488,7 @@ fn decorate(contribution: ContributionId, place: Place) -> Vec<Op> {
       user_id: Some(user),
       ..UiContext::default()
    };
-   let outcome = phoenix_runtime::engine()
+   let outcome = sunrise_runtime::engine()
       .and_then(|engine| ui_evaluate(&engine, contribution, &place, &context));
    outcome.map_or_else(Vec::new, |outcome| {
       patches().evaluated(contribution, place, outcome)
@@ -497,7 +497,7 @@ fn decorate(contribution: ContributionId, place: Place) -> Vec<Op> {
 
 /// A row of Phoenix's cache by its key, as JSON.
 fn cached<T: for<'de> Deserialize<'de>>(table: &str, key: String) -> Option<T> {
-   let database = store::database(&phoenix_runtime::state()?.files_dir()).ok()?;
+   let database = store::database(&sunrise_runtime::state()?.files_dir()).ok()?;
    // `LIKE` for a message, whose key starts with a channel we do not know.
    let sql = format!("SELECT CAST(v AS TEXT) AS v FROM {table} WHERE k LIKE ? LIMIT 1");
    let rows = store::query(&database, &sql, &[key])
@@ -578,7 +578,7 @@ fn view_event(
    if message.is_some_and(|message| double_tap::tapped(node, event, payload, message)) {
       return Vec::new();
    }
-   let consumed = phoenix_runtime::engine().is_some_and(|engine| {
+   let consumed = sunrise_runtime::engine().is_some_and(|engine| {
       view::view_event(
          &engine,
          node,
@@ -634,7 +634,7 @@ struct Selected {
 /// It reads Phoenix's cache, so it runs on the worker.
 pub fn press_context(place: &Place) -> UiContext {
    let database =
-      phoenix_runtime::state().and_then(|state| store::database(&state.files_dir()).ok());
+      sunrise_runtime::state().and_then(|state| store::database(&state.files_dir()).ok());
    let rows = |sql: &str, args: &[String]| {
       let database = database.as_ref()?;
       store::query(database, sql, args)

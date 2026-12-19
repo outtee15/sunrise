@@ -5,7 +5,7 @@
 #[cfg(unix)] pub mod curl;
 #[cfg(windows)] mod winhttp;
 
-use phoenix_runtime::fetch::{
+use sunrise_runtime::fetch::{
    FetchError,
    Request,
    Response,

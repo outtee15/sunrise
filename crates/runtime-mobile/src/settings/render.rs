@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use phoenix_ui_mobile::{
+use sunrise_ui_mobile::{
    Op,
    Prop,
    Props,
@@ -10,7 +10,7 @@ use phoenix_ui_mobile::{
    prop,
    templates,
 };
-use phoenix_wire::Value;
+use sunrise_wire::Value;
 
 use crate::settings::{
    Field,
@@ -632,7 +632,7 @@ impl Settings {
          .as_ref()
          .is_some_and(|screen| screen.stack.is_empty())
       {
-         phoenix_runtime::offer_pending_restart();
+         sunrise_runtime::offer_pending_restart();
       }
       self.forget(&page.ids);
       let mut ops = self.navigator_ops();

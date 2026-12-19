@@ -6,13 +6,13 @@ use std::{
    slice,
 };
 
-use phoenix_sigs::locate::elements::IdStack;
-use phoenix_themes::elements::selector::{
+use sunrise_sigs::locate::elements::IdStack;
+use sunrise_themes::elements::selector::{
    Level,
    NameSet,
 };
 
-use phoenix_hook::image::Image;
+use sunrise_hook::image::Image;
 
 use crate::gpui::SharedString;
 

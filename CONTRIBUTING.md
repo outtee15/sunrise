@@ -16,13 +16,13 @@ There are two ways to send a change.
 Sign in at review.sunbird.tools with GitHub. Add an SSH key under Settings (the GitHub sign-in can import yours), or generate an HTTP password there.
 
 ```sh
-jj git remote add gerrit ssh://<github user>@review-ssh.sunbird.tools:67/sunbird-tools/sunbird
+jj git remote add gerrit ssh://<github user>@review-ssh.sunbird.tools:67/sunbird-tools/sunrise
 jj config set --repo gerrit.default-remote gerrit
 jj config set --repo gerrit.default-remote-branch main
 jj gerrit upload -r <rev>
 ```
 
-Over HTTPS the remote is `https://review.sunbird.tools/a/sunbird-tools/sunbird`, with the HTTP password from Settings. Gerrit needs a `Change-Id` trailer on every commit, and `jj gerrit upload` adds one when it is missing. With Git, install the [commit-msg hook](https://review.sunbird.tools/tools/hooks/commit-msg) and push with `git push gerrit HEAD:refs/for/main`.
+Over HTTPS the remote is `https://review.sunbird.tools/a/sunbird-tools/sunrise`, with the HTTP password from Settings. Gerrit needs a `Change-Id` trailer on every commit, and `jj gerrit upload` adds one when it is missing. With Git, install the [commit-msg hook](https://review.sunbird.tools/tools/hooks/commit-msg) and push with `git push gerrit HEAD:refs/for/main`.
 
 To update a change, amend the commit and upload again. The `Change-Id` trailer ties the new patchset to the existing change.
 
@@ -36,7 +36,7 @@ A rebase rewrites the commit, so a signed commit that Gerrit rebases lands unsig
 
 Changes can be tested on the `prerelease` branch before they reach `main`. Maintainers push it straight to GitHub rather than through Gerrit. Each push is built, its site archive is attached to the rolling `prerelease-build` GitHub release, and the site then serves it on the prerelease update channel. Changes reach `main` through Gerrit as usual and ship in the next release.
 
-To try prereleases, turn on Prerelease Channel in Sunbird's Updater tab on desktop and restart Discord, or Update channel in Sunbird's settings on Android and tap Update. If a prerelease won't start, switch back without the app: run the installer again with `--channel stable` (`curl -fsSL https://assets.sunbird.tools/plugins/sunbird-linux.sh | sh -s -- --channel stable`, the same for `sunbird-macos.sh`), or on Windows run `%LOCALAPPDATA%\Sunbird\sunbird.exe --channel stable`.
+To try prereleases, turn on Prerelease Channel in Sunrise's Updater tab on desktop and restart Discord, or Update channel in Sunrise's settings on Android and tap Update. If a prerelease won't start, switch back without the app: run the installer again with `--channel stable` (`curl -fsSL https://assets.sunbird.tools/plugins/sunrise-linux.sh | sh -s -- --channel stable`, the same for `sunrise-macos.sh`), or on Windows run `%LOCALAPPDATA%\Sunrise\sunrise.exe --channel stable`.
 
 ## CI
 
@@ -76,5 +76,5 @@ Scenarios run the plugin with no real Discord. When what a plugin does only show
 - Keep clippy clean on every target the change touches. AGENTS.md lists them.
 - Cut everything the change does not need: single-use helpers, repeated literals that one function can build, tag enums or options with one value, unreachable branches, checks for states something earlier already rules out, overlapping tests, and comments that restate code. Reuse what the codebase already has instead of adding a parallel version, and never remove an API or feature to make a diff smaller.
 - Test the change yourself on a real client before uploading, and say in the pull request or commit message which clients, OS versions and Discord builds you ran it on, what you checked, and which clients you did not test. This holds for changes written with an AI agent too: run what it wrote, since a clean build does not exercise the bridge, hooks or UI.
-- When a change alters what anyone sees (a plugin's rows, buttons, panels or settings, a theme, a Sunbird page), add screenshots or a short recording of it on each client you tested, in the pull request description or linked from a comment on the Gerrit change. A visual change without them is not reviewed.
+- When a change alters what anyone sees (a plugin's rows, buttons, panels or settings, a theme, a Sunrise page), add screenshots or a short recording of it on each client you tested, in the pull request description or linked from a comment on the Gerrit change. A visual change without them is not reviewed.
 - Never include tokens, message content or private account details in commits, logs or screenshots. Take screenshots on a test account, or blur chats, names and servers first.

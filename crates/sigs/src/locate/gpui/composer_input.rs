@@ -44,7 +44,7 @@ fn callback_steps(ix: &Index<'_>, f: &Func<'_>) -> Vec<Step> {
       {
          let body = stub.steps();
          if let Some((last, setup)) = body.split_last()
-            && let Native::Arm64(phoenix_hook::arm64::Insn::Br { rn }) = last.native
+            && let Native::Arm64(sunrise_hook::arm64::Insn::Br { rn }) = last.native
             && setup
                .iter()
                .any(|s| matches!(s.op, Op::Load { reg, base: 2, offset: 24, size: 8 } if reg == rn))

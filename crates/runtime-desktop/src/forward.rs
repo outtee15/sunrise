@@ -1,5 +1,5 @@
 //! Staying in the current channel after forwarding a message to one
-//! destination, for `phoenix.ui.stayAfterForward`.
+//! destination, for `sunrise.ui.stayAfterForward`.
 
 use std::sync::{
    Mutex,
@@ -7,7 +7,7 @@ use std::sync::{
    PoisonError,
 };
 
-use phoenix_sigs::locate::{
+use sunrise_sigs::locate::{
    CodePatch,
    apply_all,
    forward,
@@ -61,7 +61,7 @@ pub fn release() {
 }
 
 fn write(patch: &CodePatch, on: bool) -> bool {
-   let Some(state) = phoenix_runtime::state() else {
+   let Some(state) = sunrise_runtime::state() else {
       return false;
    };
    // SAFETY: the locator patches the switch's first x86 byte or its first

@@ -21,9 +21,9 @@ use std::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_runtime::gateway;
-use phoenix_sigs::locate::ready;
+use sunrise_hook::image::Image;
+use sunrise_runtime::gateway;
+use sunrise_sigs::locate::ready;
 
 /// The session's READY handler, a future's poll `fn(out, self, cx) -> out`.
 type HandlerFn = unsafe extern "C" fn(*mut u8, usize, usize, usize) -> *mut u8;
@@ -246,7 +246,7 @@ extern "C" fn supplemental_parse(out: *mut u8, ptr: *const u8, len: usize) -> *m
       // SAFETY: the parse borrows `len` bytes of text at `ptr` for its call.
       let text = unsafe { std::slice::from_raw_parts(ptr, len) };
       if let Ok(json) = std::str::from_utf8(text) {
-         phoenix_runtime::presence::ready_supplemental(json);
+         sunrise_runtime::presence::ready_supplemental(json);
          if let Some(event) = gateway::event("READY_SUPPLEMENTAL") {
             gateway::observe(event, json);
          }

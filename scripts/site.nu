@@ -26,11 +26,11 @@ def main [web: path, --only: string] {
       # runs again, so make it run.
       ^cargo clean --release --target $abi.rust -p sunhook-sys
       with-env {$"BINDGEN_EXTRA_CLANG_ARGS_($abi.rust)": $"--target=($abi.rust)($API) --sysroot=($sysroot)"} {
-         ^cargo ndk -t $abi.android -P $API --link-builtins build --release -p phoenix-loader
+         ^cargo ndk -t $abi.android -P $API --link-builtins build --release -p sunrise-loader
       }
       let release = $root | path join target $abi.rust release
       let probe = $release | path join libshadowhook_nothing.so
-      cp ($release | path join libphoenix.so) ($plugins | path join $"libphoenix-android-($abi.name).so")
+      cp ($release | path join libsunrise.so) ($plugins | path join $"libsunrise-android-($abi.name).so")
       cp $probe ($plugins | path join $"libshadowhook_nothing-($abi.name).so")
    }
 

@@ -51,7 +51,7 @@ use object::{
       },
    },
 };
-use phoenix_hook::image::{
+use sunrise_hook::image::{
    BuildId,
    DataHits,
    Format,

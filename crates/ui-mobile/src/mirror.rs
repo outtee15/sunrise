@@ -3,7 +3,7 @@ use std::collections::{
    HashSet,
 };
 
-use phoenix_wire::Value;
+use sunrise_wire::Value;
 
 use crate::{
    ChildEdit,

@@ -67,7 +67,7 @@ const fn raw(name: &'static str, opacity: f32) -> RawRef {
    RawRef { name, opacity }
 }
 
-/// Every slot of each Phoenix table layout Sunbird knows, in table order,
+/// Every slot of each Phoenix table layout Sunrise knows, in table order,
 /// one list per slot count.
 pub static LISTS: &[&[Slot]] = &include!("slots.in");
 

@@ -14,9 +14,9 @@ scenario!(strips_trackers_every_site_uses, |app| {
 
 scenario!(strips_a_share_id_only_where_it_tracks, |app| {
    assert_eq!(
-      app.send("https://x.com/sunbird/status/1?s=20&t=abc")
+      app.send("https://x.com/sunrise/status/1?s=20&t=abc")
          .as_deref(),
-      Some("https://x.com/sunbird/status/1")
+      Some("https://x.com/sunrise/status/1")
    );
    assert_eq!(
       app.send("https://youtu.be/abc?t=42&si=xyz").as_deref(),
@@ -43,9 +43,9 @@ scenario!(strips_trackers_from_a_message_someone_else_sent, |app| {
 
 scenario!(strips_every_parameter_from_a_post_on_x, |app| {
    assert_eq!(
-      app.send("https://x.com/sunbird/status/1?brand_new_tracker=1")
+      app.send("https://x.com/sunrise/status/1?brand_new_tracker=1")
          .as_deref(),
-      Some("https://x.com/sunbird/status/1")
+      Some("https://x.com/sunrise/status/1")
    );
 });
 

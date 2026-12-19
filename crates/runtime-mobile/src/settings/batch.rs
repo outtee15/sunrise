@@ -10,7 +10,7 @@ use std::{
 };
 
 use memchr::memmem;
-use phoenix_ui_mobile::{
+use sunrise_ui_mobile::{
    ChildEdit,
    Op,
    Prop,
@@ -24,7 +24,7 @@ use phoenix_ui_mobile::{
    resolve_word_patches,
    templates,
 };
-use phoenix_wire::{
+use sunrise_wire::{
    DispatchEvent,
    Value,
    decode_dispatch,
@@ -330,7 +330,7 @@ impl Settings {
                // here.
                let screen = self.screen.take().expect("checked above");
                if !screen.stack.is_empty() {
-                  phoenix_runtime::offer_pending_restart();
+                  sunrise_runtime::offer_pending_restart();
                }
                let ours = screen
                   .rows

@@ -19,7 +19,7 @@ let
       check =
         build:
         lib.nameValuePair build.version (
-          pkgs.runCommand "sunbird-locators-${platform}-${build.version}"
+          pkgs.runCommand "sunrise-locators-${platform}-${build.version}"
             {
               DISCORD_PINS = builtins.toFile "discord.json" (builtins.toJSON { distros.${platform} = build; });
               nativeBuildInputs = [
@@ -44,7 +44,7 @@ let
     platform: builds:
     lib.nameValuePair "locators-${platform}" (
       pkgs.symlinkJoin {
-        name = "sunbird-locators-${platform}";
+        name = "sunrise-locators-${platform}";
         paths = lib.attrValues builds;
       }
     )
@@ -58,7 +58,7 @@ let
           split = "config.${abi}";
         in
         lib.nameValuePair "locators-android-${abi}" (
-          pkgs.runCommand "sunbird-locators-android-${abi}"
+          pkgs.runCommand "sunrise-locators-android-${abi}"
             {
               apk = pkgs.fetchurl {
                 name = "discord-${toString pins.android.versionCode}-${split}.apk";
@@ -83,7 +83,7 @@ let
   mobileColors = lib.mapAttrs' (
     key: build:
     lib.nameValuePair "mobile-colors-${key}" (
-      pkgs.runCommand "sunbird-mobile-colors-${key}"
+      pkgs.runCommand "sunrise-mobile-colors-${key}"
         {
           apk = pkgs.fetchurl {
             name = "discord-${key}.apk";

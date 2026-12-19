@@ -3,7 +3,7 @@ use std::{
    collections::BTreeMap,
 };
 
-use sunbird::plugin::{
+use sunrise::plugin::{
    gateway::{
       Filter,
       Payload,
@@ -31,7 +31,7 @@ use sunbird::plugin::{
       set_folder_icon,
    },
 };
-use sunbird_sdk::Event;
+use sunrise_sdk::Event;
 
 /// How many server names label a folder that has no name of its own.
 const NAMED_SERVERS: usize = 3;
@@ -39,7 +39,7 @@ const NAMED_SERVERS: usize = 3;
 /// `Event` does not name it.
 const SETTINGS_UPDATE: &str = "USER_SETTINGS_PROTO_UPDATE";
 
-#[derive(Clone, Copy, sunbird_sdk::Tag)]
+#[derive(Clone, Copy, sunrise_sdk::Tag)]
 enum Hook {
    ReadySupplemental,
    SettingsUpdate,
@@ -289,13 +289,13 @@ async fn refresh() {
 
 struct CustomFolderIcons;
 
-#[sunbird_sdk::plugin(
+#[sunrise_sdk::plugin(
    tags: Hook,
    grants: [gateway, http],
    description: "Shows a picture from a link in place of a server folder's grid of server icons (Desktop, links only)",
    version: "1.0.1",
    author: "bilgi42",
-   min_sunbird: "2026.12.13.2208",
+   min_sunrise: "2026.12.13.2208",
 )]
 impl Plugin for CustomFolderIcons {
    async fn init() -> Result<(), String> {

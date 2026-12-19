@@ -1,5 +1,5 @@
 [package]
-name              = "phoenix-runtime-desktop"
+name              = "sunrise-runtime-desktop"
 description       = "phoenix on Desktop Phoenix: GPUI settings and accessories, the HTTP transport hooks and the tray"
 edition.workspace = true
 license.workspace = true
@@ -8,11 +8,11 @@ version.workspace = true
 [target.'cfg(any(windows, target_os = "macos", target_os = "linux"))'.dependencies]
 crc32fast          = { workspace = true }
 log                = { workspace = true }
-phoenix-hook       = { workspace = true }
-phoenix-runtime    = { features = [ "sqlite" ], workspace = true }
-phoenix-sigs       = { workspace = true }
-phoenix-themes     = { workspace = true }
-phoenix-ui-desktop = { workspace = true }
+sunrise-hook       = { workspace = true }
+sunrise-runtime    = { features = [ "sqlite" ], workspace = true }
+sunrise-sigs       = { workspace = true }
+sunrise-themes     = { workspace = true }
+sunrise-ui-desktop = { workspace = true }
 rquickjs           = { workspace = true }
 serde              = { workspace = true }
 serde_json         = { workspace = true }

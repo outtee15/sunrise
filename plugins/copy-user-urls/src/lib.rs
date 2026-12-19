@@ -3,7 +3,7 @@
 
 use std::cell::RefCell;
 
-use sunbird::plugin::{
+use sunrise::plugin::{
    entities::Message,
    types::Icon,
    ui::{
@@ -43,7 +43,7 @@ thread_local! {
 
 struct CopyUserUrls;
 
-#[sunbird_sdk::plugin(
+#[sunrise_sdk::plugin(
    grants: [],
    description: "Adds Copy User URL to user and message menus",
    version: "1.0.0",

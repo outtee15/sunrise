@@ -1,6 +1,6 @@
 //! What a platform crate gives the core: its HTTP stack, its view of
 //! Phoenix's cache, its share of the `phoenix` API and its way of telling the
-//! user things. `phoenix-runtime-mobile` and `phoenix-runtime-desktop`
+//! user things. `sunrise-runtime-mobile` and `sunrise-runtime-desktop`
 //! implement it and pass it to [`crate::start`].
 
 use std::{
@@ -11,7 +11,7 @@ use std::{
    time::Instant,
 };
 
-use phoenix_hook::image::Image;
+use sunrise_hook::image::Image;
 use serde::{
    Deserialize,
    Serialize,
@@ -53,7 +53,7 @@ pub struct DiscordBuild {
    pub distro: &'static str,
 }
 
-/// What `phoenix.discord.voice` does.
+/// What `sunrise.discord.voice` does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VoiceAction {
    ToggleMute,
@@ -1170,7 +1170,7 @@ pub trait Platform: Sync {
    /// How the user gets a newer loader when [`Self::loader_updates`] is
    /// [`LoaderUpdates::ByHand`].
    fn loader_update_hint(&self) -> &'static str {
-      "restart Sunbird to update"
+      "restart Sunrise to update"
    }
 
    /// Installs the site's loader `version`, with `update`'s plugins, and

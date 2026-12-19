@@ -1,4 +1,4 @@
-# Starts the pinned Discord for Linux with Sunbird's loader in a VM, signed into the account of
+# Starts the pinned Discord for Linux with Sunrise's loader in a VM, signed into the account of
 # plugin-harness's Discord (`plugin-harness serve`), and runs the harness's probe against it. The
 # VM has no network: Discord's own names resolve to a TLS proxy in front of the harness.
 {
@@ -22,8 +22,8 @@ let
   # The FHS env drops LD_PRELOAD on its way in, so it is set on the inside. The loader and the
   # harness reach the guest through the test script alone, so editing either leaves the guest
   # system as it was and skips rebuilding its dozen derivations.
-  inner = pkgs.writeShellScript "discord-with-sunbird" ''
-    export LD_PRELOAD=''${SUNBIRD_LOADER:?}
+  inner = pkgs.writeShellScript "discord-with-sunrise" ''
+    export LD_PRELOAD=''${SUNRISE_LOADER:?}
     export GIO_EXTRA_MODULES=${pkgs.glib-networking}/lib/gio/modules
     exe=$(find ${discord}/bin -maxdepth 1 -type f \( -name discord-phoenix -o -name 'Discord*' \) | head -n 1)
     exec "$exe" "$@"
@@ -31,7 +31,7 @@ let
   fhs = pkgs.buildFHSEnv (
     pkgs.appimageTools.defaultFhsEnvArgs
     // {
-      name = "discord-with-sunbird";
+      name = "discord-with-sunrise";
       runScript = inner;
     }
   );
@@ -55,8 +55,8 @@ let
     WLR_LIBINPUT_NO_DEVICES = "1";
     SSL_CERT_FILE = "${tls}/ca.pem";
     LIBDISCORD_DATA_DIR = "/home/alice/discord";
-    SUNBIRD_DEVTOOLS = "1";
-    SUNBIRD_LOADER = "${loader}/lib/libphoenix.so";
+    SUNRISE_DEVTOOLS = "1";
+    SUNRISE_LOADER = "${loader}/lib/libsunrise.so";
   };
   plugin-harness = lib.getExe' harness "plugin-harness";
   as = "sudo -u alice env ${
@@ -64,7 +64,7 @@ let
   }";
 in
 pkgs.testers.runNixOSTest {
-  name = "sunbird-live-linux-x86_64";
+  name = "sunrise-live-linux-x86_64";
 
   nodes.machine = {
     virtualisation = {
@@ -126,21 +126,21 @@ pkgs.testers.runNixOSTest {
     machine.succeed(f"{held} | grep -q 0")
     machine.succeed("${as} mkdir /home/alice/discord")
     machine.succeed("${as} ${plugin-harness} sign-in /home/alice/discord")
-    machine.succeed("${as} mkdir -p /home/alice/discord/sunbird/plugins")
-    machine.succeed("${as} sh -c 'cp ${plugins}/plugins/*.wasm /home/alice/discord/sunbird/plugins/'")
-    # The probe installs the canary itself, and a first start would open Sunbird's welcome dialog
+    machine.succeed("${as} mkdir -p /home/alice/discord/sunrise/plugins")
+    machine.succeed("${as} sh -c 'cp ${plugins}/plugins/*.wasm /home/alice/discord/sunrise/plugins/'")
+    # The probe installs the canary itself, and a first start would open Sunrise's welcome dialog
     # over everything.
-    machine.succeed("${as} rm -f /home/alice/discord/sunbird/plugins/canary.wasm")
-    machine.succeed("${as} sh -c 'echo onboarded=true > /home/alice/discord/sunbird/launcher.conf'")
+    machine.succeed("${as} rm -f /home/alice/discord/sunrise/plugins/canary.wasm")
+    machine.succeed("${as} sh -c 'echo onboarded=true > /home/alice/discord/sunrise/launcher.conf'")
 
     machine.succeed("${as} sh -c 'sway > /home/alice/sway.log 2>&1 &'")
     machine.wait_for_file("/run/user/1000/wayland-1")
-    machine.succeed("${as} sh -c 'discord-with-sunbird > /home/alice/discord.log 2>&1 &'")
+    machine.succeed("${as} sh -c 'discord-with-sunrise > /home/alice/discord.log 2>&1 &'")
 
     machine.succeed(f"{held} | grep -q 0")
     print(
         machine.succeed(
-            "${as} ${plugin-harness} live 127.0.0.1:4242 /home/alice/discord 127.0.0.1:8080 discord-with-sunbird ${plugins}/plugins/canary.wasm"
+            "${as} ${plugin-harness} live 127.0.0.1:4242 /home/alice/discord 127.0.0.1:8080 discord-with-sunrise ${plugins}/plugins/canary.wasm"
             " || { grep -i -E 'phoenix (WARN|ERROR)|warn\\]' /home/alice/discord.log | cut -c1-300; false; }"
         )
     )

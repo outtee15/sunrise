@@ -12,7 +12,7 @@ use std::{
    time::Duration,
 };
 
-use phoenix_runtime::{
+use sunrise_runtime::{
    Chosen,
    Control,
 };
@@ -58,7 +58,7 @@ pub(super) fn open(name: &str, window: *mut c_void, app: *mut c_void) {
       log::warn!("desktop plugin page: GPUI text elements unavailable, not opening {name}");
       return;
    }
-   crate::modal::refill_page_fields(&format!("sunbird-set-{name}-"));
+   crate::modal::refill_page_fields(&format!("sunrise-set-{name}-"));
    stop_recording();
    {
       let mut open = OPEN_SELECT.lock().unwrap_or_else(PoisonError::into_inner);
@@ -115,7 +115,7 @@ fn page_button(
 /// A plugin's modal: what it is and reaches, its actions, and its settings
 /// while it is on.
 fn page(name: &str) -> Option<PageModalSpec> {
-   let plugin = phoenix_runtime::plugins()
+   let plugin = sunrise_runtime::plugins()
       .into_iter()
       .find(|p| p.name == name)?;
    let mut sections = Vec::new();
@@ -156,7 +156,7 @@ fn page(name: &str) -> Option<PageModalSpec> {
 }
 
 /// What the plugin is, reaches, supports on desktop, and last failed with.
-fn about(plugin: &phoenix_runtime::PluginInfo) -> String {
+fn about(plugin: &sunrise_runtime::PluginInfo) -> String {
    let mut about = Vec::new();
    match (&plugin.header.version, &plugin.header.author) {
       (Some(version), Some(author)) => about.push(format!("v{version} by {author}")),
@@ -188,10 +188,10 @@ fn about(plugin: &phoenix_runtime::PluginInfo) -> String {
    about.join("\n")
 }
 
-fn page_actions(plugin: &phoenix_runtime::PluginInfo) -> Vec<ModalButton> {
+fn page_actions(plugin: &sunrise_runtime::PluginInfo) -> Vec<ModalButton> {
    let mut actions = Vec::new();
    // A wasm plugin has no JS source to edit.
-   if !phoenix_runtime::runs_wasm(&plugin.name) {
+   if !sunrise_runtime::runs_wasm(&plugin.name) {
       let owned = plugin.name.clone();
       actions.push(page_button("Edit Code", false, move || {
          // Edit Code does not touch the GPUI window or app context.
@@ -208,7 +208,7 @@ fn page_actions(plugin: &phoenix_runtime::PluginInfo) -> Vec<ModalButton> {
    if plugin.state.is_on() {
       let owned = plugin.name.clone();
       actions.push(page_button("Reload", false, move || {
-         phoenix_runtime::reload(&owned);
+         sunrise_runtime::reload(&owned);
          refresh(&owned);
       }));
    }
@@ -241,9 +241,9 @@ fn page_actions(plugin: &phoenix_runtime::PluginInfo) -> Vec<ModalButton> {
          if answer != 0 {
             return;
          }
-         if let Err(err) = phoenix_runtime::uninstall(&name) {
-            log::warn!("sunbird settings: uninstall {name}: {err}");
-            phoenix_ui_desktop::toast(&format!("Failed to remove {name}: {err}"));
+         if let Err(err) = sunrise_runtime::uninstall(&name) {
+            log::warn!("sunrise settings: uninstall {name}: {err}");
+            sunrise_ui_desktop::toast(&format!("Failed to remove {name}: {err}"));
             return;
          }
          crate::modal::close_page(id);
@@ -254,17 +254,17 @@ fn page_actions(plugin: &phoenix_runtime::PluginInfo) -> Vec<ModalButton> {
 }
 
 /// One setting on a plugin's modal. Each change shows the page again.
-fn setting_section(plugin: &str, setting: &phoenix_runtime::Setting) -> ModalSection {
+fn setting_section(plugin: &str, setting: &sunrise_runtime::Setting) -> ModalSection {
    let (plugin, key) = (plugin.to_owned(), setting.key.clone());
    match &setting.control {
       Control::Switch(checked) => {
          ModalSection::Switch {
-            id:          format!("sunbird-set-{plugin}-{key}"),
+            id:          format!("sunrise-set-{plugin}-{key}"),
             label:       setting.title.clone(),
             description: setting.description.clone(),
             checked:     *checked,
             on_toggle:   Arc::new(move |on| {
-               phoenix_runtime::set_setting(&plugin, &key, Chosen::Switch(on));
+               sunrise_runtime::set_setting(&plugin, &key, Chosen::Switch(on));
                refresh(&plugin);
             }),
          }
@@ -281,7 +281,7 @@ fn setting_section(plugin: &str, setting: &phoenix_runtime::Setting) -> ModalSec
             label:       label.to_owned(),
             description: description.map(str::to_owned),
             button:      page_button(action, false, move || {
-               phoenix_runtime::press(&plugin, &key);
+               sunrise_runtime::press(&plugin, &key);
             }),
          }
       },
@@ -295,20 +295,20 @@ fn setting_section(plugin: &str, setting: &phoenix_runtime::Setting) -> ModalSec
       },
       Control::Text(value) => {
          ModalSection::Field {
-            id:          format!("sunbird-set-{plugin}-{key}"),
+            id:          format!("sunrise-set-{plugin}-{key}"),
             label:       setting.title.clone(),
             description: setting.description.clone(),
             initial:     value.clone(),
             keep_text:   false,
             multiline:   setting.multiline,
             on_change:   Arc::new(move |text| {
-               phoenix_runtime::set_setting(&plugin, &key, Chosen::Text(text));
+               sunrise_runtime::set_setting(&plugin, &key, Chosen::Text(text));
             }),
          }
       },
       Control::Number(value) => {
          ModalSection::Field {
-            id:          format!("sunbird-set-{plugin}-{key}"),
+            id:          format!("sunrise-set-{plugin}-{key}"),
             label:       setting.title.clone(),
             description: setting.description.clone(),
             initial:     value.to_string(),
@@ -319,7 +319,7 @@ fn setting_section(plugin: &str, setting: &phoenix_runtime::Setting) -> ModalSec
                if let Ok(number) = text.trim().parse::<f64>()
                   && number.is_finite()
                {
-                  phoenix_runtime::set_setting(&plugin, &key, Chosen::Number(number));
+                  sunrise_runtime::set_setting(&plugin, &key, Chosen::Number(number));
                }
             }),
          }
@@ -344,7 +344,7 @@ fn setting_section(plugin: &str, setting: &phoenix_runtime::Setting) -> ModalSec
 /// The current spec has one title for the action. A two-line description
 /// gives it a separate heading and explanation. Otherwise keep the original
 /// title and description together (some plugins put an entire message here).
-fn button_labels(setting: &phoenix_runtime::Setting) -> (&str, Option<&str>, &str) {
+fn button_labels(setting: &sunrise_runtime::Setting) -> (&str, Option<&str>, &str) {
    let copy = setting.description.as_deref();
    if let Some((heading, body)) = copy.and_then(|text| text.split_once('\n')) {
       (heading, Some(body), &setting.title)
@@ -378,7 +378,7 @@ pub fn refresh_open() {
 fn shortcut_section(
    plugin: String,
    key: String,
-   setting: &phoenix_runtime::Setting,
+   setting: &sunrise_runtime::Setting,
    keys: &str,
    default: &str,
 ) -> ModalSection {
@@ -405,7 +405,7 @@ fn shortcut_section(
             let shown = crate::modal::is_open() && page_id(&owner).is_some();
             RECORDING.lock().unwrap_or_else(PoisonError::into_inner).take();
             if shown {
-               phoenix_runtime::set_setting(&owner, &held, Chosen::Text(pressed.label()));
+               sunrise_runtime::set_setting(&owner, &held, Chosen::Text(pressed.label()));
                refresh(&owner);
             }
             shown
@@ -416,7 +416,7 @@ fn shortcut_section(
    let on_reset: Option<crate::modal::OnPress> = (keys != default && !recording).then(|| {
       let default = default.to_owned();
       Arc::new(move || {
-         phoenix_runtime::set_setting(&plugin, &key, Chosen::Text(default.clone()));
+         sunrise_runtime::set_setting(&plugin, &key, Chosen::Text(default.clone()));
          refresh(&plugin);
       }) as crate::modal::OnPress
    });
@@ -456,8 +456,8 @@ impl Picked<'_> {
 fn select_section(
    plugin: &str,
    key: &str,
-   setting: &phoenix_runtime::Setting,
-   options: &[phoenix_runtime::Choice],
+   setting: &sunrise_runtime::Setting,
+   options: &[sunrise_runtime::Choice],
    picked: Picked<'_>,
 ) -> ModalSection {
    let this = (plugin.to_owned(), key.to_owned());
@@ -496,7 +496,7 @@ fn select_section(
                }
                drop(open);
             }
-            if let Some(next) = phoenix_runtime::plugins()
+            if let Some(next) = sunrise_runtime::plugins()
                .into_iter()
                .find(|info| info.name == plugin)
                .and_then(|info| info.settings.into_iter().find(|setting| setting.key == key))
@@ -510,7 +510,7 @@ fn select_section(
                   setting.control.pick(at)
                })
             {
-               phoenix_runtime::set_setting(&plugin, &key, next);
+               sunrise_runtime::set_setting(&plugin, &key, next);
             }
             refresh(&plugin);
          });
@@ -518,7 +518,7 @@ fn select_section(
       })
       .collect();
    ModalSection::Select {
-      id: format!("sunbird-set-{plugin}-{key}"),
+      id: format!("sunrise-set-{plugin}-{key}"),
       label: setting.title.clone(),
       description: setting.description.clone(),
       chosen: shown,
@@ -544,7 +544,7 @@ fn select_section(
 
 #[cfg(test)]
 mod tests {
-   use phoenix_runtime::{
+   use sunrise_runtime::{
       Header,
       PluginInfo,
       PluginState,
@@ -558,11 +558,11 @@ mod tests {
 
    #[test]
    fn a_button_can_supply_row_copy_without_changing_its_action() {
-      let mut setting = phoenix_runtime::Setting {
+      let mut setting = sunrise_runtime::Setting {
          key:         "account".into(),
          title:       "Log in".into(),
          description: Some("Account\nNot logged in".into()),
-         control:     phoenix_runtime::Control::Button,
+         control:     sunrise_runtime::Control::Button,
          multiline:   false,
       };
       assert_eq!(
@@ -581,11 +581,11 @@ mod tests {
    #[test]
    fn secrets_start_collapsed_and_only_expose_presence() {
       for value in ["", "example"] {
-         let setting = phoenix_runtime::Setting {
+         let setting = sunrise_runtime::Setting {
             key:         "secret".into(),
             title:       "API key".into(),
             description: None,
-            control:     phoenix_runtime::Control::Secret(value.into()),
+            control:     sunrise_runtime::Control::Secret(value.into()),
             multiline:   false,
          };
          assert!(matches!(setting_section("test", &setting),

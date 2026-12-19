@@ -51,13 +51,13 @@ pub enum Permission {
    /// Discord API writes as the user, and changing the client's requests and
    /// their responses.
    DiscordWrite,
-   /// `phoenix.fetch` to any host, and images and links from any host.
+   /// `sunrise.fetch` to any host, and images and links from any host.
    Http,
    /// Reading and rewriting message and composer text.
    Messages,
    /// Host modules and the raw view tree. Implies the rest but `Native`.
    Hooks,
-   /// `phoenix.native` and the plugin's own native library, which reaches
+   /// `sunrise.native` and the plugin's own native library, which reaches
    /// anything. Granted only once the user accepts it (`crate::native`).
    Native,
 }

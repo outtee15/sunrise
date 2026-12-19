@@ -21,7 +21,7 @@ pub enum Owner {
    Js(String),
    /// The id of the look a wasm plugin holds.
    Wasm(u64),
-   /// The Themes tab in Sunbird's settings, which no plugin stopping undoes.
+   /// The Themes tab in Sunrise's settings, which no plugin stopping undoes.
    Settings,
 }
 
@@ -35,7 +35,7 @@ static THEME: Mutex<Option<Theme>> = Mutex::new(None);
 static FONTS: Mutex<Option<Owner>> = Mutex::new(None);
 
 pub fn themes_dir() -> PathBuf {
-   phoenix_runtime::state().map_or_else(
+   sunrise_runtime::state().map_or_else(
       || PathBuf::from("themes"),
       |state| state.plugins_dir().with_file_name("themes"),
    )
@@ -136,7 +136,7 @@ const fn saved_showing(theme: Option<&Owner>) -> bool {
 /// off. Runs at start and whenever a plugin is switched, installed or removed.
 pub fn follow_theme_plugins() {
    let themed = any_theme_plugin(
-      phoenix_runtime::plugins()
+      sunrise_runtime::plugins()
          .iter()
          .map(|plugin| (plugin.name.as_str(), plugin.state.is_on())),
    );

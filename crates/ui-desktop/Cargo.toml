@@ -1,5 +1,5 @@
 [package]
-name              = "phoenix-ui-desktop"
+name              = "sunrise-ui-desktop"
 description       = "Desktop UI host primitives for Phoenix (clipboard, URLs, notifications, GPUI surface hooks)"
 edition.workspace = true
 license.workspace = true

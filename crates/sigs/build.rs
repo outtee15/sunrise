@@ -1,4 +1,4 @@
-//! Hashes the locators' sources, and the decoders in `phoenix-hook` they read
+//! Hashes the locators' sources, and the decoders in `sunrise-hook` they read
 //! code through, into `PHOENIX_SIGS_SOURCE`, so a saved locator result is only
 //! reused by the code that found it.
 

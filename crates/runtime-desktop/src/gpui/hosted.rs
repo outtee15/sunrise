@@ -1,5 +1,5 @@
 //! Discord's own hosted components for wasm plugin pages, built through the
-//! builders `phoenix_sigs::locate::hosted` reads off Discord's call sites. A
+//! builders `sunrise_sigs::locate::hosted` reads off Discord's call sites. A
 //! component a build lacks stays unavailable: nothing imitates it.
 
 use std::{
@@ -8,7 +8,7 @@ use std::{
    sync::OnceLock,
 };
 
-use phoenix_sigs::{
+use sunrise_sigs::{
    layout,
    locate::hosted::{
       badge::{

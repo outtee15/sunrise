@@ -36,8 +36,8 @@ use std::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::locate::{
+use sunrise_hook::image::Image;
+use sunrise_sigs::locate::{
    channel::PublishedColumn,
    rail::{
       FolderArea,
@@ -183,7 +183,7 @@ pub fn install(image: &Image<'static>, ix: &crate::located::LazyIndex<'_>) {
 }
 
 #[cfg(not(arm64_desktop))]
-fn hook_boxes(image: &Image<'static>, found: phoenix_sigs::locate::channel::RailBoxes) -> bool {
+fn hook_boxes(image: &Image<'static>, found: sunrise_sigs::locate::channel::RailBoxes) -> bool {
    // SAFETY: runs from `prepare` before Discord's threads; each detour takes
    // the box function's four arguments and calls it through `BOXED`.
    let rail = unsafe { image.hook_call(found.rail, &[], box_call as *const () as usize) };
@@ -205,7 +205,7 @@ fn hook_boxes(image: &Image<'static>, found: phoenix_sigs::locate::channel::Rail
 }
 
 #[cfg(arm64_desktop)]
-fn hook_boxes(image: &Image<'static>, found: phoenix_sigs::locate::channel::RailBoxes) -> bool {
+fn hook_boxes(image: &Image<'static>, found: sunrise_sigs::locate::channel::RailBoxes) -> bool {
    // SAFETY: runs from `prepare` before Discord's threads; the detour takes
    // the box function's arguments, slot first, and the caller's return
    // address after them.
@@ -655,7 +655,7 @@ fn build(
    });
    // A long folder scrolls inside the column. Without the id, which needs the
    // native modal's symbols, it runs past the window's bottom edge, clipped.
-   if crate::modal::set_div_id(&mut column, "sunbird-folder-column") {
+   if crate::modal::set_div_id(&mut column, "sunrise-folder-column") {
       style_div(&mut column, |s| s.set(s.at.overflow_y, OVERFLOW_SCROLL));
    }
    for &index in open {

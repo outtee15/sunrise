@@ -1,8 +1,8 @@
-//! Go Live quality gates for `phoenix.ui.unlockStreamQuality`.
+//! Go Live quality gates for `sunrise.ui.unlockStreamQuality`.
 
 use std::collections::BTreeSet;
 
-use phoenix_hook::arm64::Insn;
+use sunrise_hook::arm64::Insn;
 
 use crate::{
    Found,

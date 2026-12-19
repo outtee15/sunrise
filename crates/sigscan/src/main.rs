@@ -28,7 +28,7 @@
 //!   sits on another build, from what both builds' functions load and call
 //!   (`matcher.rs`).
 //! - `colors`: a mobile library's color tables for `scripts/mobile-colors.py`.
-//!   Its last line says whether the slot list Sunbird ships fits them.
+//!   Its last line says whether the slot list Sunrise ships fits them.
 //!
 //! Addresses are hex at the file's preferred base. One below the base is an
 //! RVA. Every address printed carries its RVA too, for a live process's base.
@@ -62,7 +62,7 @@ use misstep::{
    OptionExt,
    ResultExt,
 };
-use phoenix_hook::{
+use sunrise_hook::{
    arm64,
    image::{
       Format,
@@ -71,7 +71,7 @@ use phoenix_hook::{
    pattern::Pattern,
    x86,
 };
-use phoenix_sigs::{
+use sunrise_sigs::{
    Found,
    file::{
       BinaryFile,
@@ -94,10 +94,10 @@ use phoenix_sigs::{
    },
    registry::GatewayRegistry,
 };
-use phoenix_themes::mobile::SlotMap;
+use sunrise_themes::mobile::SlotMap;
 use pound::Parse;
 
-/// Finds the code Sunbird hooks in a Discord binary.
+/// Finds the code Sunrise hooks in a Discord binary.
 ///
 /// With no command, dumps the gateway registry. Addresses are hex at the
 /// file's preferred base, and one below the base is an RVA.
@@ -690,7 +690,7 @@ fn check(
             if macho {
                checks.report("malloc re-exec", || {
                   image
-                     .find_data(phoenix_sigs::MACOS_REEXEC.as_bytes())
+                     .find_data(sunrise_sigs::MACOS_REEXEC.as_bytes())
                      .first()
                      .map(|&found| at(found))
                      .ok_or_else(|| {
@@ -699,7 +699,7 @@ fn check(
                });
                checks.report("malloc settings", || {
                   image
-                     .find_data(phoenix_sigs::MACOS_MALLOC.as_bytes())
+                     .find_data(sunrise_sigs::MACOS_MALLOC.as_bytes())
                      .first()
                      .map(|&found| at(found))
                      .ok_or_else(|| "the loader can't tell a launch that never re-execs".to_owned())
@@ -809,10 +809,10 @@ fn check(
                   .map(|dismiss| format!("{dismiss:x?}"))
             });
             checks.report("access enforced", || {
-               phoenix_sigs::locate::access_enforced(ix)
+               sunrise_sigs::locate::access_enforced(ix)
                   .map(|func| at(func.start))
                   .or_else(|_| {
-                     phoenix_sigs::locate::access_enforced_inline(ix)
+                     sunrise_sigs::locate::access_enforced_inline(ix)
                         .map(|patches| format!("inline {patches:x?}"))
                   })
             });
@@ -926,7 +926,7 @@ fn check(
 /// Prints the first `count` decoded steps of the function at `at`.
 fn ops(image: &Image<'_>, ix: &Index<'_>, at: usize, count: usize) {
    let end = ix.function(at).map_or(at + count * 4, |func| func.end);
-   for step in phoenix_sigs::index::op::decode(image, ix.isa, at, end)
+   for step in sunrise_sigs::index::op::decode(image, ix.isa, at, end)
       .iter()
       .take(count)
    {
@@ -982,7 +982,7 @@ fn events(image: &Image<'_>, out: &mut impl Write) -> misstep::Result<()> {
    Ok(())
 }
 
-/// Whether the slot list Sunbird ships fits `found`, judged by the check the
+/// Whether the slot list Sunrise ships fits `found`, judged by the check the
 /// runtime makes before it themes anything.
 fn fits(ix: &Index<'_>, found: &ColorTables) -> Found<String> {
    let stock = found
@@ -1092,8 +1092,8 @@ impl Tools<'_> {
    /// from `from` to `to`: calls, immediates and the addresses `adrp`
    /// pairs load (with the bytes there when they read as text).
    fn flat(&self, from: usize, to: usize) {
-      use phoenix_hook::arm64::Insn;
-      use phoenix_sigs::index::{
+      use sunrise_hook::arm64::Insn;
+      use sunrise_sigs::index::{
          Native,
          Op,
       };

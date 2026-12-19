@@ -433,9 +433,9 @@ pub fn sign_in(data: &Path) -> io::Result<()> {
          .map_or(0, |since| since.as_millis()),
    };
    fs::write(data.join("session.json"), serde_json::to_vec(&front)?)?;
-   // Sunbird runs commands on the main account's client. macOS starts a
+   // Sunrise runs commands on the main account's client. macOS starts a
    // second client that never connects, and with no main account named
-   // Sunbird takes that one for the client in front.
+   // Sunrise takes that one for the client in front.
    let prefs = Prefs {
       main_account: ACCOUNT.to_string(),
    };

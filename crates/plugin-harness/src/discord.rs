@@ -11,7 +11,7 @@ use base64::{
    Engine,
    engine::general_purpose::STANDARD,
 };
-use phoenix_runtime::{
+use sunrise_runtime::{
    discord::DiscordError,
    store::StoreError,
 };

@@ -1,5 +1,5 @@
 //! Panels plugins add to the user area above the account row
-//! (`phoenix.ui.addUserPanel`, and `ui.add-user-panel` for wasm plugins): an
+//! (`sunrise.ui.addUserPanel`, and `ui.add-user-panel` for wasm plugins): an
 //! image beside a title over a subtitle, a progress bar and a row of buttons.
 //!
 //! The detour on the user panel render only marks the thread while the render
@@ -30,8 +30,8 @@ use std::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::locate::user_panel::{
+use sunrise_hook::image::Image;
+use sunrise_sigs::locate::user_panel::{
    Anchor,
    MOST_ARGS,
 };
@@ -182,7 +182,7 @@ pub fn install(image: &Image<'static>, ix: &crate::located::LazyIndex<'_>) {
       return;
    }
    let found = match crate::located::get("user_panel::user_panels", || {
-      phoenix_sigs::locate::user_panel::user_panels(ix)
+      sunrise_sigs::locate::user_panel::user_panels(ix)
    }) {
       Ok(found) => found,
       Err(err) => {
@@ -427,7 +427,7 @@ fn spacer(px: f32) -> Option<RawDiv> {
 /// otherwise a row set off from what follows by a line in the theme's border
 /// color, showing the account area's background.
 fn card(panel: &Panel, top: f32, px: f32) -> Option<RawDiv> {
-   let palette = mana_theme::sunbird_palette();
+   let palette = mana_theme::sunrise_palette();
    let line = mana_theme::color_to_hsla(palette.border, None);
    let icon = mana_theme::color_to_hsla(palette.icon, None);
    let accent = mana_theme::color_to_hsla(palette.accent, None);
@@ -611,12 +611,12 @@ fn press(id: u64) {
    let worker = WORKER.get_or_init(|| {
       let (tx, rx) = mpsc::channel::<u64>();
       let _ = std::thread::Builder::new()
-         .name("sunbird-user-panel".to_owned())
+         .name("sunrise-user-panel".to_owned())
          .spawn(move || {
             while let Ok(id) = rx.recv() {
-               if id & phoenix_runtime::wasm::OWNED != 0 {
-                  phoenix_runtime::wasm_button_pressed(id);
-               } else if let Some(engine) = phoenix_runtime::engine() {
+               if id & sunrise_runtime::wasm::OWNED != 0 {
+                  sunrise_runtime::wasm_button_pressed(id);
+               } else if let Some(engine) = sunrise_runtime::engine() {
                   js::ui::press_user_panel_button(&engine, id);
                }
             }

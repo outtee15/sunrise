@@ -1,7 +1,7 @@
-//! The forward dialog's channel switch, which `phoenix.ui.stayAfterForward`
+//! The forward dialog's channel switch, which `sunrise.ui.stayAfterForward`
 //! turns off.
 
-use phoenix_hook::arm64::Insn;
+use sunrise_hook::arm64::Insn;
 
 use crate::{
    Found,

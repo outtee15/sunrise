@@ -1,4 +1,4 @@
-//! `patcher --out <dir> [--loader <libphoenix.so> [--lib
+//! `patcher --out <dir> [--loader <libsunrise.so> [--lib
 //! [<name>=]<extra.so>]... [--plugin <name.js|name.wasm>]...] [--frida
 //! <gadget.so[.gz]> --frida-bootstrap <bootstrap.js> [--frida-script
 //! <x.js>]...] <split.apk>...`
@@ -9,7 +9,7 @@
 //! the access patches go in, and `--stock` leaves those out too: Discord as it
 //! ships, merged and signed.
 //!
-//! `patcher --swap --loader <libphoenix.so> --out <file.apk> <patched.apk>`
+//! `patcher --swap --loader <libsunrise.so> --out <file.apk> <patched.apk>`
 //! replaces the loader in an APK this patcher merged, such as the one installed
 //! on a phone (`adb shell pm path com.discord`), and signs it again, so a new
 //! loader installs over it without the splits it was made from.
@@ -54,10 +54,10 @@ use patcher::{
 };
 
 const USAGE: &str = "usage: patcher --out <dir or file.apk> [--merge [--package <name>] [--label \
-                     <name>]] [--stock | --loader <libphoenix.so> [--lib [<name>=]<extra.so>]... \
+                     <name>]] [--stock | --loader <libsunrise.so> [--lib [<name>=]<extra.so>]... \
                      [--plugin <name.js|name.wasm>]...] [--frida <gadget.so[.gz]> \
                      --frida-bootstrap <bootstrap.js> [--frida-script <x.js>]...] \
-                     <split.apk>...\n       patcher --swap --loader <libphoenix.so> --out \
+                     <split.apk>...\n       patcher --swap --loader <libsunrise.so> --out \
                      <file.apk> <patched.apk>\n       patcher --check-host <base.apk>";
 
 #[derive(Default)]
@@ -253,9 +253,9 @@ fn main() -> misstep::Result<()> {
    Ok(())
 }
 
-/// Fails unless `apk` numbers every name in [`phoenix_wire::names::all`].
+/// Fails unless `apk` numbers every name in [`sunrise_wire::names::all`].
 fn check_host(apk: &Path) -> misstep::Result<()> {
-   let names = phoenix_wire::names::all();
+   let names = sunrise_wire::names::all();
    let numbers = patcher::host_names(&read(apk)?, &names)?;
    let missing = names
       .iter()

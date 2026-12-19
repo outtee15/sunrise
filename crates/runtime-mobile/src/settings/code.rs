@@ -1,10 +1,10 @@
 //! The code editor page and its syntax colors.
 
-use phoenix_ui_mobile::{
+use sunrise_ui_mobile::{
    Prop,
    prop,
 };
-use phoenix_wire::Value;
+use sunrise_wire::Value;
 
 use crate::{
    highlight::{

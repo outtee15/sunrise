@@ -1,8 +1,8 @@
-//! `phoenix.ui.mount`: raw plugin-built subtrees under any Phoenix node.
+//! `sunrise.ui.mount`: raw plugin-built subtrees under any Phoenix node.
 
 use std::sync::atomic::Ordering;
 
-use phoenix_ui_mobile::{
+use sunrise_ui_mobile::{
    Op,
    Props,
    ViewKind,
@@ -35,7 +35,7 @@ pub enum MountBefore {
    Node(i32),
 }
 
-/// A raw node specification for `phoenix.ui.mount`.
+/// A raw node specification for `sunrise.ui.mount`.
 pub struct MountNode {
    pub kind:       ViewKind,
    pub props:      Props,
@@ -139,7 +139,7 @@ pub fn redrawn(id: u32, node: MountNode) -> Vec<Op> {
 /// Discord's own bottom sheet (scrim, handle, rounded top, swipe to dismiss),
 /// from the captured templates, holding `content` where its rows go.
 pub fn sheet(content: MountNode, on_dismiss: Option<u32>) -> MountNode {
-   fn from(node: &phoenix_ui_mobile::Node) -> MountNode {
+   fn from(node: &sunrise_ui_mobile::Node) -> MountNode {
       MountNode {
          kind:       node.kind.clone(),
          props:      node.props.clone(),
@@ -148,7 +148,7 @@ pub fn sheet(content: MountNode, on_dismiss: Option<u32>) -> MountNode {
          on_dismiss: None,
       }
    }
-   let mut shell = from(&phoenix_ui_mobile::templates().sheet);
+   let mut shell = from(&sunrise_ui_mobile::templates().sheet);
    shell.on_dismiss = on_dismiss;
    let mut inner = &mut shell;
    while !inner.kids.is_empty() {
@@ -179,7 +179,7 @@ pub fn to_draft(mount: u32, node: MountNode) -> Draft {
 
 pub fn close(id: u32) -> Vec<Op> {
    let ops = patches().close_mount(id);
-   if let Some(engine) = phoenix_runtime::engine() {
+   if let Some(engine) = sunrise_runtime::engine() {
       mount_closed(&engine, id);
    }
    ops
@@ -187,12 +187,12 @@ pub fn close(id: u32) -> Vec<Op> {
 
 #[cfg(test)]
 mod tests {
-   use phoenix_ui_mobile::{
+   use sunrise_ui_mobile::{
       Op,
       Prop,
       ViewKind,
    };
-   use phoenix_wire::Value;
+   use sunrise_wire::Value;
 
    use super::*;
 

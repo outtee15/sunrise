@@ -23,12 +23,12 @@ use std::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_runtime::gateway::{
+use sunrise_hook::image::Image;
+use sunrise_runtime::gateway::{
    ObserverAction,
    observer_action,
 };
-use phoenix_sigs::locate::gateway::{
+use sunrise_sigs::locate::gateway::{
    self,
    ON_DISPATCH_SLOT,
 };

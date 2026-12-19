@@ -1,4 +1,4 @@
-//! The call idle timers `phoenix.ui.disableCallIdle` turns off. Each timer's
+//! The call idle timers `sunrise.ui.disableCallIdle` turns off. Each timer's
 //! `Future::poll` goes through a shim that answers `Poll::Ready(())` while the
 //! timer is off, so its future ends without acting, and otherwise jumps to the
 //! poll with every register as Discord passed it.
@@ -12,8 +12,8 @@ use std::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_sigs::locate::call_idle;
+use sunrise_hook::image::Image;
+use sunrise_sigs::locate::call_idle;
 
 static DM_OFF: AtomicBool = AtomicBool::new(false);
 static AFK_OFF: AtomicBool = AtomicBool::new(false);

@@ -1,8 +1,8 @@
 //! Rows plugins add at the bottom of a server's tooltip in the server list
-//! (`phoenix.ui.addServerTooltip`).
+//! (`sunrise.ui.addServerTooltip`).
 //!
 //! The detour on what draws the bottom of the tooltip, the voice channels and
-//! streams that [`phoenix_sigs::locate::server_tooltip::tooltip`] finds, puts
+//! streams that [`sunrise_sigs::locate::server_tooltip::tooltip`] finds, puts
 //! the plugins' rows under it, or alone where the server has none. Each row is
 //! its pieces side by side: icons or colored text. Plugins render on a worker
 //! thread and what they return is kept per server, so the tooltip never waits
@@ -29,7 +29,7 @@ use std::{
    time::Instant,
 };
 
-use phoenix_hook::image::Image;
+use sunrise_hook::image::Image;
 
 use crate::{
    accessories::RenderedAccessory,
@@ -140,7 +140,7 @@ pub fn install(image: &Image<'static>, ix: &crate::located::LazyIndex<'_>) {
 /// Whether a JS or wasm plugin adds rows.
 fn active() -> bool {
    ACTIVE.load(Ordering::Acquire) > 0
-      || phoenix_runtime::wasm_decorates(phoenix_runtime::Decoration::ServerTooltip)
+      || sunrise_runtime::wasm_decorates(sunrise_runtime::Decoration::ServerTooltip)
 }
 
 /// Asks the plugins again for `guild`, or for every server.
@@ -300,7 +300,7 @@ fn worker() -> Option<&'static mpsc::Sender<u64>> {
    }
    let (tx, rx) = mpsc::channel::<u64>();
    match std::thread::Builder::new()
-      .name("sunbird-server-tooltips".to_owned())
+      .name("sunrise-server-tooltips".to_owned())
       .spawn(move || render_requests(&rx))
    {
       Ok(_) => Some(WORKER.get_or_init(|| tx)),
@@ -324,10 +324,10 @@ fn render_requests(rx: &mpsc::Receiver<u64>) {
          let Some(seen) = CACHE.read().ok().and_then(|cache| cache.revision(guild)) else {
             continue;
          };
-         let mut rows = phoenix_runtime::engine()
+         let mut rows = sunrise_runtime::engine()
             .map_or_default(|engine| crate::js::ui::render_server_tooltip(&engine, guild));
          rows.extend(
-            phoenix_runtime::wasm_decorate(phoenix_runtime::Decoration::ServerTooltip, guild)
+            sunrise_runtime::wasm_decorate(sunrise_runtime::Decoration::ServerTooltip, guild)
                .into_iter()
                .map(|rendered| rendered.pieces.iter().map(RenderedAccessory::piece_of).collect()),
          );

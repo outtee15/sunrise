@@ -7,8 +7,8 @@ use std::{
    },
 };
 
-use exports::sunbird::plugin::ui_handler::Event as UiEvent;
-use sunbird::plugin::{
+use exports::sunrise::plugin::ui_handler::Event as UiEvent;
+use sunrise::plugin::{
    gateway::{
       self,
       Filter,
@@ -72,7 +72,7 @@ use sunbird::plugin::{
       UiError,
    },
 };
-use sunbird_sdk::Event as GatewayEvent;
+use sunrise_sdk::Event as GatewayEvent;
 
 const STATE_KEY: &str = "state";
 const PIN_ORDER_KEY: &str = "pinOrder";
@@ -109,7 +109,7 @@ const CHANNELS_SQL: &str = "SELECT json_extract(CAST(v AS TEXT), '$.id'), json_e
                             json_extract(CAST(v AS TEXT), '$.recipients') FROM channels WHERE \
                             json_extract(CAST(v AS TEXT), '$.type') IN (1, 3)";
 
-#[derive(Clone, Default, sunbird_sdk::FromJson, sunbird_sdk::ToJson)]
+#[derive(Clone, Default, sunrise_sdk::FromJson, sunrise_sdk::ToJson)]
 struct Category {
    id:        String,
    name:      String,
@@ -120,7 +120,7 @@ struct Category {
    collapsed: bool,
 }
 
-#[derive(Default, sunbird_sdk::FromJson, sunbird_sdk::ToJson)]
+#[derive(Default, sunrise_sdk::FromJson, sunrise_sdk::ToJson)]
 struct SavedState {
    #[json(rename = "dmSectionCollapsed", default)]
    dm_section_collapsed: bool,
@@ -128,7 +128,7 @@ struct SavedState {
    users:                BTreeMap<String, Vec<Category>>,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, sunbird_sdk::Tag)]
+#[derive(Clone, Copy, PartialEq, Eq, sunrise_sdk::Tag)]
 enum Hook {
    Ready,
    ChannelCreate,
@@ -929,7 +929,7 @@ enum CategoryMenuOp {
 
 struct PinDms;
 
-#[sunbird_sdk::plugin(
+#[sunrise_sdk::plugin(
    tags: Hook,
    grants: [gateway],
    platform: "desktop",

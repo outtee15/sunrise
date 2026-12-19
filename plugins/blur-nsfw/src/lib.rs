@@ -3,8 +3,8 @@ use std::{
    collections::HashSet,
 };
 
-use exports::sunbird::plugin::rewrite_handler;
-use sunbird::plugin::{
+use exports::sunrise::plugin::rewrite_handler;
+use sunrise::plugin::{
    discord::{
       Interceptor,
       Method,
@@ -33,12 +33,12 @@ use sunbird::plugin::{
    rewrite::intercept,
    stores::sql,
 };
-use sunbird_sdk::{
+use sunrise_sdk::{
    Api,
    Event,
 };
 
-#[derive(sunbird_sdk::Settings)]
+#[derive(sunrise_sdk::Settings)]
 struct Options {
    #[setting(
       key = "blurImages",
@@ -70,7 +70,7 @@ struct Options {
    ignore_own_messages: bool,
 }
 
-#[derive(Clone, Copy, sunbird_sdk::Tag)]
+#[derive(Clone, Copy, sunrise_sdk::Tag)]
 enum Hook {
    MessageCreate,
    MessageUpdate,
@@ -104,7 +104,7 @@ impl State {
       }
    }
 
-   fn record(&mut self, channel: &sunbird::plugin::entities::Channel) {
+   fn record(&mut self, channel: &sunrise::plugin::entities::Channel) {
       let Some(id) = channel.id() else {
          return;
       };
@@ -135,7 +135,7 @@ fn ext_after_dot(url: &str, exts: &[&str]) -> bool {
    false
 }
 
-fn media_urls(media: &sunbird::plugin::entities::Media) -> Vec<String> {
+fn media_urls(media: &sunrise::plugin::entities::Media) -> Vec<String> {
    let mut out = Vec::new();
    if let Some(url) = media.url()
       && !url.is_empty()
@@ -315,7 +315,7 @@ fn apply(message: &Message) -> bool {
    conceal(message) || replied
 }
 
-fn cache_ids(rows: &sunbird::plugin::stores::Rows) -> Vec<u64> {
+fn cache_ids(rows: &sunrise::plugin::stores::Rows) -> Vec<u64> {
    let Some(column) = rows.columns.iter().position(|name| name == "k") else {
       return Vec::new();
    };
@@ -325,9 +325,9 @@ fn cache_ids(rows: &sunbird::plugin::stores::Rows) -> Vec<u64> {
          continue;
       };
       let text = match cell {
-         sunbird::plugin::stores::Cell::Text(text) => Some(text.clone()),
-         sunbird::plugin::stores::Cell::Blob(bytes) => String::from_utf8(bytes.clone()).ok(),
-         sunbird::plugin::stores::Cell::Integer(id) => Some(id.to_string()),
+         sunrise::plugin::stores::Cell::Text(text) => Some(text.clone()),
+         sunrise::plugin::stores::Cell::Blob(bytes) => String::from_utf8(bytes.clone()).ok(),
+         sunrise::plugin::stores::Cell::Integer(id) => Some(id.to_string()),
          _ => None,
       };
       // Store keys are `guild:channel`, each id zero-padded to 20 digits.
@@ -343,7 +343,7 @@ fn cache_ids(rows: &sunbird::plugin::stores::Rows) -> Vec<u64> {
 
 struct BlurNsfw;
 
-#[sunbird_sdk::plugin(
+#[sunrise_sdk::plugin(
       grants: [rewrite, discord_write],
    description: "Blurs images, videos, and GIFs in NSFW channels until clicked",
    version: "0.3.1",
@@ -443,7 +443,7 @@ impl Plugin for BlurNsfw {
       _request: Request,
       status: u16,
       body: &Body,
-   ) -> Option<sunbird::plugin::discord::Response> {
+   ) -> Option<sunrise::plugin::discord::Response> {
       if !(200..300).contains(&status) {
          return None;
       }

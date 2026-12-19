@@ -1,8 +1,8 @@
 //! The few places Desktop Phoenix differs between Windows, Linux and macOS.
 //! Every other file in this crate is the same on all three.
 
-use phoenix_hook::image::Image;
-use phoenix_runtime::HeldKeys;
+use sunrise_hook::image::Image;
+use sunrise_runtime::HeldKeys;
 
 /// What this crate needs from the OS it runs on, picked at build time as
 /// [`Os`].
@@ -36,7 +36,7 @@ pub trait DesktopOs {
    /// The calling thread's id as the OS and debuggers show it.
    #[cfg_attr(
       not(any(x86_desktop, target_os = "macos", windows)),
-      expect(dead_code, reason = "phoenix.native.hook, its one reader, has no arm64 Linux stub")
+      expect(dead_code, reason = "sunrise.native.hook, its one reader, has no arm64 Linux stub")
    )]
    fn current_thread_id() -> u32;
 
@@ -55,7 +55,7 @@ pub trait DesktopOs {
    fn primary_held() -> Option<bool>;
 
    /// Called on the UI thread before a double click reaches plugins.
-   fn tap_modifiers() -> phoenix_runtime::TapModifiers;
+   fn tap_modifiers() -> sunrise_runtime::TapModifiers;
 
    /// Whether a visible Discord window has stopped answering, where the OS
    /// can tell.
@@ -77,11 +77,11 @@ pub trait DesktopOs {
 mod windows {
    use std::ffi::c_void;
 
-   use phoenix_hook::{
+   use sunrise_hook::{
       image::Image,
       x86,
    };
-   use phoenix_runtime::HeldKeys;
+   use sunrise_runtime::HeldKeys;
 
    use super::DesktopOs;
 
@@ -131,11 +131,11 @@ mod windows {
    pub struct Windows;
 
    impl DesktopOs for Windows {
-      fn tap_modifiers() -> phoenix_runtime::TapModifiers {
+      fn tap_modifiers() -> sunrise_runtime::TapModifiers {
          // SAFETY: valid virtual keys, queried on the thread processing the
          // click.
          let (ctrl, shift) = unsafe { (GetKeyState(0x11) < 0, GetKeyState(0x10) < 0) };
-         phoenix_runtime::TapModifiers { ctrl, shift }
+         sunrise_runtime::TapModifiers { ctrl, shift }
       }
 
       fn install(_image: &Image<'static>, _ix: &crate::located::LazyIndex<'_>) {}
@@ -296,12 +296,12 @@ mod linux {
       time::Instant,
    };
 
-   use phoenix_hook::{
+   use sunrise_hook::{
       Inline,
       image::Image,
       x86,
    };
-   use phoenix_runtime::HeldKeys;
+   use sunrise_runtime::HeldKeys;
 
    use super::DesktopOs;
 
@@ -452,7 +452,7 @@ mod linux {
    /// drivers and freeze the clip.
    fn skip_va_scaler(image: &Image<'static>, ix: &crate::located::LazyIndex<'_>) {
       let skip = crate::located::get("locate::video::va_scaler", || {
-         phoenix_sigs::locate::video::va_scaler(ix)
+         sunrise_sigs::locate::video::va_scaler(ix)
       });
       let skip = match skip {
          Ok(skip) => skip,
@@ -472,7 +472,7 @@ mod linux {
    #[cfg(target_arch = "x86_64")]
    fn check_http_video_source(image: &Image<'static>, ix: &crate::located::LazyIndex<'_>) {
       let patch = match crate::located::get("locate::http_source_check", || {
-         phoenix_sigs::locate::video::http_source_check(ix)
+         sunrise_sigs::locate::video::http_source_check(ix)
       }) {
          Ok(patch) => patch,
          Err(err) => {
@@ -548,7 +548,7 @@ mod linux {
    /// without it H.264 never plays on machines without a hardware decoder.
    fn allow_avdec_h264(image: &Image<'static>, ix: &crate::located::LazyIndex<'_>) {
       let found = crate::located::get("locate::video_fallbacks", || {
-         phoenix_sigs::locate::video::video_fallbacks(ix)
+         sunrise_sigs::locate::video::video_fallbacks(ix)
       });
       let found = match found {
          Ok(found) => found,
@@ -737,7 +737,7 @@ mod linux {
       let displays = if crate::X86_CODE {
          Some(found.displays)
       } else {
-         phoenix_hook::image::sret_caller(found.displays)
+         sunrise_hook::image::sret_caller(found.displays)
       };
       let Some(displays) = displays else {
          log::warn!("desktop overlay: no memory for a displays thunk");
@@ -821,7 +821,7 @@ mod linux {
    pub struct Linux;
 
    impl DesktopOs for Linux {
-      fn tap_modifiers() -> phoenix_runtime::TapModifiers {
+      fn tap_modifiers() -> sunrise_runtime::TapModifiers {
          crate::shortcuts::linux::tap_modifiers()
       }
 
@@ -1229,12 +1229,12 @@ mod macos {
       c_void,
    };
 
-   use phoenix_hook::{
+   use sunrise_hook::{
       image::Image,
       x86,
    };
-   use phoenix_runtime::HeldKeys;
-   use phoenix_sigs::locate::macos::{
+   use sunrise_runtime::HeldKeys;
+   use sunrise_sigs::locate::macos::{
       RELAUNCH_SCRIPT,
       Relaunch,
    };
@@ -1258,11 +1258,11 @@ mod macos {
    }
 
    impl DesktopOs for Macos {
-      fn tap_modifiers() -> phoenix_runtime::TapModifiers {
+      fn tap_modifiers() -> sunrise_runtime::TapModifiers {
          // SAFETY: 1 is kCGEventSourceStateCombinedSessionState, with no
          // pointer arguments.
          let flags = unsafe { CGEventSourceFlagsState(1) };
-         phoenix_runtime::TapModifiers {
+         sunrise_runtime::TapModifiers {
             // Control-click opens the native context menu on macOS.
             ctrl:  flags & (1 << 20) != 0,
             shift: flags & (1 << 17) != 0,
@@ -1270,20 +1270,20 @@ mod macos {
       }
 
       /// Points Discord's relaunch after an update at the launcher in
-      /// `$SUNBIRD`, set by the copy's Info.plist, since the updated bundle is
+      /// `$SUNRISE`, set by the copy's Info.plist, since the updated bundle is
       /// signed by Discord again and ignores the loader.
       fn install(image: &Image<'static>, ix: &crate::located::LazyIndex<'_>) {
          match crate::located::get("macos::relaunch", || {
-            phoenix_sigs::locate::macos::relaunch(ix)
+            sunrise_sigs::locate::macos::relaunch(ix)
          }) {
             Ok(Relaunch::Script(at)) => rewrite_relaunch_script(image, at),
             Ok(Relaunch::Helper(_)) => redirect_relaunch_helper(image),
-            Err(err) => log::warn!("relaunch: {err}, an update restarts without Sunbird"),
+            Err(err) => log::warn!("relaunch: {err}, an update restarts without Sunrise"),
          }
       }
 
       fn force_redraw(_validation_offset: usize) {
-         phoenix_ui_desktop::redraw_windows();
+         sunrise_ui_desktop::redraw_windows();
       }
 
       fn current_thread_id() -> u32 {
@@ -1353,14 +1353,14 @@ mod macos {
 
    fn rewrite_relaunch_script(image: &Image<'static>, at: usize) {
       const SCRIPT: &[u8] =
-         br#"while kill -0 $0 2>&-;do sleep .2;done;/usr/bin/open -n "${SUNBIRD:-$1}";rm -rf "$2""#;
+         br#"while kill -0 $0 2>&-;do sleep .2;done;/usr/bin/open -n "${SUNRISE:-$1}";rm -rf "$2""#;
 
       let mut script = SCRIPT.to_vec();
       script.resize(RELAUNCH_SCRIPT.len(), b' ');
       // SAFETY: a string no thread reads while the loader's constructor
       // runs, replaced by one of the same length.
       match unsafe { image.write_code(at, &script) } {
-         Ok(()) => log::info!("relaunch: Discord's updater restarts through Sunbird"),
+         Ok(()) => log::info!("relaunch: Discord's updater restarts through Sunrise"),
          Err(err) => log::warn!("relaunch: {err}"),
       }
    }
@@ -1368,8 +1368,8 @@ mod macos {
    /// Swaps Discord's `posix_spawnp` import, which std's `Command` spawns the
    /// relaunch helper through.
    fn redirect_relaunch_helper(image: &Image<'static>) {
-      if std::env::var_os("SUNBIRD").is_none() {
-         log::warn!("relaunch: no SUNBIRD launcher, an update restarts without Sunbird");
+      if std::env::var_os("SUNRISE").is_none() {
+         log::warn!("relaunch: no SUNRISE launcher, an update restarts without Sunrise");
          return;
       }
       let header = Macos::image_base(image);
@@ -1385,7 +1385,7 @@ mod macos {
          )
       };
       if header == 0 || start.is_null() {
-         log::warn!("relaunch: Discord has no __got, an update restarts without Sunbird");
+         log::warn!("relaunch: Discord has no __got, an update restarts without Sunrise");
          return;
       }
       let start = start.addr();
@@ -1398,19 +1398,19 @@ mod macos {
          .collect::<Vec<_>>();
       if slots.is_empty() {
          log::warn!(
-            "relaunch: Discord doesn't import posix_spawnp, an update restarts without Sunbird"
+            "relaunch: Discord doesn't import posix_spawnp, an update restarts without Sunrise"
          );
          return;
       }
       // SAFETY: import slots in Discord's `__got`, swapped before its threads
       // spawn anything, and the detour has the import's C signature.
       match unsafe { image.swap_words(&slots) } {
-         Ok(_) => log::info!("relaunch: Discord's relaunch helper restarts through Sunbird"),
+         Ok(_) => log::info!("relaunch: Discord's relaunch helper restarts through Sunrise"),
          Err(err) => log::warn!("relaunch: {err}"),
       }
    }
 
-   /// Runs a waiter that opens `$SUNBIRD` in place of the relaunch helper
+   /// Runs a waiter that opens `$SUNRISE` in place of the relaunch helper
    /// Discord starts after an update or for Restart, which would open the
    /// bundle itself without the loader or the launcher's loader update.
    unsafe extern "C" fn spawnp(
@@ -1422,13 +1422,13 @@ mod macos {
       envp: *const *mut c_char,
    ) -> c_int {
       const WAITER: &CStr =
-         c"while kill -0 $0 2>&-;do sleep .2;done;exec /usr/bin/open -n \"$SUNBIRD\"";
+         c"while kill -0 $0 2>&-;do sleep .2;done;exec /usr/bin/open -n \"$SUNRISE\"";
 
       // SAFETY: std's NUL-terminated argv for the spawn.
       if unsafe { relaunches(argv) }
          && let Ok(waited) = CString::new(std::process::id().to_string())
       {
-         log::info!("relaunch: Discord restarts through Sunbird's launcher");
+         log::info!("relaunch: Discord restarts through Sunrise's launcher");
          let shell = c"/bin/sh";
          let waiter = [
             shell.as_ptr().cast_mut(),

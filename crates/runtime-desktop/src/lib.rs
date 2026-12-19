@@ -1,5 +1,5 @@
 //! phoenix on Desktop Phoenix: the access gate, the HTTP transport hooks, the
-//! Sunbird pages in User Settings, message accessories, member list
+//! Sunrise pages in User Settings, message accessories, member list
 //! decorations and the tray.
 
 #![cfg(any(windows, target_os = "macos", target_os = "linux"))]
@@ -148,8 +148,8 @@ use std::{
    },
 };
 
-use phoenix_hook::image::Image;
-use phoenix_runtime::{
+use sunrise_hook::image::Image;
+use sunrise_runtime::{
    ButtonSpec,
    ButtonStyle,
    ChoiceSpec,
@@ -208,7 +208,7 @@ use phoenix_runtime::{
       StoreError,
    },
 };
-use phoenix_sigs::registry::GatewayRegistry;
+use sunrise_sigs::registry::GatewayRegistry;
 use rquickjs::{
    Ctx,
    Object,
@@ -251,7 +251,7 @@ fn page_header(id: u64, page: &PageSpec) -> Option<Arc<floating_panels::HeaderEx
    page.header.as_ref().map(|root| {
       Arc::new(floating_panels::HeaderExtra {
          root:     root.clone(),
-         on_event: Arc::new(move |event| phoenix_runtime::wasm_page_event(id, event)),
+         on_event: Arc::new(move |event| sunrise_runtime::wasm_page_event(id, event)),
       })
    })
 }
@@ -291,7 +291,7 @@ fn page_modal(id: u64, page: &PageSpec, footer: bool) -> modal::PageModalSpec {
          danger: false,
          primary: true,
          on_press: Arc::new(move || {
-            phoenix_runtime::wasm_page_event(id, PageEvent::Pressed(key));
+            sunrise_runtime::wasm_page_event(id, PageEvent::Pressed(key));
          }),
       }]));
    }
@@ -309,7 +309,7 @@ fn page_modal(id: u64, page: &PageSpec, footer: bool) -> modal::PageModalSpec {
    sections.insert(0, modal::ModalSection::Tree {
       page: id,
       root,
-      on_event: Arc::new(move |event| phoenix_runtime::wasm_page_event(id, event)),
+      on_event: Arc::new(move |event| sunrise_runtime::wasm_page_event(id, event)),
    });
    modal::PageModalSpec {
       title: page.title.clone(),
@@ -340,7 +340,7 @@ fn footer_buttons(id: u64, node: &PageNode, buttons: &mut Vec<modal::ModalButton
          primary:  (*style == ButtonStyle::Primary || *active) && !disabled,
          on_press: Arc::new(move || {
             if !disabled {
-               phoenix_runtime::wasm_page_event(id, PageEvent::Pressed(key));
+               sunrise_runtime::wasm_page_event(id, PageEvent::Pressed(key));
             }
          }),
       });
@@ -388,7 +388,7 @@ struct HealthReply {
 }
 
 /// Whether Discord's code is x86-64, which every locator in
-/// `phoenix_sigs::desktop` and `http` decodes. On arm64 they are never run, so
+/// `sunrise_sigs::desktop` and `http` decodes. On arm64 they are never run, so
 /// an x86 patch can never land in arm64 code, and what they locate stays off.
 pub(crate) const X86_CODE: bool = cfg!(target_arch = "x86_64");
 
@@ -398,7 +398,7 @@ pub(crate) const X86_CODE: bool = cfg!(target_arch = "x86_64");
 /// # Safety
 ///
 /// `hooked` runs the hooked code with `F`'s ABI.
-unsafe fn typed<F: Copy>(hooked: Result<usize, phoenix_hook::Error>, what: &str) -> Option<F> {
+unsafe fn typed<F: Copy>(hooked: Result<usize, sunrise_hook::Error>, what: &str) -> Option<F> {
    const { assert!(size_of::<F>() == size_of::<usize>()) };
    match hooked {
       // SAFETY: forwarded from the caller.
@@ -476,7 +476,7 @@ pub(crate) fn sret_wrap(addr: usize) -> Result<usize, &'static str> {
    if X86_CODE {
       Ok(addr)
    } else {
-      phoenix_hook::image::sret_caller(addr).ok_or("no memory for sret caller thunk")
+      sunrise_hook::image::sret_caller(addr).ok_or("no memory for sret caller thunk")
    }
 }
 
@@ -499,8 +499,8 @@ pub fn prepare(home: &Path) -> Result<(), Error> {
       require,
    };
 
-   phoenix_runtime::set_platform(&Desktop);
-   let image = phoenix_runtime::target()?;
+   sunrise_runtime::set_platform(&Desktop);
+   let image = sunrise_runtime::target()?;
    located::load(&image, home);
    let ix = located::LazyIndex::new(&image);
    located::prefetch(&ix);
@@ -633,7 +633,7 @@ pub fn prepare(home: &Path) -> Result<(), Error> {
       // where no locator reaches and this OS answers nowhere else, so a
       // track is offered only once one of them landed.
       if shortcuts::linux::install() {
-         phoenix_ui_desktop::set_pointer_source(shortcuts::linux::pointer_now);
+         sunrise_ui_desktop::set_pointer_source(shortcuts::linux::pointer_now);
       }
    });
    let walked = located::get("registry::gateway", || {
@@ -643,8 +643,8 @@ pub fn prepare(home: &Path) -> Result<(), Error> {
    });
    let registry = walked.map_or_else(
       // Walked again for the runtime's own error.
-      |_| phoenix_runtime::hook(&image),
-      |entries| phoenix_runtime::hook_walked(&image, GatewayRegistry::from_entries(entries)),
+      |_| sunrise_runtime::hook(&image),
+      |entries| sunrise_runtime::hook_walked(&image, GatewayRegistry::from_entries(entries)),
    );
    critical(
       "gateway",
@@ -679,8 +679,8 @@ pub fn prepare(home: &Path) -> Result<(), Error> {
 
 /// Opens the access gate for testing Discord without the plugin runtime.
 pub fn open_gate_only(home: &Path) -> Result<(), Error> {
-   phoenix_runtime::set_platform(&Desktop);
-   let image = phoenix_runtime::target()?;
+   sunrise_runtime::set_platform(&Desktop);
+   let image = sunrise_runtime::target()?;
    let ix = located::LazyIndex::new(&image);
    let _ = open_access_gate(&image, &ix);
    open_gate_extras(&image, &ix);
@@ -703,23 +703,23 @@ pub fn start(home: PathBuf, bundled: Vec<Plugin>) -> Result<Started, Error> {
    safe_mode::begin(&home);
    mana_theme::load_persisted(&home);
    // `recovery` stages plugins for the loader it installs on every OS.
-   phoenix_runtime::update::adopt_staged(&home, &home.join("plugins"));
+   sunrise_runtime::update::adopt_staged(&home, &home.join("plugins"));
    let prepared = PREPARED
       .lock()
       .unwrap_or_else(PoisonError::into_inner)
       .take();
    if let Some((image, registry)) = prepared {
-      return phoenix_runtime::start_hooked(&Desktop, image, registry, home, bundled);
+      return sunrise_runtime::start_hooked(&Desktop, image, registry, home, bundled);
    }
    let started = (|| {
-      let image = phoenix_runtime::target()?;
-      let registry = phoenix_runtime::hook(&image)?;
+      let image = sunrise_runtime::target()?;
+      let registry = sunrise_runtime::hook(&image)?;
       let ix = located::LazyIndex::new(&image);
       discord_version::read_date(&ix);
       discord::install(&image, &ix);
       gateway_send::install(&image, &ix);
       observers::install(&image, &ix);
-      phoenix_runtime::start_hooked(&Desktop, image, registry, home, bundled)
+      sunrise_runtime::start_hooked(&Desktop, image, registry, home, bundled)
    })();
    // Without a runtime `started` never runs, so the offer to update is made
    // here.
@@ -746,7 +746,7 @@ fn open_access_gate(
    let allowed = if X86_CODE {
       &ALLOWED[..]
    } else {
-      &phoenix_sigs::locate::NO_GATE[..]
+      &sunrise_sigs::locate::NO_GATE[..]
    };
    let access = located::ACCESS_GATE
       .get(ix)
@@ -780,15 +780,15 @@ fn open_gate_extras(image: &Image<'static>, ix: &located::LazyIndex<'_>) {
 /// alerts for a gated account, notifications and their sounds included.
 /// Builds that inline it get each inlined test's branch rewritten instead.
 fn close_enforced(image: &Image<'static>, ix: &located::LazyIndex<'_>) {
-   use phoenix_sigs::locate::{RETURN_FALSE, X86_RETURN_FALSE, apply_all};
+   use sunrise_sigs::locate::{RETURN_FALSE, X86_RETURN_FALSE, apply_all};
    let answer: &[u8] = if X86_CODE { &X86_RETURN_FALSE } else { &RETURN_FALSE };
    let enforced = located::get("locate::access_enforced", || {
-      phoenix_sigs::locate::access_enforced(ix).map(|func| func.start)
+      sunrise_sigs::locate::access_enforced(ix).map(|func| func.start)
    });
    let written = enforced.map_or_else(
       |_| {
          located::get("locate::access_enforced_inline", || {
-            phoenix_sigs::locate::access_enforced_inline(ix)
+            sunrise_sigs::locate::access_enforced_inline(ix)
          })
          .map_err(|err| format!("{err}, message alerts stay off"))
          // SAFETY: each patch rewrites one branch, and a thread at it takes
@@ -811,10 +811,10 @@ fn close_enforced(image: &Image<'static>, ix: &located::LazyIndex<'_>) {
 /// `LIBDISCORD_MAC_PAGES_OVER_FRAME`).
 #[cfg(target_os = "macos")]
 fn keep_pages_over_frame(image: &Image<'static>, ix: &located::LazyIndex<'_>) {
-   use phoenix_sigs::locate::macos::PagesGate;
+   use sunrise_sigs::locate::macos::PagesGate;
 
    let gate = match located::get("macos::pages_under_frame", || {
-      phoenix_sigs::locate::macos::pages_under_frame(ix)
+      sunrise_sigs::locate::macos::pages_under_frame(ix)
    }) {
       Ok(gate) => gate,
       Err(err) => {
@@ -825,7 +825,7 @@ fn keep_pages_over_frame(image: &Image<'static>, ix: &located::LazyIndex<'_>) {
    let written = match &gate {
       // SAFETY: Discord's own code, written from the constructor before it runs.
       PagesGate::Func(func) => unsafe {
-         image.write_code(*func, &phoenix_sigs::locate::RETURN_FALSE)
+         image.write_code(*func, &sunrise_sigs::locate::RETURN_FALSE)
       },
       PagesGate::Loads(loads) => loads.iter().try_for_each(|load| {
          let zero = (0x5280_0000_u32 | u32::from(load.reg)).to_le_bytes();
@@ -845,8 +845,8 @@ fn keep_pages_over_frame(image: &Image<'static>, ix: &located::LazyIndex<'_>) {
 /// registry still fall back to Discord's original handler.
 #[cfg(arm64_desktop)]
 fn route_direct_calls(image: &Image<'static>) {
-   let detour = phoenix_runtime::gateway::entry_detour_with_fallback();
-   let handlers = phoenix_runtime::gateway::handlers();
+   let detour = sunrise_runtime::gateway::entry_detour_with_fallback();
+   let handlers = sunrise_runtime::gateway::handlers();
    let mut hooked = 0;
    for &handler in &handlers {
       // SAFETY: runs from `prepare` before Discord's threads; the fallback
@@ -854,7 +854,7 @@ fn route_direct_calls(image: &Image<'static>) {
       // registry is pointed at the trampoline before anything can call either.
       match unsafe { image.hook_entry_with_fallback(handler, detour) } {
          Ok(trampoline) => {
-            phoenix_runtime::gateway::call_handler_through(handler, trampoline);
+            sunrise_runtime::gateway::call_handler_through(handler, trampoline);
             hooked += 1;
          },
          Err(err) => log::warn!("desktop: gateway handler {handler:#x} not hooked: {err}"),
@@ -897,7 +897,7 @@ impl Platform for Desktop {
    }
 
    fn query(&self, database: &Path, sql: &str, args: &[String]) -> Result<Rows, StoreError> {
-      phoenix_runtime::store::sqlite(database, sql, args)
+      sunrise_runtime::store::sqlite(database, sql, args)
    }
 
    fn discord(
@@ -928,7 +928,7 @@ impl Platform for Desktop {
    }
 
    #[cfg(any(x86_desktop, target_os = "macos"))]
-   fn voice(&self, action: phoenix_runtime::VoiceAction) -> Result<(), DiscordError> {
+   fn voice(&self, action: sunrise_runtime::VoiceAction) -> Result<(), DiscordError> {
       voice::run(action)
    }
 
@@ -937,10 +937,10 @@ impl Platform for Desktop {
       // writes on every switch. Asking a client instead runs Discord's
       // command runner, which takes the store's lock and panics on a thread
       // already holding it for write, as a plugin's gateway hook does.
-      let Some(state) = phoenix_runtime::state() else {
+      let Some(state) = sunrise_runtime::state() else {
          return FrontAccount::NotReady;
       };
-      phoenix_runtime::store::front_account(&state.files_dir())
+      sunrise_runtime::store::front_account(&state.files_dir())
          .and_then(|id| id.parse().ok())
          .map_or(FrontAccount::Untracked, FrontAccount::User)
    }
@@ -991,7 +991,7 @@ impl Platform for Desktop {
       let tint = if danger {
          Some(mana_theme::color_to_argb(
             mana_theme::read_token("status-danger")
-               .unwrap_or_else(|| mana_theme::sunbird_palette().danger),
+               .unwrap_or_else(|| mana_theme::sunrise_palette().danger),
          ))
       } else {
          button.active.then_some(ACCENT)
@@ -1125,12 +1125,12 @@ impl Platform for Desktop {
    fn set_dm_list(
       &self,
       id: u64,
-      layout: phoenix_runtime::DmListLayoutSpec,
+      layout: sunrise_runtime::DmListLayoutSpec,
    ) -> Result<(), UiRefusal> {
       dm_list::set_layout(id, layout)
    }
 
-   fn update_dm_list(&self, id: u64, layout: phoenix_runtime::DmListLayoutSpec) {
+   fn update_dm_list(&self, id: u64, layout: sunrise_runtime::DmListLayoutSpec) {
       dm_list::update_layout(id, layout);
    }
 
@@ -1149,7 +1149,7 @@ impl Platform for Desktop {
          return Err(UiRefusal::NotFoundInThisBuild);
       }
       let dismissed: Arc<dyn Fn() + Send + Sync> =
-         Arc::new(move || phoenix_runtime::wasm_page_event(id, PageEvent::Dismissed));
+         Arc::new(move || sunrise_runtime::wasm_page_event(id, PageEvent::Dismissed));
       floating_panels::open(
          id,
          // A wasm plugin's panels close with its page resources, not by
@@ -1189,7 +1189,7 @@ impl Platform for Desktop {
          // Its nodes carry the page's own id, and its boxes are freed once
          // the modal has faded, since its closing frames still draw them.
          modal::recycle_page_later(None, &[id]);
-         phoenix_runtime::wasm_page_event(id, PageEvent::Dismissed);
+         sunrise_runtime::wasm_page_event(id, PageEvent::Dismissed);
       });
       let shown = modal::open_page_closing(page_modal(id, page, true), Some(dismissed));
       PAGES
@@ -1261,7 +1261,7 @@ impl Platform for Desktop {
          Tweak::PlainFolderIcons => Hold::PlainFolders,
          Tweak::Folders(act) => Hold::Folders(act),
          Tweak::QuickReactions(count) => Hold::QuickReactions(count),
-         Tweak::StreamCodecs(options) => return phoenix_runtime::codecs::take(options),
+         Tweak::StreamCodecs(options) => return sunrise_runtime::codecs::take(options),
          Tweak::SoundVolume(percent) => Hold::SoundVolume(percent),
          Tweak::NoHaptics => return Err(UiRefusal::NotOnThisPlatform),
          Tweak::NoF1 => Hold::NoF1,
@@ -1287,7 +1287,7 @@ impl Platform for Desktop {
 
    fn let_go(&self, holding: Holding) {
       match holding {
-         Holding::StreamCodecs(id) => phoenix_runtime::codecs::release(id),
+         Holding::StreamCodecs(id) => sunrise_runtime::codecs::release(id),
          Holding::Tweak(id) | Holding::Hidden(id) => holds::release(id),
       }
    }
@@ -1310,7 +1310,7 @@ impl Platform for Desktop {
          channel_id: String,
       }
 
-      let Some(database) = phoenix_runtime::state()
+      let Some(database) = sunrise_runtime::state()
          .and_then(|state| store::database(&state.files_dir()).ok())
       else {
          return Here::default();
@@ -1361,8 +1361,8 @@ impl Platform for Desktop {
 
    fn command_added(
       &self,
-      command: &phoenix_runtime::WasmCommand,
-   ) -> Result<(), phoenix_runtime::CommandRefusal> {
+      command: &sunrise_runtime::WasmCommand,
+   ) -> Result<(), sunrise_runtime::CommandRefusal> {
       commands::add_wasm(command)
    }
 
@@ -1468,7 +1468,7 @@ impl Platform for Desktop {
    }
 
    fn copy(&self, text: &str) -> Result<(), UiRefusal> {
-      phoenix_ui_desktop::copy(text).map_err(|err| {
+      sunrise_ui_desktop::copy(text).map_err(|err| {
          log::warn!("copy: {err}");
          UiRefusal::Failed
       })
@@ -1521,22 +1521,22 @@ impl Platform for Desktop {
       // The start thread usually gets here before Discord's first frame, so a
       // hidden saved theme doesn't flash.
       looks::follow_theme_plugins();
-      let Some(state) = phoenix_runtime::state() else {
+      let Some(state) = sunrise_runtime::state() else {
          return;
       };
       let _ = std::fs::create_dir_all(state.plugins_dir());
       // Any local process could reach the shell's `/eval` and the session, so
       // it only listens once DevTools is opened, and only for holders of this
-      // start's token. `SUNBIRD_DEVTOOLS` starts it at launch, for `dev.ps1`.
+      // start's token. `SUNRISE_DEVTOOLS` starts it at launch, for `dev.ps1`.
       remote::require_token(&state.plugins_dir().with_file_name("debug-shell-token"));
-      if std::env::var_os("SUNBIRD_DEVTOOLS").is_some() {
+      if std::env::var_os("SUNRISE_DEVTOOLS").is_some() {
          start_shell();
       }
-      phoenix_ui_desktop::start_tray(phoenix_ui_desktop::TrayConfig {
+      sunrise_ui_desktop::start_tray(sunrise_ui_desktop::TrayConfig {
          devtools_url:     Arc::new(start_shell),
          plugins_dir:      state.plugins_dir(),
-         on_reload_all:    Some(Arc::new(phoenix_runtime::reload_all)),
-         on_check_updates: Some(Arc::new(phoenix_runtime::update::check_now)),
+         on_reload_all:    Some(Arc::new(sunrise_runtime::reload_all)),
+         on_check_updates: Some(Arc::new(sunrise_runtime::update::check_now)),
          on_safe_restart:  Some(Arc::new(safe_mode::restart_without_plugins)),
       });
       if let Some(reason) = safe_mode::reason() {
@@ -1544,28 +1544,28 @@ impl Platform for Desktop {
             safe_mode::Reason::Asked => "You restarted without plugins.",
             safe_mode::Reason::Unclean => "Discord crashed or froze twice in a row.",
          };
-         phoenix_ui_desktop::notify(
-            "Sunbird safe mode",
+         sunrise_ui_desktop::notify(
+            "Sunrise safe mode",
             Some(&format!(
                "{why} Plugins are off for this start. Restart Discord to load them again."
             )),
          );
       } else {
          let ready_body = format!(
-            "Open User Settings -> Sunbird, or press {} for DevTools",
-            phoenix_ui_desktop::DEVTOOLS_SHORTCUT
+            "Open User Settings -> Sunrise, or press {} for DevTools",
+            sunrise_ui_desktop::DEVTOOLS_SHORTCUT
          );
-         if phoenix_runtime::first_time("ready-notice", &ready_body) {
-            phoenix_ui_desktop::notify("Sunbird ready", Some(&ready_body));
+         if sunrise_runtime::first_time("ready-notice", &ready_body) {
+            sunrise_ui_desktop::notify("Sunrise ready", Some(&ready_body));
          }
       }
       std::thread::spawn(discord_version::check);
-      match phoenix_ui_desktop::claim_links() {
-         Ok(()) | Err(phoenix_ui_desktop::Error::Unsupported) => {},
+      match sunrise_ui_desktop::claim_links() {
+         Ok(()) | Err(sunrise_ui_desktop::Error::Unsupported) => {},
          Err(err) => log::info!("discord links stay with Discord: {err}"),
       }
-      match phoenix_ui_desktop::claim_startup() {
-         Ok(()) | Err(phoenix_ui_desktop::Error::Unsupported) => {},
+      match sunrise_ui_desktop::claim_startup() {
+         Ok(()) | Err(sunrise_ui_desktop::Error::Unsupported) => {},
          Err(err) => log::info!("discord startup stays with Discord: {err}"),
       }
       // Read before an update this start installs replaces what it compares.
@@ -1573,7 +1573,7 @@ impl Platform for Desktop {
       let config = config::load();
       if config.auto_update {
          std::thread::spawn(|| {
-            phoenix_runtime::update::check_and_notify();
+            sunrise_runtime::update::check_and_notify();
             recovery::refresh_launcher();
          });
       }
@@ -1599,7 +1599,7 @@ impl Platform for Desktop {
    }
 
    fn toast(&self, message: &str) {
-      phoenix_ui_desktop::toast(message);
+      sunrise_ui_desktop::toast(message);
    }
 
    fn banner(
@@ -1608,7 +1608,7 @@ impl Platform for Desktop {
       title: &str,
       body: Option<&str>,
       sticky: bool,
-      picture: Option<phoenix_runtime::BannerPicture<'_>>,
+      picture: Option<sunrise_runtime::BannerPicture<'_>>,
    ) {
       let shown = notices::show(notices::Notice {
          source:    plugin.to_owned(),
@@ -1626,7 +1626,7 @@ impl Platform for Desktop {
          actions:   Vec::new(),
       });
       if shown.is_none() {
-         phoenix_ui_desktop::notify(title, body);
+         sunrise_ui_desktop::notify(title, body);
       }
    }
 
@@ -1641,25 +1641,25 @@ impl Platform for Desktop {
                   && !loader_is_installed(version)
                {
                   parts.push(format!(
-                     "Sunbird {version} did not apply: {}",
+                     "Sunrise {version} did not apply: {}",
                      why.describe()
                   ));
                } else {
                   let hint = if loader_is_installed(version) {
                      "restart to apply"
                   } else if recovery::installs_loader() {
-                     "apply in Sunbird Settings"
+                     "apply in Sunrise Settings"
                   } else {
                      "restart to update"
                   };
-                  parts.push(format!("Sunbird {version} ({hint})"));
+                  parts.push(format!("Sunrise {version} ({hint})"));
                }
             }
             if !update.plugins.is_empty() {
                parts.push(format!("plugins: {}", update.plugins.join(", ")));
             }
             let body = if parts.is_empty() {
-               "Open Settings -> Sunbird".to_owned()
+               "Open Settings -> Sunrise".to_owned()
             } else {
                parts.join(" · ")
             };
@@ -1673,7 +1673,7 @@ impl Platform for Desktop {
                vec![notices::NoticeAction::new(
                   "Update",
                   true,
-                  phoenix_runtime::update::apply,
+                  sunrise_runtime::update::apply,
                )]
             } else {
                Vec::new()
@@ -1681,7 +1681,7 @@ impl Platform for Desktop {
             let notice = notices::Notice {
                duration: actions.is_empty().then_some(notices::DURATION),
                actions,
-               ..notices::Notice::plain("Sunbird", "Sunbird update available", Some(&body))
+               ..notices::Notice::plain("Sunrise", "Sunrise update available", Some(&body))
             };
             // The startup check usually beats the overlay hook, and waiting for
             // it here would hold up the launcher refresh that follows the check.
@@ -1699,20 +1699,20 @@ impl Platform for Desktop {
                   if let Some((notice, body)) = pending
                      && notices::show(notice).is_none()
                   {
-                     phoenix_ui_desktop::notify("Sunbird update available", Some(&body));
+                     sunrise_ui_desktop::notify("Sunrise update available", Some(&body));
                   }
                });
             }
          },
          Notice::PluginsUpdated(names) if !names.is_empty() => {
             let body = format!("Reloaded: {}", names.join(", "));
-            phoenix_ui_desktop::notify("Plugins updated", Some(&body));
+            sunrise_ui_desktop::notify("Plugins updated", Some(&body));
          },
          Notice::PluginsUpdated(_) => {},
       }
    }
 
-   fn loader_updates(&self) -> phoenix_runtime::update::LoaderUpdates {
+   fn loader_updates(&self) -> sunrise_runtime::update::LoaderUpdates {
       managed::loader().updates()
    }
 
@@ -1729,16 +1729,16 @@ impl Platform for Desktop {
 
    fn update_loader(
       &self,
-      slot: phoenix_runtime::update::Slot,
+      slot: sunrise_runtime::update::Slot,
       version: &str,
-      update: &phoenix_runtime::update::Update,
+      update: &sunrise_runtime::update::Update,
    ) {
       let msg = install_update(&slot, version, update).unwrap_or_else(|msg| {
          log::error!("loader update: {msg}");
          format!("Loader update failed: {msg}")
       });
       slot.finish(Some(msg.clone()));
-      phoenix_ui_desktop::toast(&msg);
+      sunrise_ui_desktop::toast(&msg);
    }
 
    fn route(&self, request: &remote::Request) -> Option<remote::Reply> {
@@ -1746,14 +1746,14 @@ impl Platform for Desktop {
          (
             "200 OK",
             "text/html; charset=utf-8",
-            phoenix_ui_desktop::DASHBOARD_HTML.as_bytes().to_vec(),
+            sunrise_ui_desktop::DASHBOARD_HTML.as_bytes().to_vec(),
          )
       };
       match (request.method.as_str(), request.path.as_str()) {
          ("GET", "/ui") => Some(html()),
          ("GET", "/") if request.accept.contains("text/html") => Some(html()),
          ("POST", "/ui/devtools") => {
-            phoenix_ui_desktop::open_devtools();
+            sunrise_ui_desktop::open_devtools();
             Some(remote::ok_json(&Done::Started))
          },
          ("POST", "/ui/choose") => Some(dialog(&request.body, false)),
@@ -1855,7 +1855,7 @@ impl Platform for Desktop {
          ("Patches", patches),
       ];
       if config::load().developer_mode {
-         info.push(("Sunbird developer mode", "on".to_owned()));
+         info.push(("Sunrise developer mode", "on".to_owned()));
       }
       info
    }
@@ -1881,7 +1881,7 @@ impl Platform for Desktop {
             }
          })
          .collect();
-      let title = title.unwrap_or("Sunbird").to_owned();
+      let title = title.unwrap_or("Sunrise").to_owned();
       let picked = modal::ask(title, body, items, Duration::from_secs(600));
       Ok(u32::try_from(picked).ok())
    }
@@ -1893,7 +1893,7 @@ impl Platform for Desktop {
          PageControl::Slider => gpui::hosted::has_slider() && modal::has_entities(),
          // Drawn out of plain divs: its thumbs need a press listener and
          // the pointer to follow.
-         PageControl::Range => modal::listens() && phoenix_ui_desktop::has_pointer(),
+         PageControl::Range => modal::listens() && sunrise_ui_desktop::has_pointer(),
          PageControl::Radio => gpui::hosted::has_radio(),
          PageControl::Checkbox => gpui::hosted::has_checkbox(),
          PageControl::Badge => gpui::hosted::has_badge(),
@@ -1993,7 +1993,7 @@ fn redecorate(decoration: Decoration, id: Option<u64>) {
 
 #[cfg(all(target_os = "macos", debug_assertions))]
 fn screen() -> remote::Reply {
-   phoenix_ui_desktop::input::screenshot().map_or_else(
+   sunrise_ui_desktop::input::screenshot().map_or_else(
       || remote::err("503 Service Unavailable", "no window to capture"),
       |png| ("200 OK", "image/png", png),
    )
@@ -2069,7 +2069,7 @@ enum NamedKey {
 
 #[cfg(all(target_os = "macos", debug_assertions))]
 fn input(body: &[u8]) -> remote::Reply {
-   use phoenix_ui_desktop::input::{
+   use sunrise_ui_desktop::input::{
       Key,
       modifier,
    };
@@ -2080,9 +2080,9 @@ fn input(body: &[u8]) -> remote::Reply {
       );
    };
    let done = match input {
-      Input::Click { x, y, count, right } => phoenix_ui_desktop::input::click(x, y, count, right),
-      Input::Scroll { x, y, dx, dy } => phoenix_ui_desktop::input::scroll(x, y, dx, dy),
-      Input::Text { text } => phoenix_ui_desktop::input::type_text(&text),
+      Input::Click { x, y, count, right } => sunrise_ui_desktop::input::click(x, y, count, right),
+      Input::Scroll { x, y, dx, dy } => sunrise_ui_desktop::input::scroll(x, y, dx, dy),
+      Input::Text { text } => sunrise_ui_desktop::input::type_text(&text),
       Input::Key { key, mods } => {
          let key = match key {
             KeyName::Char(char) => Key::Char(char),
@@ -2113,7 +2113,7 @@ fn input(body: &[u8]) -> remote::Reply {
                   Modifier::Command => modifier::COMMAND,
                }
          });
-         phoenix_ui_desktop::input::press(key, flags)
+         sunrise_ui_desktop::input::press(key, flags)
       },
    };
    if done {
@@ -2295,7 +2295,7 @@ fn dialog(body: &[u8], sheet: bool) -> remote::Reply {
          },
       );
    }
-   let title = request.title.unwrap_or_else(|| "Sunbird".to_owned());
+   let title = request.title.unwrap_or_else(|| "Sunrise".to_owned());
    let index = modal::ask(title, content, options, Duration::from_secs(120));
    remote::ok_json(&DialogAnswer { index })
 }
@@ -2306,11 +2306,11 @@ static INSTALLED_UPDATE: Mutex<Option<InstalledUpdate>> = Mutex::new(None);
 
 struct InstalledUpdate {
    version: String,
-   staged:  Option<phoenix_runtime::update::Update>,
+   staged:  Option<sunrise_runtime::update::Update>,
 }
 
 impl InstalledUpdate {
-   fn ready_for(&self, update: &phoenix_runtime::update::Update) -> bool {
+   fn ready_for(&self, update: &sunrise_runtime::update::Update) -> bool {
       self.staged.as_ref().is_some_and(|staged| {
          staged.loader == update.loader
             && update.plugin_crcs.iter().all(|(name, crc)| {
@@ -2329,7 +2329,7 @@ fn loader_is_installed(version: &str) -> bool {
       .is_some_and(|installed| installed.version.as_str() >= version)
 }
 
-fn update_is_staged(update: &phoenix_runtime::update::Update) -> bool {
+fn update_is_staged(update: &sunrise_runtime::update::Update) -> bool {
    INSTALLED_UPDATE
       .lock()
       .unwrap_or_else(PoisonError::into_inner)
@@ -2338,26 +2338,26 @@ fn update_is_staged(update: &phoenix_runtime::update::Update) -> bool {
 }
 
 fn restart_after_update() {
-   let Some(slot) = phoenix_runtime::update::begin("Restarting Sunbird...") else {
+   let Some(slot) = sunrise_runtime::update::begin("Restarting Sunrise...") else {
       return;
    };
    std::thread::spawn(move || {
       if let Err(err) = recovery::restart() {
-         let msg = format!("Couldn't restart Sunbird: {err}");
+         let msg = format!("Couldn't restart Sunrise: {err}");
          slot.finish(Some(msg.clone()));
-         phoenix_ui_desktop::toast(&msg);
+         sunrise_ui_desktop::toast(&msg);
       }
    });
 }
 
 fn install_update(
-   slot: &phoenix_runtime::update::Slot,
+   slot: &sunrise_runtime::update::Slot,
    version: &str,
-   update: &phoenix_runtime::update::Update,
+   update: &sunrise_runtime::update::Update,
 ) -> Result<String, String> {
-   use phoenix_runtime::update;
+   use sunrise_runtime::update;
 
-   let ready = format!("Updated to Sunbird {version}. Restart Sunbird to apply.");
+   let ready = format!("Updated to Sunrise {version}. Restart Sunrise to apply.");
    if update_is_staged(update) {
       return Ok(ready);
    }
@@ -2366,7 +2366,7 @@ fn install_update(
       // restart installs together with it.
       #[cfg(any(windows, target_os = "linux"))]
       discord_update::stage_for_loader(&|step| slot.step(step))?;
-      slot.step(format!("Downloading Sunbird {version}..."));
+      slot.step(format!("Downloading Sunrise {version}..."));
       recovery::install_loader(version, update)?;
       *INSTALLED_UPDATE
          .lock()
@@ -2398,8 +2398,8 @@ fn install_update(
       ready
    } else {
       format!(
-         "Updated loader to Sunbird {version}, but failed to stage {} plugin(s) ({}). Restart \
-          Sunbird to apply.",
+         "Updated loader to Sunrise {version}, but failed to stage {} plugin(s) ({}). Restart \
+          Sunrise to apply.",
          failed_plugins.len(),
          failed_plugins.join("; ")
       )
@@ -2416,7 +2416,7 @@ fn open_url(url: &str) -> Result<(), UiRefusal> {
          .map(drop)
          .map_err(|_| UiRefusal::Failed);
    }
-   phoenix_ui_desktop::open_url(url).map_err(|err| {
+   sunrise_ui_desktop::open_url(url).map_err(|err| {
       log::warn!("open {url}: {err}");
       UiRefusal::Failed
    })

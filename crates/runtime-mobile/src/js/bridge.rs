@@ -1,4 +1,4 @@
-//! `phoenix.bridge`, raw calls into Phoenix's host modules.
+//! `sunrise.bridge`, raw calls into Phoenix's host modules.
 
 use std::str::FromStr;
 
@@ -13,7 +13,7 @@ use rquickjs::{
 
 use crate::js::wire::js_to_wire;
 
-/// `phoenix.bridge`, raw access to Phoenix's host modules (`GuestHost.invoke`).
+/// `sunrise.bridge`, raw access to Phoenix's host modules (`GuestHost.invoke`).
 pub fn bridge_object<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<Object<'js>> {
    let obj = Object::new(ctx.clone())?;
    obj.set(
@@ -27,9 +27,9 @@ pub fn bridge_object<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<Object<'js>> {
           body: Opt<Option<String>>| {
             let wire_args = match args.0 {
                Some(val) if !val.is_undefined() && !val.is_null() => js_to_host_wire(&ctx, &val)?,
-               _ => phoenix_wire::Value::Obj(Vec::new()),
+               _ => sunrise_wire::Value::Obj(Vec::new()),
             };
-            let call = phoenix_wire::HostCall {
+            let call = sunrise_wire::HostCall {
                module,
                method,
                args: wire_args,
@@ -45,7 +45,7 @@ pub fn bridge_object<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<Object<'js>> {
 fn js_to_host_wire<'js>(
    ctx: &Ctx<'js>,
    value: &Value<'js>,
-) -> rquickjs::Result<phoenix_wire::Value> {
+) -> rquickjs::Result<sunrise_wire::Value> {
    if let Some(object) = value.as_object()
       && !value.is_array()
    {
@@ -56,10 +56,10 @@ fn js_to_host_wire<'js>(
             continue;
          }
          let key = if let Ok(num) = name.parse::<u16>() {
-            phoenix_wire::Key::new(num)
+            sunrise_wire::Key::new(num)
          } else {
-            phoenix_ui_mobile::Prop::from_str(&name)
-               .map(phoenix_ui_mobile::Prop::key)
+            sunrise_ui_mobile::Prop::from_str(&name)
+               .map(sunrise_ui_mobile::Prop::key)
                .map_err(|_| {
                   Exception::throw_type(
                      ctx,
@@ -72,7 +72,7 @@ fn js_to_host_wire<'js>(
          };
          fields.push((key, js_to_host_wire(ctx, &field_value)?));
       }
-      return Ok(phoenix_wire::Value::Obj(fields));
+      return Ok(sunrise_wire::Value::Obj(fields));
    }
    js_to_wire(ctx, value)
 }

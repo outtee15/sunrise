@@ -26,7 +26,7 @@ const ORIGINS: [&str; 2] = [
 #[derive(Deserialize)]
 struct Index {
    schema:  u32,
-   #[serde(rename = "min-sunbird")]
+   #[serde(rename = "min-sunrise")]
    minimum: String,
    plugins: Vec<Entry>,
 }
@@ -38,7 +38,7 @@ struct Entry {
    version: Version,
    sha256:  String,
    crc32:   u32,
-   #[serde(rename = "min-sunbird")]
+   #[serde(rename = "min-sunrise")]
    minimum: Option<String>,
    #[serde(rename = "min-discord")]
    discord: Option<String>,
@@ -137,7 +137,7 @@ mod tests {
          )
       };
       let valid = format!(
-         r#"{{"schema":1,"min-sunbird":"2026.12.06.2239","plugins":[{},{}]}}"#,
+         r#"{{"schema":1,"min-sunrise":"2026.12.06.2239","plugins":[{},{}]}}"#,
          data("1.10.0"),
          data("1.9.0")
       );
@@ -157,7 +157,7 @@ mod tests {
       }
       let stricter = valid.replacen(
          r#""version":"1.10.0""#,
-         r#""version":"1.10.0","min-sunbird":"2026.12.07.0000""#,
+         r#""version":"1.10.0","min-sunrise":"2026.12.07.0000""#,
          1,
       );
       let compatible = parse(stricter.as_bytes(), ORIGINS[0], loader).expect("release history");

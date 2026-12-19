@@ -5,9 +5,9 @@
 use std::sync::OnceLock;
 
 use memchr::memmem;
-use phoenix_runtime::gateway;
-use phoenix_sigs::registry::EventId;
-use phoenix_wire::{
+use sunrise_runtime::gateway;
+use sunrise_sigs::registry::EventId;
+use sunrise_wire::{
    DispatchEvent,
    decode_dispatch,
    edit_frames,
@@ -86,7 +86,7 @@ impl Sink for Socket {
       let ready = *READY.get_or_init(|| gateway::event("READY"));
       let supplemental = *READY_SUPPLEMENTAL.get_or_init(|| gateway::event("READY_SUPPLEMENTAL"));
       // iOS has no native staff hook, so the flag rides in on READY instead.
-      let staff = cfg!(target_os = "ios") && phoenix_runtime::staff_enabled();
+      let staff = cfg!(target_os = "ios") && sunrise_runtime::staff_enabled();
       let want_ready = staff || ready.is_some_and(gateway::listened);
       let want_supplemental = supplemental.is_some_and(gateway::listened);
       if !(want_ready || want_supplemental) || memmem::find(frame, READY_PREFIX).is_none() {

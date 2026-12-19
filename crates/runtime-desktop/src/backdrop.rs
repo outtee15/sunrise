@@ -14,7 +14,7 @@ use std::{
    },
 };
 
-use phoenix_runtime::native::{
+use sunrise_runtime::native::{
    self,
    Backdrop,
 };
@@ -44,7 +44,7 @@ pub fn changed() {
 /// thread or a theme lock.
 pub fn check_soon() {
    if let Err(err) = std::thread::Builder::new()
-      .name("sunbird-backdrop-check".to_owned())
+      .name("sunrise-backdrop-check".to_owned())
       .spawn(check)
    {
       log::warn!("backdrop: {err}");
@@ -87,7 +87,7 @@ fn reason() -> Option<Reason> {
    if !crate::mana_theme::background_shader() || drawn() {
       return None;
    }
-   let plugin = phoenix_runtime::plugins()
+   let plugin = sunrise_runtime::plugins()
       .into_iter()
       .find(|plugin| plugin.name == SHADER_PLUGIN);
    let Some(plugin) = plugin.filter(|plugin| plugin.state.is_on()) else {
@@ -132,7 +132,7 @@ pub fn check() {
       _ => Vec::new(),
    };
    let shown = notices::show(notices::Notice {
-      source: "Sunbird".to_owned(),
+      source: "Sunrise".to_owned(),
       title: "Theme shader isn't drawing".to_owned(),
       body: Some(reason.body()),
       accent: None,

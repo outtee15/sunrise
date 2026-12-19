@@ -9,9 +9,9 @@ version.workspace = true
 flub            = { workspace = true }
 libc            = { workspace = true }
 misstep         = { workspace = true }
-phoenix-hook    = { workspace = true }
-phoenix-runtime = { features = [ "sqlite" ], workspace = true }
-phoenix-sigs    = { workspace = true }
+sunrise-hook    = { workspace = true }
+sunrise-runtime = { features = [ "sqlite" ], workspace = true }
+sunrise-sigs    = { workspace = true }
 rquickjs        = { workspace = true }
 rusqlite        = { workspace = true }
 base64          = { workspace = true }

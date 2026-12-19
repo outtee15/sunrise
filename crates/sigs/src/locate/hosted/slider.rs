@@ -7,7 +7,7 @@
 //! `SliderState`, which make one through `cx.new` and `SliderState::new(min,
 //! max, value)`.
 
-use phoenix_hook::arm64::Insn;
+use sunrise_hook::arm64::Insn;
 
 use crate::{
    Found,

@@ -1,6 +1,6 @@
 //! The slot list check the runtime runs before it themes a Phoenix build.
 
-use phoenix_themes::{
+use sunrise_themes::{
    Color,
    ThemeConfig,
    ThemeSpec,
@@ -381,7 +381,7 @@ fn packs_colors_the_way_the_mobile_bridge_carries_them() {
 #[test]
 fn active_spec_takes_the_picked_params() {
    let themes = std::env::temp_dir().join(format!(
-      "phoenix-themes-params-{}-{:?}",
+      "sunrise-themes-params-{}-{:?}",
       std::process::id(),
       std::thread::current().id()
    ));
@@ -389,7 +389,7 @@ fn active_spec_takes_the_picked_params() {
    let css = "/**\n * @name Glow\n * @param glow color #ff0000 Glow\n */\n:root { --text-default: \
               var(--param-glow); }\n";
    std::fs::write(themes.join("glow.theme.css"), css).expect("writes the theme");
-   let picked = phoenix_themes::Picked::from([("glow".to_owned(), "#00ff00".into())]);
+   let picked = sunrise_themes::Picked::from([("glow".to_owned(), "#00ff00".into())]);
    let config = ThemeConfig {
       active: Some("glow.theme.css".to_owned()),
       settings: [("glow.theme.css".to_owned(), picked.clone())].into(),
