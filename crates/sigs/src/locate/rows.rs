@@ -105,6 +105,10 @@ pub struct DmRow {
    pub recipient: Recipient,
    /// x86 offset of the Window spill in the frame handed to the name hook.
    pub window: Option<usize>,
+   /// Where the frame keeps the props pointer `some` and `user` are offsets
+   /// into instead, on builds that keep the tag in a register (2.0.101989).
+   #[serde(default)]
+   pub props_at:  Option<usize>,
 }
 
 /// What [`DmRow`]'s `some` and `user` are offsets into.
@@ -841,23 +845,27 @@ pub fn dm_row(ix: &Index<'_>) -> Found<DmRow> {
             + 4
       },
    };
-   let (some, user, recipient, window) = if let Isa::X86_64 { win64 } = isa {
+   let (some, user, recipient, window, props_at) = if let Isa::X86_64 { win64 } = isa {
       if !hookable(ix, &code.steps[call]) {
          return Err("DM name child call cannot be hooked".to_owned());
       }
       let (base, frame) = x86_frame(win64);
       let at = code.steps.iter().position(|step| status.contains(&step.at));
-      let (some, user) = at
-         .and_then(|at| option_user(&code.steps, at, base))
+      let (some, user, props_at) = at
+         .and_then(|at| {
+            option_user(&code.steps, at, base)
+               .map(|(some, user)| (some, user, None))
+               .or_else(|| props_spill(&code.steps, at, base).map(|at| (0, 8, Some(at))))
+         })
          .ok_or_else(|| format!("DM recipient slots not decoded in {:#x}", row.start))?;
       let window = isa.slot_arg(2)
          .filter(|_| super::gpui::context_app_accessor(ix, &row).is_some())
          .and_then(|incoming| super::gpui::argument_spill(ix, &code.steps, call, base, incoming));
-      (some, user, Recipient::Frame(frame), window)
+      (some, user, Recipient::Frame(frame), window, props_at)
    } else {
       let (some, user) = dm_props(isa, &code.steps)
          .ok_or_else(|| format!("DM recipient props not decoded in {:#x}", row.start))?;
-      (some, user, Recipient::Props { child }, None)
+      (some, user, Recipient::Props { child }, None, None)
    };
    Ok(DmRow {
       func: row.start,
@@ -866,7 +874,39 @@ pub fn dm_row(ix: &Index<'_>) -> Found<DmRow> {
       user,
       recipient,
       window,
+      props_at,
    })
+}
+
+/// The frame slot holding the props pointer the recipient's id is read
+/// through, `mov rax, [frame+props]; mov r, [rax]; mov rcx, [rax+8]; mov
+/// [frame+user], rcx`, where the `dm-status` code at `anchor` reloads the id
+/// from `frame+user` and the tag stays in `r`.
+fn props_spill(steps: &[Step], anchor: usize, base: Reg) -> Option<usize> {
+   let user = steps
+      .get(anchor..)?
+      .iter()
+      .take(8)
+      .find_map(|step| load(step).filter(|&(_, from, _)| from == base))?
+      .2;
+   let at = steps
+      .iter()
+      .position(|step| store(step).is_some_and(|(_, to, offset)| to == base && offset == user))?;
+   let (id, _, _) = store(&steps[at])?;
+   let (loaded, props, 8) = load(steps.get(at.checked_sub(1)?)?)? else {
+      return None;
+   };
+   if loaded != id {
+      return None;
+   }
+   let spill = steps[at.saturating_sub(NEAR)..at - 1]
+      .iter()
+      .rfind(|step| step.writes & 1 << props != 0)?;
+   let (_, from, offset) = load(spill).filter(|&(reg, _, _)| reg == props)?;
+   let tag = steps[at.saturating_sub(NEAR)..at - 1]
+      .iter()
+      .any(|step| load(step).is_some_and(|(_, from, at)| from == props && at == 0));
+   (from == base && tag).then(|| usize::try_from(offset).ok()).flatten()
 }
 
 /// Whether `target` can be `Div::child::<AnyElement>`, which on arm64 keeps

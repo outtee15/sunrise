@@ -465,8 +465,9 @@ pub fn install(image: &Image<'static>, ix: &crate::located::LazyIndex<'_>) {
          user,
          recipient: Recipient::Frame(frame),
          window,
+         props_at,
          ..
-      }) => install_dm(image, site, frame, some, user, window),
+      }) => install_dm(image, site, frame, some, user, window, props_at),
       #[cfg(arm64_desktop)]
       Ok(
          row @ DmRow {
@@ -531,6 +532,9 @@ pub fn callee_at(image: &Image<'_>, site: usize) -> Option<usize> {
 static ORIG_DM_CHILD: OnceLock<NameChildFn> = OnceLock::new();
 static DM_SOME: AtomicUsize = AtomicUsize::new(0);
 static DM_USER: AtomicUsize = AtomicUsize::new(0);
+/// The frame slot of the props pointer `DM_SOME` and `DM_USER` are read
+/// through, plus one, or 0 when they are frame slots themselves.
+static DM_PROPS_AT: AtomicUsize = AtomicUsize::new(0);
 #[cfg(x86_desktop)]
 static DM_WINDOW: OnceLock<usize> = OnceLock::new();
 
@@ -544,12 +548,14 @@ fn install_dm(
    some: usize,
    user: usize,
    window: Option<usize>,
+   props_at: Option<usize>,
 ) {
    let Some(target) = callee_at(image, site) else {
       return;
    };
    DM_SOME.store(some, Ordering::Release);
    DM_USER.store(user, Ordering::Release);
+   DM_PROPS_AT.store(props_at.map_or(0, |at| at + 1), Ordering::Release);
    #[cfg(x86_desktop)]
    if let Some(window) = window {
       let _ = DM_WINDOW.set(window);
@@ -595,8 +601,15 @@ unsafe extern "C" fn dm_child_detour(
    // SAFETY: `frame` is what the DM row's decoded slots are addressed from,
    // and they hold the recipient's `Option<UserId>`, unset for group DMs.
    let user_id = unsafe {
+      let base = match DM_PROPS_AT.load(Ordering::Relaxed) {
+         0 => frame,
+         at => frame.add(at - 1).cast::<*const u8>().read_unaligned(),
+      };
+      if base.is_null() {
+         return row;
+      }
       let slot = |at: &AtomicUsize| {
-         frame
+         base
             .add(at.load(Ordering::Relaxed))
             .cast::<u64>()
             .read_unaligned()
