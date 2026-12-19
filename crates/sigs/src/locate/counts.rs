@@ -256,7 +256,7 @@ fn store_calls(ix: &Index<'_>, func: &Func<'_>) -> Found<Vec<usize>> {
 }
 
 /// Whether `func` reads argument register `index` before writing it.
-fn reads_arg(ix: &Index<'_>, func: &Func<'_>, index: usize) -> bool {
+pub(crate) fn reads_arg(ix: &Index<'_>, func: &Func<'_>, index: usize) -> bool {
    let Some(arg) = ix.isa.arg(index) else {
       return false;
    };

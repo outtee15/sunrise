@@ -2457,9 +2457,11 @@ pub fn windows_restart_script(image: &Image<'_>) -> Found<usize> {
 pub fn access_gate<'ix>(ix: &'ix Index<'ix>) -> Found<Func<'ix>> {
    const STUB: usize = 64;
 
+   // 2.0.101989 dropped the page's analytics name; its log line stayed.
    let page = ix
       .literal(b"desktop_access_gate_blocked")
-      .one("access gate page")?;
+      .one("access gate page")
+      .or_else(|_| ix.literal(b"access gate shown blocked").one("access gate page"))?;
    let reads = page
       .calls()
       .windows(2)
@@ -2499,6 +2501,8 @@ fn gate_read_by_cmp<'ix>(ix: &'ix Index<'ix>, page: &Func<'ix>) -> Found<Func<'i
          tested.then(|| ix.func(target).ok()).flatten()
       })
       .collect::<Vec<Func<'ix>>>();
+   // 2.0.101989's page also tests a flag getter that takes no client.
+   reads.retain(|func| counts::reads_arg(ix, func, 0));
    reads.sort_unstable_by_key(|func| func.start);
    reads.dedup_by_key(|func| func.start);
 
