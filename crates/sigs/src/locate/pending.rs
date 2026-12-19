@@ -123,6 +123,9 @@ pub fn pending_delete(ix: &Index<'_>) -> Found<PendingDelete> {
    if removes.is_empty() {
       removes = confirmed_removes(ix, &replay, &replayed, &messages, &steps);
    }
+   if removes.is_empty() {
+      removes = inlined_removes(ix, &replay, &replayed, &messages, &steps);
+   }
    let [remove] = removes[..] else {
       return Err(format!(
          "pending delete removal matched {} times",
@@ -168,6 +171,31 @@ fn confirmed_removes(
    removes.sort_unstable();
    removes.dedup();
    removes
+}
+
+/// The removal inlined into its confirm wrapper, which the replay inlines too
+/// (2.0.101989): the `messages.rs` function in the record's flow the replay
+/// does not call whose every call the replay makes.
+fn inlined_removes(
+   ix: &Index<'_>,
+   replay: &Func<'_>,
+   replayed: &[usize],
+   messages: &[usize],
+   steps: &[usize],
+) -> Vec<usize> {
+   steps
+      .iter()
+      .copied()
+      .filter(|step| messages.contains(step) && !replayed.contains(step))
+      .filter(|&step| {
+         ix.func(step).is_ok_and(|func| {
+            let calls = func.calls();
+            calls.len() >= 3
+               && calls.iter().all(|call| replayed.contains(call))
+               && func.callers().iter().all(|caller| caller.start != replay.start)
+         })
+      })
+      .collect()
 }
 
 /// The replayed `messages.rs` function only the replay calls whose calls are
