@@ -172,6 +172,14 @@ fn sibling(ix: &Index<'_>, flip: usize) -> Found<usize> {
    let callees = |func: &Func<'_>| func.calls().into_iter().collect::<BTreeSet<_>>();
    let flips = callees(&ix.func(flip)?);
    let first = ix.func(flip)?.call(0)?;
+   // 2.0.101989's flip only calls the setter, then the analytics report, and
+   // the arrow keys call that setter too.
+   if flips.len() == 2
+      && first.callers().len() == 2
+      && first.callers().iter().any(|caller| caller.start != flip)
+   {
+      return Ok(first.start);
+   }
    let found = first
       .flat_callers()
       .iter()
