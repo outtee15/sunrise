@@ -10,11 +10,6 @@
 //! argument after the two the DM row takes, so [`ProfileName::window`] and
 //! [`FriendRow::window`] are found the way [`rows::dm_row`] finds its own.
 
-use iced_x86::{
-   Mnemonic,
-   OpKind,
-};
-
 use crate::{
    Found,
    index::{
@@ -212,10 +207,10 @@ fn items_center(ix: &Index<'_>, new: usize, align_items: usize) -> Option<usize>
 
 /// Locates [`FriendRow`] in the render loading `"fw-name-{}"`.
 ///
-/// It formats the id from `[props + user_offset]` (`mov reg, user_offset; add
-/// reg, [frame + props_slot]`), then adds the name with a `Div::child` ending
-/// in the push the DM row's `Div::child` makes. Linux builds keep the two
-/// `Div::child` copies apart where Windows folds them into one.
+/// It reloads the props from `[frame + props_slot]` for the name, which it adds
+/// with a `Div::child` ending in the push the DM row's `Div::child` makes.
+/// Linux builds keep the two `Div::child` copies apart where Windows folds them
+/// into one.
 pub fn friend_row(ix: &Index<'_>, dm: &rows::DmRow, layout: &GpuiLayout) -> Found<FriendRow> {
    let Isa::X86_64 { win64 } = ix.isa else {
       return Err("friend_row only supports x86-64".to_owned());
@@ -243,12 +238,12 @@ pub fn friend_row(ix: &Index<'_>, dm: &rows::DmRow, layout: &GpuiLayout) -> Foun
          })
       })
       .ok_or("fw-name-{} load not found")?;
-   let (props_slot, user_offset) = steps[anchor.saturating_sub(8)..anchor]
+   let props_slot = steps[anchor..steps.len().min(anchor + 12)]
       .windows(2)
-      .rev()
-      .find_map(|pair| props_user(ix, pair, base))
+      .find_map(|pair| props_reload(pair, base))
       .ok_or("friend_row props not found")?;
-   let call = (anchor..steps.len().min(anchor + 100))
+   let user_offset = entry_read(&steps, base, props_slot).ok_or("friend_row user id not found")?;
+   let call = (anchor..steps.len().min(anchor + 160))
       .find(|&at| {
          rows::callee(&steps[at])
             .is_some_and(|child| div_push(ix, child, layout.div.size) == Some(push))
@@ -275,26 +270,32 @@ fn div_push(ix: &Index<'_>, child: usize, div_size: usize) -> Option<usize> {
    steps[..copy].iter().rev().find_map(rows::callee)
 }
 
-/// `(props_slot, user_offset)` from `mov reg, user_offset; add reg, [frame +
-/// props_slot]`.
-fn props_user(ix: &Index<'_>, pair: &[Step], frame: Reg) -> Option<(usize, usize)> {
-   let Op::Imm { reg, value } = pair[0].op else {
+/// `props_slot` from the reload past `"fw-name-{}"`, `mov reg, [frame +
+/// props_slot]` followed by a read off `reg` (the name's `Arc<str>`).
+fn props_reload(pair: &[Step], frame: Reg) -> Option<usize> {
+   let Op::Load { reg, base, offset, size: 8 } = pair[0].op else {
       return None;
    };
-   let add = rows::decode(ix, &pair[1])?;
-   let gpr = |register: iced_x86::Register| Reg::try_from(register.full_register().number()).ok();
-   if add.mnemonic() != Mnemonic::Add
-      || add.op1_kind() != OpKind::Memory
-      || gpr(add.op0_register()) != Some(reg)
-      || gpr(add.memory_base()) != Some(frame)
-      || add.memory_index() != iced_x86::Register::None
-   {
+   let reads = matches!(pair[1].op, Op::Load { base: props, .. } if props == reg);
+   (base == frame && reads).then(|| usize::try_from(offset).ok()).flatten()
+}
+
+/// The first u64 the render reads off its props argument right after storing
+/// it to `props_slot`: the friend's user id, which also keys every row id
+/// (`[props + 0x378]` holds it as text on 2.0.101652 and 2.0.101989).
+fn entry_read(steps: &[Step], frame: Reg, props_slot: usize) -> Option<usize> {
+   let head = &steps[..steps.len().min(40)];
+   let store = head.iter().position(|step| {
+      matches!(step.op, Op::Store { value: Value::Reg(_), base, offset, size: 8 }
+         if base == frame && usize::try_from(offset) == Ok(props_slot))
+   })?;
+   let Op::Store { value: Value::Reg(props), .. } = head[store].op else {
       return None;
-   }
-   Some((
-      usize::try_from(add.memory_displacement64()).ok()?,
-      usize::try_from(value).ok()?,
-   ))
+   };
+   head[store + 1..head.len().min(store + 6)].iter().find_map(|step| match step.op {
+      Op::Load { base, offset, size: 8, .. } if base == props => usize::try_from(offset).ok(),
+      _ => None,
+   })
 }
 
 /// `addr` past the `jmp` thunks Windows builds call through.
