@@ -72,6 +72,9 @@ pub struct FavoriteMedia {
    pub embed_animated_call: usize,
    pub animated_test:       AnimatedTest,
    pub render:              usize,
+   /// Whether the renderer takes a byte before its context, the last argument,
+   /// as 2.0.101989 does, so the context comes eighteenth rather than seventeenth.
+   pub render_byte:         bool,
    pub clickable:           usize,
    pub click_flag:          ClickFlag,
    pub animation:           usize,
@@ -327,7 +330,7 @@ pub fn favorite_media(ix: &Index<'_>) -> Found<FavoriteMedia> {
    };
    let (accessory, gif_format, animated) = accessory_selector(ix, abi)?;
    let video = video_star(ix, abi, accessory, animated).ok();
-   let render = attachment_renderer(ix, animation)?;
+   let (render, render_byte) = attachment_renderer(ix, animation)?;
    let poster = video
       .as_ref()
       .and_then(|video| poster_star(ix, abi, render, video).ok());
@@ -352,6 +355,7 @@ pub fn favorite_media(ix: &Index<'_>) -> Found<FavoriteMedia> {
          Err(()) => AnimatedTest::Extension,
       },
       render,
+      render_byte,
       clickable,
       click_flag,
       animation,
@@ -753,12 +757,16 @@ fn accessory_selector(ix: &Index<'_>, abi: Abi) -> Found<(usize, u8, usize)> {
 /// Discord's attachment media renderer. Its thirteenth argument asks for
 /// animated playback, the only route to the animated component that draws the
 /// GIF star; without it every item becomes a plain image.
-fn attachment_renderer(ix: &Index<'_>, animation: usize) -> Found<usize> {
-   Ok(ix
-      .literal(b"media-{}")
-      .filter(|func| renderer_abi(ix, *func, animation))
-      .one("attachment media renderer")?
-      .start)
+fn attachment_renderer(ix: &Index<'_>, animation: usize) -> Found<(usize, bool)> {
+   // 2.0.101989 names its media `media-{}-{}`.
+   let found = [&b"media-{}"[..], b"media-{}-{}"]
+      .into_iter()
+      .flat_map(|id| ix.literal(id).iter().copied().collect::<Vec<_>>())
+      .filter_map(|func| renderer_abi(ix, func, animation).map(|args| (func.start, args)))
+      .collect::<std::collections::BTreeSet<_>>()
+      .into_iter()
+      .collect::<Vec<_>>();
+   crate::one("attachment media renderer", &found)
 }
 
 /// The renderer's media wrapper takes `!playing` as its first byte argument:
@@ -830,10 +838,11 @@ fn clickable_wrapper(ix: &Index<'_>, abi: Abi, render: usize) -> Found<(usize, C
    only(found, "attachment media click wrappers")
 }
 
-/// The renderer takes seventeen arguments, three of them floats: it reads the
-/// last from the stack, a byte from the thirteenth (the playback flag) and
-/// tests the `MediaItem`'s optional animation.
-fn renderer_abi(ix: &Index<'_>, func: Func<'_>, animation: usize) -> bool {
+/// The renderer takes seventeen arguments (eighteen from 2.0.101989), three of
+/// them floats: it reads the last from the stack, a byte from the thirteenth
+/// (the playback flag) and tests the `MediaItem`'s optional animation. Returns
+/// whether it takes the eighteenth.
+fn renderer_abi(ix: &Index<'_>, func: Func<'_>, animation: usize) -> Option<bool> {
    let (ints, play) = match ix.isa {
       Isa::X86_64 { win64: true } => (17, 0x68),
       _ => (14, 0x20),
@@ -852,12 +861,13 @@ fn renderer_abi(ix: &Index<'_>, func: Func<'_>, animation: usize) -> bool {
          reads_play |= at + offset == play && matches!(step.native, Native::X86(Mnemonic::Mov));
       }
    });
-   reads_play
-      && locate::stack_arity(ix, &func) == Some(ints)
+   let args = locate::stack_arity(ix, &func).filter(|&args| args == ints || args == ints + 1)?;
+   (reads_play
       && steps.iter().any(|s| {
          matches!(s.op, Op::CmpMem { offset, size: 8, value: u64::MAX, .. }
             if usize::try_from(offset).ok() == Some(animation))
-      })
+      }))
+   .then_some(args > ints)
 }
 
 /// The selector `(out, window, metadata, id, format, allowed, selected,
