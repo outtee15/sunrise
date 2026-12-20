@@ -24,8 +24,10 @@ use crate::{
    locate::{
       fields,
       hosted::{
+         Call,
          Stored,
          anchored_calls,
+         calls_from,
          empty_vec,
          extent,
          inlined,
@@ -139,16 +141,39 @@ pub fn slider(ix: &Index<'_>) -> Found<Option<Slider>> {
 /// The `Slider::new` the page loading `anchor` calls with it as the id, or
 /// `None` when the page inlines it.
 fn new_at(ix: &Index<'_>, anchor: &[u8]) -> Found<Option<usize>> {
-   let (page, hit, calls) = anchored_calls(ix, anchor)?;
-   if inlined(ix, &page, hit) {
-      return Ok(None);
+   if let Ok((page, hit, calls)) = anchored_calls(ix, anchor) {
+      if inlined(ix, &page, hit) {
+         return Ok(None);
+      }
+      return makes(anchor, hit, &calls)
+         .map(Some)
+         .ok_or_else(|| format!("{page:?} doesn't make a Slider"));
    }
-   let len = u64::try_from(anchor.len()).map_err(|err| err.to_string())?;
+   // 2.0.101989 loads the id from two pages, and a longer id starting with
+   // it, so only a call passing it at its own length to a builder that
+   // sets the flags counts.
+   let mut found = Vec::new();
+   for hit in ix.text(anchor) {
+      for (site, _) in ix.loads_of(hit..hit + 1) {
+         if let Some(page) = ix.function(site)
+            && let Ok(calls) = calls_from(ix, &page, hit)
+         {
+            found.extend(makes(anchor, hit, &calls).filter(|&new| flags(ix, new).is_ok()));
+         }
+      }
+   }
+   found.sort_unstable();
+   found.dedup();
+   crate::one(&String::from_utf8_lossy(anchor), &found).map(Some)
+}
+
+/// The callee of the first call handed the id at `hit` and its length.
+fn makes(anchor: &[u8], hit: usize, calls: &[Call]) -> Option<usize> {
+   let len = u64::try_from(anchor.len()).ok()?;
    calls
       .iter()
       .find(|call| is_addr(call.args[0], hit) && call.args[1] == Val::Imm(len))
-      .map(|call| Some(call.callee))
-      .ok_or_else(|| format!("{page:?} doesn't make a Slider"))
+      .map(|call| call.callee)
 }
 
 /// `new`'s run of 8 `bool`s, zeroed but for the last, `percent`: the first
