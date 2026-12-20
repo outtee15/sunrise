@@ -945,17 +945,28 @@ fn locate_sync_theme(ix: &Index<'_>, set_global: usize) -> Found<usize> {
             func.calls().iter().any(|call| shadow_loaders.binary_search(call).is_ok())
          })
    };
-   let mut next_callees = Vec::new();
+   let mut after = Vec::new();
    for caller in func.callers() {
       let calls = caller.calls();
       for pair in calls.windows(2) {
-         if pair[0] == set_global && loads_shadows(pair[1]) {
-            next_callees.push(pair[1]);
+         if pair[0] == set_global {
+            after.push(pair[1]);
          }
       }
    }
+   let mut next_callees: Vec<usize> = after.iter().copied().filter(|&f| loads_shadows(f)).collect();
    next_callees.sort_unstable();
    next_callees.dedup();
+   if next_callees.is_empty() {
+      // 2.0.101989 off Windows x64 keeps no `"shadow-low"` literal of its own:
+      // the sync is what most callers run after `set_global` (8 of 9 on Linux).
+      let most = |f: &usize| after.iter().filter(|&g| g == f).count();
+      let top = after.iter().map(most).max().unwrap_or(0);
+      if top * 2 > after.len() {
+         next_callees = after.iter().copied().filter(|f| most(f) == top).collect();
+         next_callees.dedup();
+      }
+   }
    one("ManaTheme sync_theme", &next_callees)
 }
 
@@ -1708,7 +1719,11 @@ fn layout_confirmed(
          .collect::<Vec<_>>();
       fields == wgsl || fields == metal
    });
-   source || reflects_layout(ix, reflected) || super::metallib::reflects(ix.image, reflected)
+   let offsets = reflected.iter().map(|&(_, offset)| offset).collect::<Vec<_>>();
+   source
+      || reflects_layout(ix, reflected)
+      || super::metallib::reflects(ix.image, reflected)
+      || super::spirv::reflects(ix.image, &offsets)
 }
 
 /// Finds a struct's `$Element` member list in a DXBC `RDEF` chunk, whose

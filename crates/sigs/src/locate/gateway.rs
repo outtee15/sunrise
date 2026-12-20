@@ -125,29 +125,25 @@ pub fn dispatch_observers(ix: &Index<'_>) -> Found<DispatchObservers> {
    // Other lists sit beside the observers. The registration is the one
    // function pushing to one of them that each observer type's wrapper calls
    // with its own vtable.
-   let touches = |step: &Step| {
-      match step.op {
-         Op::Offset { offset, .. } | Op::Load { offset, .. } => locks.binary_search(&offset).ok(),
-         Op::Imm { value, .. } => {
-            isize::try_from(value)
-               .ok()
-               .and_then(|value| locks.binary_search(&value).ok())
-         },
-         _ => None,
-      }
+   let touches = |steps: &[Step]| {
+      steps.iter().zip(reached(ix, steps)).find_map(|(step, reach)| {
+         let at = match step.op {
+            Op::Offset { .. } | Op::Load { .. } => reach?,
+            Op::Imm { value, .. } => isize::try_from(value).ok()?,
+            _ => return None,
+         };
+         locks.binary_search(&at).ok()
+      })
    };
    let found = ix
-      .heads(REGISTER_HEAD, |head| {
-         head.iter().any(|step| touches(step).is_some())
-      })
+      .heads(REGISTER_HEAD, |head| touches(head).is_some())
       .into_iter()
       .filter_map(|func| {
          let steps = func.steps();
-         let lock = locks[steps.iter().find_map(touches)?];
+         let lock = locks[touches(&steps)?];
          // A constructor filling a client on its stack stores there too.
-         let pushes = steps.iter().any(|step| {
-            matches!(step.op, Op::Store { base, offset, size: 8, .. }
-               if offset == lock + OBSERVERS_LEN && base != ix.isa.sp())
+         let pushes = steps.iter().zip(reached(ix, &steps)).any(|(step, reach)| {
+            matches!(step.op, Op::Store { size: 8, .. }) && reach == Some(lock + OBSERVERS_LEN)
          });
          (pushes && vtables_passed(ix, &func) >= MIN_OBSERVERS).then_some((func.start, lock))
       })
@@ -163,6 +159,40 @@ pub fn dispatch_observers(ix: &Index<'_>) -> Found<DispatchObservers> {
    let (register, lock) = one("dispatch observer registration", &found)?;
    entry_hookable(ix, register)?;
    Ok(DispatchObservers { register, lock })
+}
+
+/// Each step's offset off the register its base was moved from, for a load,
+/// store or `add`: an arm64 offset past a load's reach goes through a base an
+/// `add` moved first, as 2.0.101989 moves the client by 0x8000. `None` for
+/// anything else, or a base taken off the stack pointer.
+fn reached(ix: &Index<'_>, steps: &[Step]) -> Vec<Option<isize>> {
+   let sp = ix.isa.sp();
+   let mut moved = [Some(0_isize); 32];
+   steps
+      .iter()
+      .map(|step| {
+         let from = |base: u8| (base != sp).then(|| moved[usize::from(base)]).flatten();
+         let reach = match step.op {
+            Op::Offset { base, offset, .. }
+            | Op::Load { base, offset, .. }
+            | Op::Store { base, offset, .. } => from(base).map(|by| by + offset),
+            _ => None,
+         };
+         let offset = match step.op {
+            Op::Offset { reg, base, offset } => Some((reg, from(base).map(|by| by + offset))),
+            _ => None,
+         };
+         for (reg, slot) in moved.iter_mut().enumerate() {
+            if step.writes & 1 << reg != 0 {
+               *slot = Some(0);
+            }
+         }
+         if let Some((reg, to)) = offset {
+            moved[usize::from(reg)] = to;
+         }
+         reach
+      })
+      .collect()
 }
 
 /// How many distinct addresses `func`'s callers load into its third argument
@@ -226,7 +256,42 @@ fn list_locks(steps: &[Step]) -> Vec<isize> {
                })
             })
       })
+      .chain(far_list_locks(steps))
       .collect()
+}
+
+/// [`list_locks`] past an arm64 load's reach, as on Windows arm64 2.0.101989,
+/// whose lock at 0x82d0 is a `mov` added to the client: the lock word is read
+/// through the sum, then the pointer and length as one pair after it.
+///
+/// ```text
+/// mov w8, #lock; add x23, x23, x8; ldr x22, [x23]; ..; ldp x24, x22, [x23, #0x10]
+/// ```
+fn far_list_locks(steps: &[Step]) -> impl Iterator<Item = isize> + '_ {
+   const REACH: usize = 16;
+   steps.iter().enumerate().filter_map(|(at, step)| {
+      let Op::LoadPair { regs, base, offset: OBSERVERS_PTR, size: 8 } = step.op else {
+         return None;
+      };
+      if regs.contains(&base) {
+         return None;
+      }
+      let from = at.saturating_sub(REACH);
+      let word = from
+         + steps[from..at].iter().rposition(|step| {
+            matches!(step.op, Op::Load { base: read, offset: 0, size: 8, .. } if read == base)
+         })?;
+      let sum = word.checked_sub(1)?;
+      if steps[sum].writes & 1 << base == 0 {
+         return None;
+      }
+      steps[sum.saturating_sub(2)..sum].iter().rev().find_map(|step| {
+         match step.op {
+            Op::Imm { value, .. } => isize::try_from(value).ok().filter(|&lock| lock > 0),
+            _ => None,
+         }
+      })
+   })
 }
 
 /// `SocketSink::start_send`, every vtable slot holding it, and its `Ok(())`.

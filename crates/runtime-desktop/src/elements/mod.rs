@@ -30,6 +30,7 @@ macro_rules! hook {
          x5: usize,
          x6: usize,
          x7: usize,
+         x8: usize,
          d0: f64,
          d1: f64,
          d2: f64,
@@ -40,7 +41,7 @@ macro_rules! hook {
          d7: f64,
       ) -> usize {
          let call = $crate::elements::Call {
-            x: [x0, x1, x2, x3, x4, x5, x6, x7],
+            x: [x0, x1, x2, x3, x4, x5, x6, x7, x8],
             d: [d0, d1, d2, d3, d4, d5, d6, d7],
          };
          // SAFETY: Discord's own call of the hooked function.
@@ -690,10 +691,11 @@ impl Flushed {
    }
 }
 
-/// Every register an argument can be in: the integer ones, then the float
-/// ones whole.
+/// Every place an argument can be in: the integer ones, the ninth on the
+/// stack, then the float registers whole.
 #[cfg(not(all(windows, target_arch = "x86_64")))]
 type PassFn = unsafe extern "C-unwind" fn(
+   usize,
    usize,
    usize,
    usize,
@@ -717,11 +719,12 @@ type PassFn = unsafe extern "C" fn();
 
 /// Win64 has four float registers, each standing for an argument's place.
 const FLOATS: usize = if cfg!(all(windows, target_arch = "x86_64")) { 4 } else { 8 };
-/// Win64 hooks take ten places, as 2.0.101989's `paint_svg` takes nine.
-const PLACES: usize = if cfg!(all(windows, target_arch = "x86_64")) { 10 } else { 8 };
+/// Hooks take ten places on Win64 and nine integer arguments elsewhere, as
+/// 2.0.101989's `paint_svg` takes nine.
+const PLACES: usize = if cfg!(all(windows, target_arch = "x86_64")) { 10 } else { 9 };
 
 /// The registers of one call, so that a hook passes on whatever the function
-/// takes, and not only what the hook reads: the first eight integer
+/// takes, and not only what the hook reads: the first nine integer
 /// arguments, or on Win64 the first ten places ([`win64`]), and the float
 /// registers.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -758,11 +761,11 @@ impl Call {
       #[cfg(not(all(windows, target_arch = "x86_64")))]
       {
          let Self {
-            x: [x0, x1, x2, x3, x4, x5, x6, x7],
+            x: [x0, x1, x2, x3, x4, x5, x6, x7, x8],
             d: [d0, d1, d2, d3, d4, d5, d6, d7],
          } = *self;
          // SAFETY: forwarded from the caller.
-         unsafe { target(x0, x1, x2, x3, x4, x5, x6, x7, d0, d1, d2, d3, d4, d5, d6, d7) }
+         unsafe { target(x0, x1, x2, x3, x4, x5, x6, x7, x8, d0, d1, d2, d3, d4, d5, d6, d7) }
       }
    }
 }

@@ -39,7 +39,6 @@ use crate::{
       stack_arg,
       svg::SvgBuilders,
    },
-   one,
    only,
 };
 
@@ -726,23 +725,7 @@ pub fn node_layout(ix: &Index<'_>) -> Found<NodeLayout> {
          .map(|func| func.start)
          .collect::<Vec<_>>()
    };
-   let plain = candidates(false);
-   let (request, keyed) = if plain.is_empty() {
-      (one("TaffyLayoutEngine::request_layout", &candidates(true))?, true)
-   } else {
-      (one("TaffyLayoutEngine::request_layout", &plain)?, false)
-   };
-   let func = ix.func(request)?;
-   passes_on(ix, &func)?;
    let style = node_style(ix)?;
-   // 2.0.101989 converts the style to taffy's in the request itself.
-   let (to_taffy, from) = if keyed {
-      (func, ix.isa.arg(2))
-   } else {
-      (func.call(0)?, ix.isa.slot_arg(0))
-   };
-   let from = from.ok_or("ISA has too few argument registers")?;
-   let read = reads(ix, &to_taffy, from);
    let fields = [
       style.display,
       style.position,
@@ -754,11 +737,43 @@ pub fn node_layout(ix: &Index<'_>) -> Found<NodeLayout> {
       style.min_size[0],
       style.max_size[0],
    ];
-   for field in fields {
-      if !read.contains(&field) {
-         return Err(format!("{to_taffy:?} reads no Style field at {field:#x}"));
+   let converts = |request: usize, keyed: bool| -> Found<()> {
+      let func = ix.func(request)?;
+      passes_on(ix, &func)?;
+      // 2.0.101989 converts the style to taffy's in the request itself.
+      let (to_taffy, from) = if keyed {
+         (func, ix.isa.arg(2))
+      } else {
+         (func.call(0)?, ix.isa.slot_arg(0))
+      };
+      let from = from.ok_or("ISA has too few argument registers")?;
+      let read = reads(ix, &to_taffy, from);
+      fields.iter().find(|field| !read.contains(field)).map_or(Ok(()), |field| {
+         Err(format!("{to_taffy:?} reads no Style field at {field:#x}"))
+      })
+   };
+   // Off Win64 the keyed request also keeps the arguments an unkeyed one
+   // would, beside another `taffy.rs` function, so the one that converts the
+   // style where its shape says it takes it is the request.
+   let mut last = None;
+   let mut found = Vec::new();
+   for keyed in [false, true] {
+      for request in candidates(keyed) {
+         match converts(request, keyed) {
+            Ok(()) => found.push((request, keyed)),
+            Err(err) => last = Some(err),
+         }
+      }
+      if !found.is_empty() {
+         break;
       }
    }
+   let [(request, keyed)] = found[..] else {
+      return Err(match (found.len(), last) {
+         (0, Some(err)) => err,
+         (count, _) => format!("TaffyLayoutEngine::request_layout matched {count} times"),
+      });
+   };
    Ok(NodeLayout {
       request,
       style,
@@ -901,7 +916,7 @@ fn refine_copies(ix: &Index<'_>, steps: Vec<Step>) -> Vec<(usize, usize, u8)> {
 /// the address of.
 fn reads(ix: &Index<'_>, func: &Func<'_>, arg: Reg) -> Vec<usize> {
    let mut offsets = Vec::new();
-   flow::follow(ix.isa, &func.steps(), arg, |step, holds| {
+   flow::follow_joined(ix.isa, &func.steps(), arg, |step, holds| {
       match step.op {
          Op::Load { base, offset, .. } | Op::Offset { base, offset, .. } if holds(base) => {
             offsets.extend(usize::try_from(offset));

@@ -118,7 +118,7 @@ pub fn paints(ix: &Index<'_>) -> Found<Paints> {
       .literal(ATLAS)
       .into_iter()
       .filter_map(|image| {
-         let corners = subject(ix, &image.steps(), "paint_image's corners").ok()?;
+         let corners = corners(ix, &image.steps()).ok()?;
          Some((image, corners))
       })
       .collect::<Vec<_>>();
@@ -210,8 +210,7 @@ fn copied_inserts<'ix>(
 /// The same where every primitive goes through one insert, as from 2.0.101989,
 /// whose painters name no source: `paint_glyph` is the caller of a callee of
 /// `paint_image` that keeps its font and glyph and reads its color after
-/// them, and `paint_svg` the other painter reading a color no earlier that
-/// shares callees with it besides the insert.
+/// them, and `paint_svg` the other painter reading a color no earlier.
 fn shared_insert<'ix>(
    ix: &'ix Index<'ix>,
    image: &Func<'ix>,
@@ -236,19 +235,23 @@ fn shared_insert<'ix>(
             .collect::<Vec<_>>()
       })
       .collect::<Vec<_>>();
+   // Off Windows `paint_svg` keeps the same two arguments, but `paint_glyph`
+   // reads its color first, right after the font and glyph.
+   let first = found.iter().filter_map(|(_, func)| color(func)).min();
+   let found = found
+      .into_iter()
+      .filter(|(_, func)| color(func) == first)
+      .collect::<Vec<_>>();
    let [(insert, glyph)] = found[..] else {
       return Err(format!("paint_glyph matched {} times", found.len()));
    };
    let painters = insert.callers().iter().copied().collect::<Vec<_>>();
    let glyph_color = color(&glyph).ok_or("paint_glyph reads no color")?;
-   let mut theirs = glyph.calls();
-   theirs.retain(|&call| call != insert.start);
    let svg = painters
       .iter()
       .copied()
       .filter(|func| func.start != glyph.start && func.start != image.start)
       .filter(|func| color(func).is_some_and(|at| at >= glyph_color))
-      .filter(|func| func.calls().iter().any(|call| theirs.contains(call)))
       .collect::<Vec<_>>();
    Ok((glyph, crate::one("paint_svg", &svg)?, painters))
 }
@@ -267,6 +270,20 @@ fn subject(ix: &Index<'_>, steps: &[Step], what: &str) -> Found<usize> {
       .filter(|&index| reads(ix, steps, index) == (u16::MAX, false))
       .collect::<Vec<_>>();
    crate::one(what, &found)
+}
+
+/// `paint_image`'s corners, as [`subject`] finds them. macOS arm64 2.0.101989
+/// hands the bounds and the corners to one helper that adds no size where
+/// [`reads`] follows, so both read as 16 bytes, and the corners are the later,
+/// as they follow the bounds.
+fn corners(ix: &Index<'_>, steps: &[Step]) -> Found<usize> {
+   let found = (1..8)
+      .filter(|&index| reads(ix, steps, index) == (u16::MAX, false))
+      .collect::<Vec<_>>();
+   match found[..] {
+      [one] | [_, one] => Ok(one),
+      _ => Err(format!("paint_image's corners matched {} times", found.len())),
+   }
 }
 
 /// What `steps` read through integer argument `index`: which of its first 16

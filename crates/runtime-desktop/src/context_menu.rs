@@ -174,6 +174,8 @@ static TARGET_ID_ARG: [OnceLock<usize>; 4] = [const { OnceLock::new() }; 4];
 /// The item type each rows step walks, when it isn't the message menu's.
 static ROWS_ITEMS: [OnceLock<ItemMenu>; 4] = [const { OnceLock::new() }; 4];
 static SELECT_ORIG: OnceLock<(ItemSelectFn, u64)> = OnceLock::new();
+/// The person menu's expander since 2.0.101989, with the builder's ABI.
+static NESTED_ORIG: OnceLock<BuildTargetFn> = OnceLock::new();
 /// The id prefix of the rows [`append_item_rows`] adds, short enough that
 /// `smol_str` keeps the whole id inline.
 const ITEM_ID: &str = "sb-";
@@ -182,6 +184,9 @@ thread_local! {
    /// `(rows_slot, target)` of the menu currently being built. Only the
    /// matching rows step consumes it so another menu's step cannot steal it.
    static BUILDING: std::cell::Cell<Option<(usize, Target)>> = const { std::cell::Cell::new(None) };
+   /// How deep in the expander the person menu is, whose submenus each run
+   /// the rows step before the whole menu does.
+   static NESTED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }
 
 /// Whether this build hooked the menu for `target`.
@@ -896,6 +901,11 @@ fn install_target_menus(image: &Image<'static>, ix: &crate::located::LazyIndex<'
       let Some(&(_, rows_slot)) = hooked_rows.iter().find(|&&(addr, _)| addr == menu.rows) else {
          continue;
       };
+      if let Some(nested) = menu.nested
+         && !hook_nested(image, nested)
+      {
+         continue;
+      }
       // SAFETY: as above; each builder takes its target's id by value in the
       // first argument after the return slot, which `menu::target_menus`
       // checked, and the detour forwards all eight.
@@ -913,6 +923,47 @@ fn install_target_menus(image: &Image<'static>, ix: &crate::located::LazyIndex<'
          log::info!("desktop context menu: hooked the {what} menu @ {:#x}", menu.build);
       }
    }
+}
+
+/// Hooks the person menu's expander, once.
+fn hook_nested(image: &Image<'static>, nested: usize) -> bool {
+   if NESTED_ORIG.get().is_some() {
+      return true;
+   }
+   // SAFETY: runs from `prepare` before Discord threads execute; the detour
+   // matches the expander's sret ABI and forwards all eight arguments, more
+   // than `menu::target_menus` saw it read.
+   let Some(nested) = (unsafe {
+      crate::hook_sret::<BuildTargetFn>(
+         image,
+         nested,
+         nested_detour as *const () as usize,
+         "desktop context menu: person menu expander hook failed",
+      )
+   }) else {
+      return false;
+   };
+   NESTED_ORIG.set(nested).is_ok()
+}
+
+unsafe extern "C" fn nested_detour(
+   sret: *mut c_void,
+   a1: u64,
+   a2: usize,
+   a3: usize,
+   s0: u64,
+   s1: u64,
+   s2: u64,
+   s3: u64,
+) -> *mut c_void {
+   let Some(&nested) = NESTED_ORIG.get() else {
+      return sret;
+   };
+   NESTED.set(NESTED.get() + 1);
+   // SAFETY: forwards all arguments verbatim to the original expander.
+   let out = unsafe { nested(sret, a1, a2, a3, s0, s1, s2, s3) };
+   NESTED.set(NESTED.get() - 1);
+   out
 }
 
 /// Hooks the handler [`ItemMenu`] rows get their clicks from, once.
@@ -982,6 +1033,7 @@ unsafe extern "C" fn rows_detour<const SLOT: usize>(
       return sret;
    };
    if !items.is_null()
+      && NESTED.get() == 0
       && let Some((expected, target)) = BUILDING.get()
       && expected == SLOT
    {

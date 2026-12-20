@@ -12,7 +12,10 @@ use crate::{
       Native,
       Op,
       Step,
-      flow::Val,
+      flow::{
+         self,
+         Val,
+      },
    },
    one,
 };
@@ -243,91 +246,122 @@ fn item_id(ix: &Index<'_>, builder: &Func<'_>, at: usize) -> Option<Vec<u8>> {
       return named;
    }
    // 2.0.101989 builds each item in the case of a jump table over the
-   // action, then names it in a shared tail from the action itself.
+   // action, then names it in a shared tail from the action itself, where
+   // arm64 inlines the id function into the flat steps.
    let number = case_of(ix, builder, steps[at].at)?;
-   path.iter().skip(ctor + 1).find_map(|step| match step.op {
-      Op::Call(callee) => action_id(ix, callee, number),
-      _ => None,
+   path.iter().skip(ctor + 1).find_map(|step| {
+      match step.op {
+         Op::Call(callee) => action_id(ix, callee, number),
+         _ if ix.function(step.at).is_some_and(|func| func.start == step.at) => {
+            action_id(ix, step.at, number)
+         },
+         _ => None,
+      }
    })
 }
 
 /// Which case of `func`'s jump table holds `site`: the one starting closest
 /// before it.
 fn case_of(ix: &Index<'_>, func: &Func<'_>, site: usize) -> Option<usize> {
-   const CASES: usize = 256;
-   let steps = func.steps();
-   let table = steps.iter().enumerate().find_map(|(at, step)| {
-      let Op::Addr { reg, target } = step.op else {
-         return None;
-      };
-      steps[at + 1..]
-         .iter()
-         .take(3)
-         .any(|step| {
-            matches!(step.op, Op::LoadIndexed { base, scale: 4, size: 4, .. } if base == reg)
-         })
-         .then_some(target)
-   })?;
-   (0..CASES)
-      .map_while(|index| {
-         let offset = i32::from_le_bytes(ix.image.read(table + 4 * index, 4)?.try_into().ok()?);
-         let target = table.checked_add_signed(isize::try_from(offset).ok()?)?;
-         (func.start..func.end).contains(&target).then_some((index, target))
-      })
+   table_cases(ix, func)?
+      .1
+      .into_iter()
+      .enumerate()
       .filter(|&(_, target)| target <= site)
       .max_by_key(|&(_, target)| target)
       .map(|(index, _)| index)
 }
 
-/// What `func`, an action's id function, returns for action `number`: the
-/// `&'static str` the case its jump table picks returns. x86 tables hold each
-/// case's offset from the table as an `i32`.
-fn action_id(ix: &Index<'_>, func: usize, number: usize) -> Option<Vec<u8>> {
+/// Where `func`'s first jump table sends each case, in order, as far as they
+/// stay in `func`, after the steps before the table's load. x86 tables hold
+/// `i32`s from the table's own address; arm64 ones `u8`s or `u16`s, in
+/// instructions from an `adr` beside the load.
+fn table_cases(ix: &Index<'_>, func: &Func<'_>) -> Option<(Vec<Step>, Vec<usize>)> {
    const CASES: usize = 256;
-   const LONGEST: u64 = 64;
-   if !matches!(ix.isa, Isa::X86_64 { .. }) {
-      return None;
-   }
-   let func = ix.function(func)?;
-   let steps = func.steps();
-   let table = steps.iter().enumerate().find_map(|(at, step)| {
-      let Op::Addr { reg, target } = step.op else {
-         return None;
-      };
-      steps[at + 1..]
-         .iter()
-         .take(3)
-         .any(|step| {
-            matches!(step.op, Op::LoadIndexed { base, scale: 4, size: 4, .. } if base == reg)
-         })
-         .then_some(target)
-   })?;
-   if number >= CASES {
-      return None;
-   }
-   let mut case = None;
-   for index in 0..=number {
-      let offset = i32::from_le_bytes(ix.image.read(table + 4 * index, 4)?.try_into().ok()?);
-      let target = table.checked_add_signed(isize::try_from(offset).ok()?)?;
-      if !(func.start..func.end).contains(&target) {
-         return None;
+   let mut steps = func.steps();
+   let mut table = None;
+   flow::walk(ix.isa, &steps, |at, step, regs| {
+      if table.is_none()
+         && let Op::LoadIndexed { base, index, size, offset: 0, .. } = step.op
+         && let Val::Addr(start) = regs[usize::from(base)]
+      {
+         table = Some((at, start, base, index, usize::from(size)));
       }
-      case = Some(target);
-   }
-   let mut block = crate::index::op::decode(ix.image, ix.isa, case?, func.end);
-   // macOS x86-64 2.0.101557 jumps from each case to a shared `pop rbp; ret`.
-   if let Some(jump) = block.iter().take(8).position(|step| matches!(step.op, Op::Jump(_)))
-      && !block[..jump].iter().any(|step| step.op == Op::Ret)
-      && let Op::Jump(tail) = block[jump].op
-      && (func.start..func.end).contains(&tail)
-   {
+   });
+   let (at, table, base, index, width) = table?;
+   // The nearest `adr` before the load, else after it: macOS arm64's first
+   // case loads an address right after the `br`.
+   let branch = steps[at.saturating_sub(4)..at]
+      .iter()
+      .rev()
+      .chain(steps[at + 1..].iter().take(3))
+      .find_map(|step| {
+         match step.op {
+            Op::Addr { reg, target } if reg != base && reg != index => Some(target),
+            _ => None,
+         }
+      });
+   let case = |slot: usize| -> Option<usize> {
+      let entry = ix.image.read(table + width * slot, width)?;
+      match (ix.isa, entry) {
+         (Isa::Aarch64, &[low]) => Some(branch? + 4 * usize::from(low)),
+         (Isa::Aarch64, &[low, high]) => {
+            Some(branch? + 4 * usize::from(u16::from_le_bytes([low, high])))
+         },
+         (Isa::X86_64 { .. }, &[a, b, c, d]) => {
+            table.checked_add_signed(i32::from_le_bytes([a, b, c, d]) as isize)
+         },
+         _ => None,
+      }
+   };
+   let cases = (0..CASES)
+      .map_while(|slot| case(slot).filter(|target| (func.start..func.end).contains(target)))
+      .collect();
+   steps.truncate(at);
+   Some((steps, cases))
+}
+
+/// What `func`, an action's id function, returns for action `number`: the
+/// `&'static str` the case its jump table picks returns, whose arm64 length
+/// can be set before the jump.
+fn action_id(ix: &Index<'_>, func: usize, number: usize) -> Option<Vec<u8>> {
+   const LONGEST: u64 = 64;
+   let func = ix.function(func)?;
+   let (head, cases) = table_cases(ix, &func)?;
+   let case = *cases.get(number)?;
+   let mut block = crate::index::op::decode(ix.image, ix.isa, case, func.end);
+   // macOS x86-64 2.0.101557 jumps from each case to a shared `pop rbp; ret`,
+   // and 2.0.101989 through a shared length first.
+   let mut kept = 0;
+   for _ in 0..3 {
+      let jumps = |step: &Step| match step.op {
+         Op::Jump(tail) => Some(tail),
+         _ => None,
+      };
+      let Some((jump, tail)) = block[kept..]
+         .iter()
+         .take(8)
+         .enumerate()
+         .find_map(|(at, step)| Some((kept + at, jumps(step)?)))
+      else {
+         break;
+      };
+      if block[kept..jump].iter().any(|step| step.op == Op::Ret)
+         || !(func.start..func.end).contains(&tail)
+      {
+         break;
+      }
       block.truncate(jump);
+      kept = jump;
       block.extend(crate::index::op::decode(ix.image, ix.isa, tail, func.end));
    }
-   let ret = block.iter().take(8).position(|step| step.op == Op::Ret)?;
+   let ret = block[kept..].iter().take(8).position(|step| step.op == Op::Ret)?;
+   let ret = head.len() + kept + ret;
+   let block = [head, block].concat();
    let regs = crate::locate::regs_of(ix, &block[..=ret]);
    // A `&str` comes back in the first two return registers.
-   let (Val::Addr(text), Val::Imm(size @ 1..=LONGEST)) = (regs[ret][0], regs[ret][2]) else {
+   let len = if ix.isa == Isa::Aarch64 { 1 } else { 2 };
+   let (Val::Addr(text), Val::Imm(size @ 1..=LONGEST)) = (regs[ret][0], regs[ret][len]) else {
       return None;
    };
    ix.image

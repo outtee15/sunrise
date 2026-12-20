@@ -274,14 +274,16 @@ pub struct PublishedColumn {
 ///
 /// Both the column and a padded variant subtract the rail from a width read.
 /// Only the column itself has callers adding the rail back. The reader may
-/// inline a state copy on Intel Macs.
+/// inline a state copy on Intel Macs, and from 2.0.101989 the column inlines
+/// the reader, keeping its copy and lookup.
 pub fn published_column(ix: &Index<'_>, sidebar: &ChannelSidebar) -> Found<PublishedColumn> {
    let mut found = None;
    for func in ix.func(sidebar.rail)?.flat_callers() {
-      if func.size() > SMALL || func.start == sidebar.column {
+      if func.size() > 2 * SMALL || func.start == sidebar.column {
          continue;
       }
-      let [(_, read), (_, rail)] = flat_calls(&func)[..] else { continue };
+      let calls = flat_calls(&func);
+      let ([(_, read), (_, rail)] | [_, (_, read), (_, rail)]) = calls[..] else { continue };
       if rail != sidebar.rail || [sidebar.width, rail].contains(&read) || ix.func(read).is_err() {
          continue;
       }

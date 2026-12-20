@@ -731,7 +731,12 @@ pub fn settings_sidebar_rows(ix: &Index<'_>, page_offset: usize) -> Found<Sideba
          )
       })
       .filter_map(|(at, _)| {
-         steps.get(at + 1..at + gap)?.iter().find_map(|step| {
+         // Windows arm64 2.0.101989 also compares the page and branches
+         // before an unrelated call.
+         let near = steps.get(at + 1..at + gap)?;
+         let branch = near.iter().position(|step| matches!(step.op, Op::Branch(_)));
+         let near = &near[..branch.unwrap_or(near.len())];
+         near.iter().find_map(|step| {
             match step.op {
                Op::Call(target) => Some((target, call_slot(ix, step), step.at)),
                _ => None,

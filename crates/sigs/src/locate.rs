@@ -144,6 +144,8 @@ pub mod mana_theme;
 mod metallib;
 #[cfg(desktop_locators)]
 pub mod select;
+#[cfg(desktop_locators)]
+mod spirv;
 
 use sunrise_hook::{
    arm64::Insn,
@@ -3702,15 +3704,14 @@ fn stack_arity_where(
    highest.map(|arg| arg + 1)
 }
 
-/// Whether a hook that passes eight arguments on, as the element rule hooks
-/// do, hands `func` all of its own: none read past the eighth integer one,
-/// which arm64 and System V pass on the stack, or the tenth of any kind on
-/// Win64, which gives every argument the next place (2.0.101989's `paint_svg`
-/// takes nine). An x86 float on the
+/// Whether an element rule hook hands `func` all of its own arguments: none
+/// read past the ninth integer one, which arm64 and System V pass on the
+/// stack, or the tenth of any kind on Win64, which gives every argument the
+/// next place (2.0.101989's `paint_svg` takes nine). An x86 float on the
 /// stack is read by an SSE instruction, which [`stack_arity`] leaves out.
 #[cfg(desktop_locators)]
 pub(crate) fn passes_on(ix: &Index<'_>, func: &Func<'_>) -> Found<()> {
-   let passed = if ix.isa == (crate::index::Isa::X86_64 { win64: true }) { 10 } else { 8 };
+   let passed = if ix.isa == (crate::index::Isa::X86_64 { win64: true }) { 10 } else { 9 };
    let mut floats = None::<usize>;
    if matches!(ix.isa, crate::index::Isa::X86_64 { .. }) {
       crate::index::flow::walk(ix.isa, &framed_steps(func), |_, step, vals| {
@@ -3937,7 +3938,7 @@ mod tests {
    }
 
    #[test]
-   fn a_hook_refuses_a_pair_of_arguments_past_the_eighth() {
+   fn a_hook_refuses_a_pair_of_arguments_past_the_ninth() {
       // ldp x8, x9, [sp]; ret
       arm64(&[0xA940_27E8, 0xD65F_03C0], |ix| {
          assert!(passes_on(ix, &ix.func(BASE).unwrap()).is_err());

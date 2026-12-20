@@ -15,9 +15,11 @@ use crate::{
 /// How many instructions open a READY caller before what tells it apart.
 const HEAD: usize = 48;
 
-/// `serde_json::from_slice::<Ready>`, `fn(out, &mut SliceRead)`, the first
-/// call of the `READY` handler `ready`. The session's handler and its text
-/// parse call it too.
+/// `serde_json::from_slice::<Ready>`, `fn(out, &mut SliceRead)`.
+///
+/// The first call of the `READY` handler `ready`. The session's handler and
+/// its text parse call it too, or on Linux 2.0.101989, which walks READY,
+/// one other caller.
 pub fn ready_parse<'ix>(ix: &'ix Index<'ix>, ready: usize) -> Found<Func<'ix>> {
    let first = *ix
       .func(ready)?
@@ -26,7 +28,7 @@ pub fn ready_parse<'ix>(ix: &'ix Index<'ix>, ready: usize) -> Found<Func<'ix>> {
       .ok_or_else(|| format!("READY handler at {ready:#x} makes no call"))?;
    let parse = ix.func(first)?;
    let callers = parse.callers().len();
-   if callers < 3 {
+   if callers < 2 {
       return Err(format!(
          "READY's first call at {first:#x} has {callers} callers, too few for its parse"
       ));
@@ -76,6 +78,7 @@ pub fn ready_text(ix: &Index<'_>, parse: &Func<'_>) -> Found<usize> {
 pub fn ready_source_walk(ix: &Index<'_>, parse: &Func<'_>) -> Found<ReadySource> {
    /// The accessor only clones out the frame's `&str`.
    const ACCESSOR: usize = 0x100;
+   let frame = ix.isa.arg(0).ok_or("no first argument register")?;
    let mut found = Vec::new();
    for walk in parse.calls() {
       // The walk has just the two callers, where helpers have hundreds.
@@ -90,7 +93,10 @@ pub fn ready_source_walk(ix: &Index<'_>, parse: &Func<'_>) -> Found<ReadySource>
          let Some(&text) = handler.calls().first() else {
             continue;
          };
-         if ix.func(text).is_ok_and(|func| func.size() < ACCESSOR) {
+         // Linux 2.0.101989 also has a handler whose first call only returns.
+         if ix.func(text).is_ok_and(|func| {
+            func.size() < ACCESSOR && flow::dereferenced(ix.isa, &func.steps(), frame).is_some()
+         }) {
             found.push((handler.start, text));
          }
       }
