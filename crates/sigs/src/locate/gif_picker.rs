@@ -391,11 +391,12 @@ pub fn gif_send(ix: &Index<'_>) -> Found<usize> {
 ///
 /// Discord keeps them for the session under the locale and media format
 /// alone, and the read writes `u64::MAX` to `out` when nothing is cached. The
-/// picker's constructor and `gif_shared` call it, the only client GIF op with
-/// two callers that writes that miss.
+/// picker's constructor and `gif_shared` call it (2.0.101989's expression
+/// picker view too), the only client GIF op with two or more callers that
+/// writes that miss.
 pub fn gif_front_page(ix: &Index<'_>) -> Found<usize> {
    ix.source("client/src/ops/gif_picker.rs")
-      .filter(|func| func.callers().iter().count() == 2 && writes_miss(ix, func))
+      .filter(|func| func.callers().iter().count() >= 2 && writes_miss(ix, func))
       .one("GIF front page cache read")
       .map(|func| func.start)
 }
@@ -439,6 +440,8 @@ pub struct GifSearch {
 /// the handler and `search` are the only callers of a task builder that loads
 /// the vtable of an async block in the picker's file.
 pub fn gif_search(ix: &Index<'_>) -> Found<GifSearch> {
+   // Above `search` and the change handler (173 and 1102 bytes on 2.0.101989).
+   const SEARCH_MOST: usize = 0x800;
    let front = gif_front_page(ix)?;
    let blocks = ix
       .source("chat/gif_picker.rs")
@@ -477,17 +480,17 @@ pub fn gif_search(ix: &Index<'_>) -> Found<GifSearch> {
          .filter_map(|&at| ix.function(at))
          .flat_map(|func| callees(&func))
       {
-         let from = spawn
+         // 2.0.101989's refreshed picker, a long render, spawns it too.
+         let (handlers, others): (Vec<usize>, Vec<usize>) = spawn
             .callers()
             .iter()
+            .filter(|func| func.size() <= SEARCH_MOST)
             .map(|func| func.start)
-            .collect::<Vec<_>>();
-         if let [a, b] = from[..]
-            && near.contains(&a) != near.contains(&b)
+            .partition(|start| near.contains(start));
+         if let ([query_changed], [search]) = (&handlers[..], &others[..])
             && spawns(&spawn)
          {
-            let (query_changed, search) = if near.contains(&a) { (a, b) } else { (b, a) };
-            found.insert((search, query_changed, spawn.start));
+            found.insert((*search, *query_changed, spawn.start));
          }
       }
    }
