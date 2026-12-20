@@ -683,6 +683,9 @@ pub struct NodeLayout {
    /// registers.
    pub request: usize,
    pub style:   NodeStyle,
+   /// Whether the request takes a key before the style, as 2.0.101989 does,
+   /// which moves the style, the floats and the children one place on.
+   pub keyed:   bool,
 }
 
 /// The fields of the full `Style` a `node` rule writes, encoded as their
@@ -709,23 +712,37 @@ pub struct NodeStyle {
 /// field or the address of it handed to a helper.
 pub fn node_layout(ix: &Index<'_>) -> Found<NodeLayout> {
    const HEAD: usize = 24;
-   let found = ix
-      .literal(b"we should avoid taffy layout errors")
-      .and(&ix.source("src/taffy.rs"))
-      .filter(|func| {
-         [(1, 0), (2, 2), (3, 2)]
-            .into_iter()
-            .all(|(arg, floats)| kept(ix, func, ix.isa.int_arg(arg, floats), HEAD))
-            && !boxes_children(ix, func)
-      })
-      .iter()
-      .map(|func| func.start)
-      .collect::<Vec<_>>();
-   let request = one("TaffyLayoutEngine::request_layout", &found)?;
-   passes_on(ix, &ix.func(request)?)?;
-   let to_taffy = ix.func(request)?.call(0)?;
+   let candidates = |keyed: bool| {
+      let key = usize::from(keyed);
+      ix.literal(b"we should avoid taffy layout errors")
+         .and(&ix.source("src/taffy.rs"))
+         .filter(|func| {
+            [(1 + key, 0), (2 + key, 2), (3 + key, 2)]
+               .into_iter()
+               .all(|(arg, floats)| kept(ix, func, ix.isa.int_arg(arg, floats), HEAD))
+               && !boxes_children(ix, func, key)
+         })
+         .iter()
+         .map(|func| func.start)
+         .collect::<Vec<_>>()
+   };
+   let plain = candidates(false);
+   let (request, keyed) = if plain.is_empty() {
+      (one("TaffyLayoutEngine::request_layout", &candidates(true))?, true)
+   } else {
+      (one("TaffyLayoutEngine::request_layout", &plain)?, false)
+   };
+   let func = ix.func(request)?;
+   passes_on(ix, &func)?;
    let style = node_style(ix)?;
-   let read = reads(ix, &to_taffy);
+   // 2.0.101989 converts the style to taffy's in the request itself.
+   let (to_taffy, from) = if keyed {
+      (func, ix.isa.arg(2))
+   } else {
+      (func.call(0)?, ix.isa.slot_arg(0))
+   };
+   let from = from.ok_or("ISA has too few argument registers")?;
+   let read = reads(ix, &to_taffy, from);
    let fields = [
       style.display,
       style.position,
@@ -745,6 +762,7 @@ pub fn node_layout(ix: &Index<'_>) -> Found<NodeLayout> {
    Ok(NodeLayout {
       request,
       style,
+      keyed,
    })
 }
 
@@ -753,8 +771,8 @@ pub fn node_layout(ix: &Index<'_>) -> Found<NodeLayout> {
 /// and the request only hands the children on. Win64 passes them on the
 /// stack, so they are followed from where they are loaded, a whole word as
 /// the request takes them; a load of less is of a closure's field.
-fn boxes_children(ix: &Index<'_>, func: &Func<'_>) -> bool {
-   let arg = ix.isa.int_arg(2, 2);
+fn boxes_children(ix: &Index<'_>, func: &Func<'_>, key: usize) -> bool {
+   let arg = ix.isa.int_arg(2 + key, 2);
    let steps = func.steps();
    let regs = regs_of(ix, &steps);
    let load = steps.iter().zip(&regs).enumerate().find_map(|(at, (step, regs))| {
@@ -879,12 +897,9 @@ fn refine_copies(ix: &Index<'_>, steps: Vec<Step>) -> Vec<(usize, usize, u8)> {
    copies
 }
 
-/// The offsets a function returning through a slot loads through its first
-/// argument, or a register holding it, or takes the address of.
-fn reads(ix: &Index<'_>, func: &Func<'_>) -> Vec<usize> {
-   let Some(arg) = ix.isa.slot_arg(0) else {
-      return Vec::new();
-   };
+/// The offsets `func` loads through `arg`, or a register holding it, or takes
+/// the address of.
+fn reads(ix: &Index<'_>, func: &Func<'_>, arg: Reg) -> Vec<usize> {
    let mut offsets = Vec::new();
    flow::follow(ix.isa, &func.steps(), arg, |step, holds| {
       match step.op {
@@ -894,6 +909,27 @@ fn reads(ix: &Index<'_>, func: &Func<'_>) -> Vec<usize> {
          Op::LoadPair { base, offset, size, .. } if holds(base) => {
             offsets.extend(usize::try_from(offset));
             offsets.extend(usize::try_from(offset).map(|at| at + usize::from(size)));
+         },
+         // 2.0.101989 copies runs of the style's byte fields in one SSE load,
+         // so each byte it covers counts as read.
+         Op::Other => {
+            let insn = ix
+               .image
+               .read(step.at, usize::from(step.len))
+               .filter(|_| matches!(ix.isa, crate::index::Isa::X86_64 { .. }))
+               .map(|code| {
+                  iced_x86::Decoder::new(64, code, iced_x86::DecoderOptions::NONE).decode()
+               });
+            if let Some((base, offset, size)) = insn
+               .filter(|insn| {
+                  (0..insn.op_count()).any(|op| insn.op_kind(op) == iced_x86::OpKind::Memory)
+               })
+               .and_then(|insn| crate::locate::memory_operand(&insn))
+               && holds(base)
+               && let Ok(at) = usize::try_from(offset)
+            {
+               offsets.extend(at..at + size);
+            }
          },
          _ => {},
       }
