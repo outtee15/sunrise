@@ -92,6 +92,9 @@ impl QuadShape {
 /// What `paint_image` says when its sprite does not fit, a string of
 /// Discord's own GPUI.
 const ATLAS: &[u8] = b"the atlas built no tile";
+/// How many calls down a painter's pointer is followed: 2.0.101989's
+/// `paint_image` hands its corners to a helper that hands them on.
+const CALLEE_DEPTH: u8 = 2;
 
 /// Locates [`Paints`].
 ///
@@ -106,13 +109,13 @@ const ATLAS: &[u8] = b"the atlas built no tile";
 /// pointer argument. What a hook replaces is decoded in each: the color or
 /// corners where the function reads 16 bytes ([`subject`]), and the quad.
 pub fn paints(ix: &Index<'_>) -> Found<Paints> {
-   const HEAD: usize = 24;
+
    let window = ix.source("src/window.rs");
    // Discord's surface painter can also mention both the atlas and window.rs.
    // Only the image painter takes the corners through a separate pointer.
+   // 2.0.101989 files it under `window/discord_hdr.rs`.
    let images = ix
       .literal(ATLAS)
-      .and(&window)
       .into_iter()
       .filter_map(|image| {
          let corners = subject(ix, &image.steps(), "paint_image's corners").ok()?;
@@ -123,38 +126,9 @@ pub fn paints(ix: &Index<'_>) -> Found<Paints> {
    let mut calls = image.calls();
    calls.sort_unstable();
    calls.dedup();
-   let found = calls
-      .into_iter()
-      .filter_map(|call| copies(ix, &ix.func(call).ok()?).filter(|copies| copies.len() >= 4))
-      .filter_map(|inserts| {
-         let glyph = window
-            .iter()
-            .copied()
-            .filter(|func| {
-               func.start != image.start
-                  && inserted(func, &inserts).len() == 2
-                  && kept(ix, func, ix.isa.int_arg(1, 2), HEAD)
-                  && kept(ix, func, ix.isa.int_arg(2, 2), HEAD)
-            })
-            .collect::<Vec<_>>();
-         Some((inserts, crate::one("paint_glyph", &glyph).ok()?))
-      })
-      .collect::<Vec<_>>();
-   let [(ref inserts, glyph)] = found[..] else {
-      return Err(format!(
-         "paint_image and paint_glyph share {} inserts",
-         found.len()
-      ));
-   };
-   let painters = inserts.callers();
-   let shared = inserted(&glyph, inserts);
-   let svg = painters
-      .iter()
-      .copied()
-      .filter(|func| func.start != glyph.start)
-      .filter(|func| matches!(inserted(func, inserts)[..], [one] if shared.contains(&one)))
-      .collect::<Vec<_>>();
-   let svg = crate::one("paint_svg", &svg)?;
+   let (glyph, svg, painters) = copied_inserts(ix, &image, &calls, &window).or_else(|err| {
+      shared_insert(ix, &image, &calls).map_err(|other| format!("{err}; {other}"))
+   })?;
    let quads = painters
       .iter()
       .copied()
@@ -187,6 +161,104 @@ pub fn paints(ix: &Index<'_>) -> Found<Paints> {
    })
 }
 
+/// Instructions a painter keeps its font and glyph within.
+const HEAD: usize = 24;
+
+/// `paint_glyph`, `paint_svg` and every painter, where the scene has a copy
+/// of its insert per primitive: `paint_glyph` is the other `window.rs`
+/// function that calls two and keeps its font and glyph, and `paint_svg` the
+/// other caller of the one it shares.
+fn copied_inserts<'ix>(
+   ix: &'ix Index<'ix>,
+   image: &Func<'ix>,
+   calls: &[usize],
+   window: &Funcs<'ix>,
+) -> Found<(Func<'ix>, Func<'ix>, Vec<Func<'ix>>)> {
+   let found = calls
+      .iter()
+      .filter_map(|&call| copies(ix, &ix.func(call).ok()?).filter(|copies| copies.len() >= 4))
+      .filter_map(|inserts| {
+         let glyph = window
+            .iter()
+            .copied()
+            .filter(|func| {
+               func.start != image.start
+                  && inserted(func, &inserts).len() == 2
+                  && keeps_font(ix, func)
+            })
+            .collect::<Vec<_>>();
+         Some((inserts, crate::one("paint_glyph", &glyph).ok()?))
+      })
+      .collect::<Vec<_>>();
+   let [(ref inserts, glyph)] = found[..] else {
+      return Err(format!(
+         "paint_image and paint_glyph share {} inserts",
+         found.len()
+      ));
+   };
+   let painters = inserts.callers().iter().copied().collect::<Vec<_>>();
+   let shared = inserted(&glyph, inserts);
+   let svg = painters
+      .iter()
+      .copied()
+      .filter(|func| func.start != glyph.start)
+      .filter(|func| matches!(inserted(func, inserts)[..], [one] if shared.contains(&one)))
+      .collect::<Vec<_>>();
+   Ok((glyph, crate::one("paint_svg", &svg)?, painters))
+}
+
+/// The same where every primitive goes through one insert, as from 2.0.101989,
+/// whose painters name no source: `paint_glyph` is the caller of a callee of
+/// `paint_image` that keeps its font and glyph and reads its color after
+/// them, and `paint_svg` the other painter reading a color no earlier that
+/// shares callees with it besides the insert.
+fn shared_insert<'ix>(
+   ix: &'ix Index<'ix>,
+   image: &Func<'ix>,
+   calls: &[usize],
+) -> Found<(Func<'ix>, Func<'ix>, Vec<Func<'ix>>)> {
+   const ENOUGH: usize = 8;
+   let color = |func: &Func<'_>| subject(ix, &func.steps(), "color").ok();
+   let found = calls
+      .iter()
+      .filter_map(|&call| ix.func(call).ok().filter(|insert| insert.calls().len() >= ENOUGH))
+      .flat_map(|insert| {
+         insert
+            .callers()
+            .iter()
+            .copied()
+            .filter(|func| {
+               func.start != image.start
+                  && keeps_font(ix, func)
+                  && color(func).is_some_and(|at| at > ix.isa.int_arg(2, 2))
+            })
+            .map(|glyph| (insert, glyph))
+            .collect::<Vec<_>>()
+      })
+      .collect::<Vec<_>>();
+   let [(insert, glyph)] = found[..] else {
+      return Err(format!("paint_glyph matched {} times", found.len()));
+   };
+   let painters = insert.callers().iter().copied().collect::<Vec<_>>();
+   let glyph_color = color(&glyph).ok_or("paint_glyph reads no color")?;
+   let mut theirs = glyph.calls();
+   theirs.retain(|&call| call != insert.start);
+   let svg = painters
+      .iter()
+      .copied()
+      .filter(|func| func.start != glyph.start && func.start != image.start)
+      .filter(|func| color(func).is_some_and(|at| at >= glyph_color))
+      .filter(|func| func.calls().iter().any(|call| theirs.contains(call)))
+      .collect::<Vec<_>>();
+   Ok((glyph, crate::one("paint_svg", &svg)?, painters))
+}
+
+/// Whether `func` keeps a glyph painter's font and glyph, the integer
+/// arguments after the two floats of its origin.
+fn keeps_font(ix: &Index<'_>, func: &Func<'_>) -> bool {
+   kept(ix, func, ix.isa.int_arg(1, 2), HEAD) && kept(ix, func, ix.isa.int_arg(2, 2), HEAD)
+}
+
 /// The pointer a rule changes in a paint function: the one argument through
 /// which it, or a function it hands it to, reads exactly the 16 bytes of an
 /// `Hsla` or a set of corners. Bounds and a matrix lead to more ([`reads`]).
@@ -203,7 +275,7 @@ fn subject(ix: &Index<'_>, steps: &[Step], what: &str) -> Found<usize> {
 /// others. Arguments past the registers are on the stack.
 fn reads(ix: &Index<'_>, steps: &[Step], index: usize) -> (u16, bool) {
    if let Some(arg) = ix.isa.arg(index) {
-      return reads_through(ix, steps, arg, true);
+      return reads_through(ix, steps, arg, CALLEE_DEPTH);
    }
    let regs = regs_of(ix, steps);
    steps
@@ -223,19 +295,19 @@ fn reads(ix: &Index<'_>, steps: &[Step], index: usize) -> (u16, bool) {
             return None;
          };
          (stack_arg(ix, slot + offset) == Some(index))
-            .then(|| reads_through(ix, &steps[at + 1..], reg, true))
+            .then(|| reads_through(ix, &steps[at + 1..], reg, CALLEE_DEPTH))
       })
       .fold((0, false), |(within, past), read| {
          (within | read.0, past || read.1)
       })
 }
 
-/// What `steps` read through `arg`, a register holding it, and, when
-/// `callees`, a function they hand it to.
-fn reads_through(ix: &Index<'_>, steps: &[Step], arg: Reg, callees: bool) -> (u16, bool) {
+/// What `steps` read through `arg`, a register holding it, and the functions
+/// they hand it to, `depth` calls down.
+fn reads_through(ix: &Index<'_>, steps: &[Step], arg: Reg, depth: u8) -> (u16, bool) {
    let (mut within, mut past, mut held) = (0u16, false, Held::default());
    flow::follow(ix.isa, steps, arg, |step, holds| {
-      if callees
+      if depth > 0
          && let Op::Call(callee) = step.op
          && let Ok(callee) = ix.func(callee)
       {
@@ -244,7 +316,7 @@ fn reads_through(ix: &Index<'_>, steps: &[Step], arg: Reg, callees: bool) -> (u1
             .filter_map(|index| ix.isa.arg(index))
             .filter(|&arg| holds(arg))
          {
-            let (them, beyond) = reads_through(ix, &steps, arg, false);
+            let (them, beyond) = reads_through(ix, &steps, arg, depth - 1);
             within |= them;
             past |= beyond;
          }
