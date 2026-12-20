@@ -79,6 +79,7 @@ type RenderFn = unsafe extern "C" fn(
    usize,
    u8,
    usize,
+   usize,
 ) -> usize;
 /// `(builder, clickable, captures)`, the captures holding the `MediaItem`
 /// second.
@@ -721,8 +722,12 @@ extern "C" fn render(
    a14: usize,
    a15: usize,
    a16: u8,
-   context: usize,
+   a17: usize,
+   a18: usize,
 ) -> usize {
+   // 2.0.101989 takes a byte before the context; an older renderer ignores
+   // the eighteenth word.
+   let context = if FOUND.get().is_some_and(|found| found.render_byte) { a18 } else { a17 };
    let play = if play == 0
       && !item.is_null()
       && ENABLED.load(Ordering::Acquire)
@@ -745,7 +750,7 @@ extern "C" fn render(
    let result = unsafe {
       RENDER.wait()(
          message, index, item, width, height, scale, a7, a8, a9, a10, a11, a12, play, a14, a15,
-         a16, context,
+         a16, a17, a18,
       )
    };
    RENDERING_MEDIA.set(outer);
