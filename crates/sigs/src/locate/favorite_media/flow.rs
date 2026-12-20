@@ -329,7 +329,27 @@ impl Body {
       }
       let mut flow = Flow::default();
       let mut info = InstructionInfoFactory::new();
+      // Callee-saved registers as the first forward branch to each target
+      // left them, for code that only a branch reaches: 2.0.101989's video
+      // render moves its component pointer on a path that jumps away.
+      let mut branched = HashMap::<u64, Vec<(Register, Val)>>::new();
+      let mut cut = false;
       for (n, insn) in self.code.iter().enumerate() {
+         if std::mem::take(&mut cut)
+            && let Some(saved) = branched.remove(&insn.ip())
+         {
+            state.regs = saved.into_iter().collect();
+         }
+         if insn.flow_control() == FlowControl::ConditionalBranch
+            && insn.near_branch_target() > insn.ip()
+         {
+            branched.entry(insn.near_branch_target()).or_insert_with(|| {
+               abi.saved
+                  .iter()
+                  .filter_map(|reg| Some((*reg, *state.regs.get(reg)?)))
+                  .collect()
+            });
+         }
          let depth = self.depth.get(n).copied().flatten();
          // A struct built in the frame is often filled through a register
          // holding its address.
@@ -564,6 +584,7 @@ impl Body {
             FlowControl::UnconditionalBranch | FlowControl::IndirectBranch | FlowControl::Return
          ) {
             state.regs.retain(|reg, _| abi.saved.contains(reg));
+            cut = true;
          }
       }
       flow

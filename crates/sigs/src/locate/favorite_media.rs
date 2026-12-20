@@ -577,7 +577,7 @@ fn video_parts(
    let Some(Val::Field(COMPONENT, id)) = call.int(3) else {
       return Err("video accessory id is not a field".to_owned());
    };
-   let (finish, children) = player_finish(body, flow, out)?;
+   let (finish, children) = player_finish(ix, body, flow, out)?;
    let (src, size) = match props {
       Some(props) => props,
       None => media_args(flow, id)?,
@@ -645,8 +645,10 @@ fn media_args(flow: &Flow, id: i64) -> Found<(usize, usize)> {
 
 /// The render's `into_any(out, root)` calls on its return slot each follow
 /// a `children` call. The animated branch's pushes the accessory from the
-/// selector's `out` slot; the player branch's never reads it.
-fn player_finish(body: &Body, flow: &Flow, out: i64) -> Found<(usize, usize)> {
+/// selector's `out` slot; the player branch's never reads it. Its `children` is
+/// the call that copies a `Div` ([`div_size`]): 2.0.101989 builds an id
+/// between another pair.
+fn player_finish(ix: &Index<'_>, body: &Body, flow: &Flow, out: i64) -> Found<(usize, usize)> {
    let mut player = Vec::new();
    let mut animated = 0;
    for (at, call) in flow.calls.iter().enumerate() {
@@ -661,7 +663,7 @@ fn player_finish(body: &Body, flow: &Flow, out: i64) -> Found<(usize, usize)> {
       };
       if (earlier.index..last.index).any(|n| body.slot(n) == Some(out)) {
          animated += 1;
-      } else {
+      } else if last.target.is_some_and(|children| div_size(ix, children).is_ok()) {
          player.push((body.code[call.index].ip(), last.target));
       }
    }
@@ -1225,7 +1227,7 @@ fn poster_star(ix: &Index<'_>, abi: Abi, render: usize, video: &VideoStar) -> Fo
       .and_then(|f| f.calls().first().copied())
       .ok_or("keyed component constructor makes no calls")?;
    Ok(PosterStar {
-      cover: play_cover(ix, abi, &body, &flow, shared)?,
+      cover: play_cover(ix, abi, (&body, &flow), at, shared)?,
       node_new: node_new(ix, render)?,
       component: node_component(ix, abi, keyed)?,
       push,
@@ -1305,14 +1307,21 @@ fn video_builder_call(ix: &Index<'_>, body: &Body, flow: &Flow) -> Found<usize> 
 }
 
 /// Where the renderer's cover gets its last child, see [`cover`]. 2.0.100825
-/// builds the cover in a helper the renderer calls, which loads the id.
-fn play_cover(ix: &Index<'_>, abi: Abi, body: &Body, flow: &Flow, shared: usize) -> Found<usize> {
+/// builds the cover in a helper the renderer calls, which loads the id, after
+/// the video builder (call `builder`): 2.0.101989 names another cover before
+/// it.
+fn play_cover(
+   ix: &Index<'_>,
+   abi: Abi,
+   (body, flow): (&Body, &Flow),
+   builder: usize,
+   shared: usize,
+) -> Found<usize> {
    let inline = cover_id(ix, abi, flow, shared).and_then(|id| cover(body, flow, id));
    if inline.is_ok() {
       return inline;
    }
-   let called = flow
-      .calls
+   let called = flow.calls[builder + 1..]
       .iter()
       .filter_map(|c| c.target)
       .collect::<Vec<_>>();
