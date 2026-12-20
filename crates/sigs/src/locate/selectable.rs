@@ -560,9 +560,17 @@ fn handle_new<'ix>(ix: &'ix Index<'ix>) -> Found<Func<'ix>> {
       }
       most_often(targets)
    };
-   let (own, rest): (Vec<Func<'ix>>, Vec<Func<'ix>>) = near
+   let (mut own, rest): (Vec<Func<'ix>>, Vec<Func<'ix>>) = near
       .into_iter()
       .partition(|func| allocations(ix, func) == ALLOCATIONS);
+   // 2.0.101989 inlines a helper that makes a fourth.
+   if own.is_empty() {
+      own = rest
+         .iter()
+         .copied()
+         .filter(|func| allocations(ix, func) == ALLOCATIONS + 1)
+         .collect();
+   }
    let found = if own.is_empty() {
       rest
          .into_iter()
