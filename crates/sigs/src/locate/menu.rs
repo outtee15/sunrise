@@ -1084,6 +1084,16 @@ fn builder_of(ix: &Index<'_>, what: &str, ids: &[&[u8]]) -> Found<usize> {
    if found.is_empty() {
       found = builder_through_helpers(ix, &ids.iter().map(|id| loaders(id)).collect::<Vec<_>>());
    }
+   // 2.0.101989's user rows builder hands some of its rows to a helper that
+   // loads the same ids.
+   if found.len() > 1 {
+      let all = found.clone();
+      found.retain(|&start| {
+         ix.func(start).map_or(true, |func| {
+            func.callers().one("").map_or(true, |caller| !all.contains(&caller.start))
+         })
+      });
+   }
    one(&format!("the {what} menu builder"), &found)
 }
 
@@ -1221,11 +1231,16 @@ fn menu_rows(ix: &Index<'_>, build: usize, item_size: usize) -> Found<usize> {
    let mut calls = ix.func(build)?.calls();
    calls.sort_unstable();
    calls.dedup();
-   let direct = calls
+   let mut direct = calls
       .iter()
       .copied()
       .filter(|&callee| walks(callee))
       .collect::<Vec<usize>>();
+   // 2.0.101989's user builder walks two slices of its own as well, while
+   // the rows step is shared with the menus' other builders.
+   if direct.len() > 1 {
+      direct.retain(|&callee| ix.func(callee).is_ok_and(|func| func.callers().iter().count() > 1));
+   }
    if !direct.is_empty() {
       return only(direct, "the menu rows step");
    }
@@ -1268,7 +1283,13 @@ pub fn target_menus(ix: &Index<'_>, item_size: usize) -> Found<TargetMenus> {
       }
    };
    let menus = TargetMenus {
-      user:     menu("user", &[b"GuildUserContextMenu", b"DMUserContextMenu"]),
+      // 2.0.101989 names the menu per place in a view and builds the rows
+      // elsewhere, by these ids.
+      user:     menu("user", &[b"GuildUserContextMenu", b"DMUserContextMenu"])
+         .or_else(|err| {
+            menu("user", &[b"user-profile", b"make-dm-owner", b"mark-channel-read"])
+               .map_err(|other| format!("{err}; {other}"))
+         }),
       channel:  menu("channel", &[
          b"COLLAPSE_ALL_CATEGORIES",
          b"EDIT_CHANNEL",
