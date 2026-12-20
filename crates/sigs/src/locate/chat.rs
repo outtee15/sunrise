@@ -217,7 +217,7 @@ fn item_id(ix: &Index<'_>, builder: &Func<'_>, at: usize) -> Option<Vec<u8>> {
    }
    let ctor = path.iter().position(|step| step.at == steps[at].at)?;
    let regs = crate::locate::regs_of(ix, &path);
-   path
+   let named = path
       .iter()
       .enumerate()
       .skip(ctor + 1)
@@ -238,7 +238,45 @@ fn item_id(ix: &Index<'_>, builder: &Func<'_>, at: usize) -> Option<Vec<u8>> {
             Val::Imm(number) => action_id(ix, callee, usize::try_from(number).ok()?),
             _ => None,
          }
+      });
+   if named.is_some() {
+      return named;
+   }
+   // 2.0.101989 builds each item in the case of a jump table over the
+   // action, then names it in a shared tail from the action itself.
+   let number = case_of(ix, builder, steps[at].at)?;
+   path.iter().skip(ctor + 1).find_map(|step| match step.op {
+      Op::Call(callee) => action_id(ix, callee, number),
+      _ => None,
+   })
+}
+
+/// Which case of `func`'s jump table holds `site`: the one starting closest
+/// before it.
+fn case_of(ix: &Index<'_>, func: &Func<'_>, site: usize) -> Option<usize> {
+   const CASES: usize = 256;
+   let steps = func.steps();
+   let table = steps.iter().enumerate().find_map(|(at, step)| {
+      let Op::Addr { reg, target } = step.op else {
+         return None;
+      };
+      steps[at + 1..]
+         .iter()
+         .take(3)
+         .any(|step| {
+            matches!(step.op, Op::LoadIndexed { base, scale: 4, size: 4, .. } if base == reg)
+         })
+         .then_some(target)
+   })?;
+   (0..CASES)
+      .map_while(|index| {
+         let offset = i32::from_le_bytes(ix.image.read(table + 4 * index, 4)?.try_into().ok()?);
+         let target = table.checked_add_signed(isize::try_from(offset).ok()?)?;
+         (func.start..func.end).contains(&target).then_some((index, target))
       })
+      .filter(|&(_, target)| target <= site)
+      .max_by_key(|&(_, target)| target)
+      .map(|(index, _)| index)
 }
 
 /// What `func`, an action's id function, returns for action `number`: the
