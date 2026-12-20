@@ -3699,12 +3699,13 @@ fn stack_arity_where(
 
 /// Whether a hook that passes eight arguments on, as the element rule hooks
 /// do, hands `func` all of its own: none read past the eighth integer one,
-/// which arm64 and System V pass on the stack, or the eighth of any kind on
-/// Win64, which gives every argument the next place. An x86 float on the
+/// which arm64 and System V pass on the stack, or the tenth of any kind on
+/// Win64, which gives every argument the next place (2.0.101989's `paint_svg`
+/// takes nine). An x86 float on the
 /// stack is read by an SSE instruction, which [`stack_arity`] leaves out.
 #[cfg(desktop_locators)]
 pub(crate) fn passes_on(ix: &Index<'_>, func: &Func<'_>) -> Found<()> {
-   const PASSED: usize = 8;
+   let passed = if ix.isa == (crate::index::Isa::X86_64 { win64: true }) { 10 } else { 8 };
    let mut floats = None::<usize>;
    if matches!(ix.isa, crate::index::Isa::X86_64 { .. }) {
       crate::index::flow::walk(ix.isa, &framed_steps(func), |_, step, vals| {
@@ -3722,7 +3723,7 @@ pub(crate) fn passes_on(ix: &Index<'_>, func: &Func<'_>) -> Found<()> {
       });
    }
    match stack_arity(ix, func).max(floats) {
-      Some(arity) if arity > PASSED => {
+      Some(arity) if arity > passed => {
          Err(format!(
             "{func:?} takes {arity} arguments, more than a hook passes on"
          ))
