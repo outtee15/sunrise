@@ -98,13 +98,13 @@ fn copies_returned(ix: &Index<'_>, steps: &[Step], at: usize) -> bool {
          .any(|step| step.op == Op::Move { dst: ret, src: slot })
 }
 
-/// Both x64 builders take twelve integer-class words, including the return
-/// slot. The original slot is saved in the prologue and receives the final
-/// state copy.
+/// Both x64 builders take twelve integer-class words (fourteen from
+/// 2.0.101989), including the return slot. The original slot is saved in the
+/// prologue and receives the final state copy.
 pub fn autocomplete(ix: &Index<'_>) -> Found<Autocomplete> {
    let func = builder(ix)?;
    let build = func.start;
-   if crate::locate::stack_arity(ix, &func) != Some(12) {
+   if !matches!(crate::locate::stack_arity(ix, &func), Some(12 | 14)) {
       return Err("autocomplete builder argument count changed".into());
    }
    let first = ix.isa.arg(0).ok_or("no return slot")?;
