@@ -3018,10 +3018,11 @@ pub fn install_redraw(ix: &crate::located::LazyIndex<'_>) {
    match crate::located::get("gpui::window_validation", || {
       sunrise_sigs::locate::gpui::window_validation(ix)
    }) {
-      Ok(offset) => {
+      Ok(Some(offset)) => {
          WINDOW_VAL_OFFSET.store(offset, Ordering::Release);
          log::info!("desktop redraw: window validation +{offset:#x}");
       },
+      Ok(None) => log::info!("desktop redraw: GPUI has no forced redraw message, invalidating"),
       Err(err) => log::warn!("desktop redraw: {err}, forced redraws do nothing"),
    }
 }

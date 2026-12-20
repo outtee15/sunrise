@@ -1328,7 +1328,12 @@ pub const LOCATORS: &[Locator] = &[
       families: DESKTOP,
       run:      |ix| {
          if ix.image.format == sunrise_hook::image::Format::Pe {
-            gpui::window_validation(ix).map(|offset| format!("+{offset:#x}"))
+            gpui::window_validation(ix).map(|offset| {
+               offset.map_or_else(
+                  || "no forced redraw message, InvalidateRect only".to_owned(),
+                  |offset| format!("+{offset:#x}"),
+               )
+            })
          } else {
             Ok("not a Windows build".to_owned())
          }

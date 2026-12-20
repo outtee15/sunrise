@@ -750,7 +750,11 @@ const fn pick_addr(op: Op) -> Option<usize> {
 /// Its messages from `WM_USER+1`, `WM_GPUI_FORCE_UPDATE_WINDOW` (`0x405`) among
 /// them, share one check: `msg - 0x401`, bounded, picked out of a bit mask by
 /// `bt`, then `cmp wparam, [rc + disp32]`.
-pub fn window_validation(ix: &Index<'_>) -> Found<usize> {
+///
+/// `None` where its masks leave that message out, as from 2.0.101989, whose
+/// procedure hands it to `DefWindowProc`: there only `InvalidateRect` redraws.
+#[expect(clippy::too_many_lines, reason = "one decode of the window procedure's message check")]
+pub fn window_validation(ix: &Index<'_>) -> Found<Option<usize>> {
    use iced_x86::{
       Decoder,
       DecoderOptions,
@@ -765,7 +769,7 @@ pub fn window_validation(ix: &Index<'_>) -> Found<usize> {
    // The `bt` and the compare follow the bias within this many steps.
    const REACH: usize = 8;
    if ix.isa == Isa::Aarch64 && ix.image.format == Format::Pe {
-      return window_validation_arm64(ix);
+      return window_validation_arm64(ix).map(Some);
    }
    if ix.isa != (Isa::X86_64 { win64: true }) {
       return Err("GPUI's window procedure is Windows only".to_owned());
@@ -781,6 +785,7 @@ pub fn window_validation(ix: &Index<'_>) -> Found<usize> {
    };
    let steps = window_proc(ix)?.steps();
    let mut found = Vec::new();
+   let mut without = false;
    for (at, step) in steps.iter().enumerate() {
       let Op::Offset {
          reg: index,
@@ -821,9 +826,12 @@ pub fn window_validation(ix: &Index<'_>) -> Found<usize> {
       // Every bit of the mask is a message the bound lets through.
       if gpr(bt_insn.op1_register()) != Some(usize::from(index))
          || !(FORCE_UPDATE..64).contains(&bound)
-         || mask >> FORCE_UPDATE & 1 == 0
          || mask >> bound > 1
       {
+         continue;
+      }
+      if mask >> FORCE_UPDATE & 1 == 0 {
+         without = true;
          continue;
       }
       // The first instruction past the `bt` and its branch, and past the
@@ -852,7 +860,10 @@ pub fn window_validation(ix: &Index<'_>) -> Found<usize> {
          found.push(usize::try_from(check.memory_displacement64()).unwrap_or(usize::MAX));
       }
    }
-   validation_offset(&found)
+   if found.is_empty() && without {
+      return Ok(None);
+   }
+   validation_offset(&found).map(Some)
 }
 
 fn validation_offset(found: &[usize]) -> Found<usize> {
