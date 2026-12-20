@@ -1018,6 +1018,10 @@ pub struct TargetMenu {
    pub id_arg: usize,
    /// `None` when the menu is built from the message menu's `MenuItem`s.
    pub items: Option<ItemMenu>,
+   /// What expands the person menu's kinds of rows since 2.0.101989, running
+   /// `rows` on each submenu before `build` runs it on the whole menu.
+   #[serde(default)]
+   pub nested: Option<usize>,
 }
 
 /// The items 101056 rebuilt the server menu on. Each one carries a string id,
@@ -1084,16 +1088,6 @@ fn builder_of(ix: &Index<'_>, what: &str, ids: &[&[u8]]) -> Found<usize> {
    if found.is_empty() {
       found = builder_through_helpers(ix, &ids.iter().map(|id| loaders(id)).collect::<Vec<_>>());
    }
-   // 2.0.101989's user rows builder hands some of its rows to a helper that
-   // loads the same ids.
-   if found.len() > 1 {
-      let all = found.clone();
-      found.retain(|&start| {
-         ix.func(start).map_or(true, |func| {
-            func.callers().one("").map_or(true, |caller| !all.contains(&caller.start))
-         })
-      });
-   }
    one(&format!("the {what} menu builder"), &found)
 }
 
@@ -1153,8 +1147,13 @@ const MENU_HEAD: usize = 64;
 /// argument, which is what tells a snowflake from a pointer.
 #[cfg(desktop_locators)]
 fn target_menu(ix: &Index<'_>, what: &str, ids: &[&[u8]]) -> Found<usize> {
+   by_id(ix, what, builder_of(ix, what, ids)?)
+}
+
+/// `build` when it can be hooked and takes an id by value.
+#[cfg(desktop_locators)]
+fn by_id(ix: &Index<'_>, what: &str, build: usize) -> Found<usize> {
    let id = ix.isa.slot_arg(0).ok_or("ISA has no first argument register")?;
-   let build = builder_of(ix, what, ids)?;
    crate::locate::hookable(ix, build)?;
    let func = ix.func(build)?;
    if crate::locate::stack_arity(ix, &func).is_some_and(|args| args > 8) {
@@ -1231,16 +1230,11 @@ fn menu_rows(ix: &Index<'_>, build: usize, item_size: usize) -> Found<usize> {
    let mut calls = ix.func(build)?.calls();
    calls.sort_unstable();
    calls.dedup();
-   let mut direct = calls
+   let direct = calls
       .iter()
       .copied()
       .filter(|&callee| walks(callee))
       .collect::<Vec<usize>>();
-   // 2.0.101989's user builder walks two slices of its own as well, while
-   // the rows step is shared with the menus' other builders.
-   if direct.len() > 1 {
-      direct.retain(|&callee| ix.func(callee).is_ok_and(|func| func.callers().iter().count() > 1));
-   }
    if !direct.is_empty() {
       return only(direct, "the menu rows step");
    }
@@ -1277,19 +1271,17 @@ pub fn target_menus(ix: &Index<'_>, item_size: usize) -> Found<TargetMenus> {
                rows,
                id_arg: 0,
                items: None,
+               nested: None,
             })
          },
          Err(err) => item_menu(ix, build).map_err(|other| format!("{what} menu: {err}; {other}")),
       }
    };
+   let user = [b"GuildUserContextMenu".as_slice(), b"DMUserContextMenu"];
    let menus = TargetMenus {
-      // 2.0.101989 names the menu per place in a view and builds the rows
-      // elsewhere, by these ids.
-      user:     menu("user", &[b"GuildUserContextMenu", b"DMUserContextMenu"])
-         .or_else(|err| {
-            menu("user", &[b"user-profile", b"make-dm-owner", b"mark-channel-read"])
-               .map_err(|other| format!("{err}; {other}"))
-         }),
+      user:     menu("user", &user).or_else(|err| {
+         expanded_menu(ix, &user, item_size).map_err(|other| format!("{err}; {other}"))
+      }),
       channel:  menu("channel", &[
          b"COLLAPSE_ALL_CATEGORIES",
          b"EDIT_CHANNEL",
@@ -1308,6 +1300,50 @@ pub fn target_menus(ix: &Index<'_>, item_size: usize) -> Found<TargetMenus> {
       },
       _ => Ok(menus),
    }
+}
+
+/// The person menu since 2.0.101989, where the builder found by `ids` only
+/// lists kinds of rows. Its one caller takes the person's id and expands them
+/// (a submenu kind through the expander again, ending in the rows step)
+/// before running the rows step on the whole menu.
+#[cfg(desktop_locators)]
+fn expanded_menu(ix: &Index<'_>, ids: &[&[u8]], item_size: usize) -> Found<TargetMenu> {
+   let kinds = builder_of(ix, "user", ids)?;
+   let callers = ix
+      .func(kinds)?
+      .callers()
+      .iter()
+      .map(|caller| caller.start)
+      .collect::<Vec<_>>();
+   let build = by_id(ix, "user", one("the user menu's caller", &callers)?)?;
+   let rows = menu_rows(ix, build, item_size)?;
+   let calls = ix.func(build)?.calls();
+   let mut nested = calls
+      .iter()
+      .copied()
+      .filter(|&callee| {
+         callee != rows
+            && ix.func(callee).is_ok_and(|func| {
+               func.calls().into_iter().any(|kind| {
+                  kind != callee && ix.func(kind).is_ok_and(|kind| kind.calls().contains(&callee))
+               })
+            })
+      })
+      .collect::<Vec<_>>();
+   nested.sort_unstable();
+   nested.dedup();
+   let nested = one("the user menu's expander", &nested)?;
+   crate::locate::hookable(ix, nested)?;
+   if crate::locate::stack_arity(ix, &ix.func(nested)?).is_some_and(|args| args > 8) {
+      return Err("the user menu's expander takes more than eight arguments".to_owned());
+   }
+   Ok(TargetMenu {
+      build,
+      rows,
+      id_arg: 0,
+      items: None,
+      nested: Some(nested),
+   })
 }
 
 /// Linux arm64 2498 loads the channel menu's row ids in helpers reached
@@ -1363,6 +1399,7 @@ fn item_menu(ix: &Index<'_>, build: usize) -> Found<TargetMenu> {
          select,
          action_tag,
       }),
+      nested: None,
    })
 }
 

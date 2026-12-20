@@ -98,9 +98,20 @@ pub fn clickable(ix: &Index<'_>) -> Found<Clickable> {
       .ok_or("Clickable is never named in code")?;
    let (new, size, tooltip) = toolbar_placement(ix).or_else(|err| {
       let into_any = ix.func(into_any)?;
-      element_placement(ix, &into_any, false)
-         .or_else(|plain| {
-            element_placement(ix, &into_any, true).map_err(|simd| format!("{plain}; {simd}"))
+      // Placements read off the flag alone count only once no candidate has
+      // one its callers set.
+      let tries = [(false, false), (true, false), (false, true), (true, true)];
+      let mut errors = Vec::new();
+      tries
+         .into_iter()
+         .find_map(|(simd, flagged)| {
+            element_placement(ix, &into_any, simd, flagged)
+               .inspect_err(|err| errors.push(err.clone()))
+               .ok()
+         })
+         .ok_or_else(|| {
+            errors.dedup();
+            errors.join("; ")
          })
          .map_err(|later| format!("{err}, and {later}"))
    })?;
@@ -220,6 +231,7 @@ fn element_placement(
    ix: &Index<'_>,
    into_any: &Func<'_>,
    simd: bool,
+   flagged: bool,
 ) -> Found<(usize, usize, usize)> {
    let div = gpui_layout::gpui_layouts(ix, &gpui::gpui(ix)?)?.div.size;
    let mut built = BTreeMap::<usize, usize>::new();
@@ -258,7 +270,7 @@ fn element_placement(
    let mut first = None;
    let mut found = None;
    for (new, _) in &candidates {
-      match tooltip_of(ix, new, simd).and_then(|tooltip| Ok((tooltip, id_arg(ix, new)?))) {
+      match tooltip_of(ix, new, simd, flagged).and_then(|tooltip| Ok((tooltip, id_arg(ix, new)?))) {
          Ok((tooltip, _)) => {
             found = Some((new.start, tooltip));
             break;
@@ -299,8 +311,9 @@ fn element_placement(
 }
 
 /// The byte `new` leaves `0xFF` that its callers set right after copying the
-/// value they built with it.
-fn tooltip_of(ix: &Index<'_>, new: &Func<'_>, simd: bool) -> Found<usize> {
+/// value they built with it. With `flagged`, also the one [`past_flag`] reads
+/// off their flag.
+fn tooltip_of(ix: &Index<'_>, new: &Func<'_>, simd: bool, flagged: bool) -> Found<usize> {
    let unset = unset_bytes(ix, new, simd);
    // Each placement, and whether a caller stores a constant there.
    let mut placements = BTreeMap::<usize, bool>::new();
@@ -337,10 +350,17 @@ fn tooltip_of(ix: &Index<'_>, new: &Func<'_>, simd: bool) -> Found<usize> {
    if placements.is_empty() {
       placements = setter_placements(ix, new, &unset);
    }
+   if flagged
+      && placements.is_empty()
+      && let Some(tooltip) = past_flag(ix.isa, new, &targets, &unset, simd)
+   {
+      placements.insert(tooltip, true);
+   }
    // Callers also set the byte before the placement this way, from a flag
    // they computed. Only the placement is ever set to a constant, and where
    // no caller does that in a way seen here, it is the unset byte after the
-   // flag (101321 on Windows and arm64).
+   // flag (101321 on Windows and arm64). A flag can fold to a constant too,
+   // when the byte after it is unset as well (Windows arm64 2.0.101989).
    let constant = placements
       .iter()
       .filter_map(|(&tooltip, &constant)| constant.then_some(tooltip))
@@ -349,6 +369,7 @@ fn tooltip_of(ix: &Index<'_>, new: &Func<'_>, simd: bool) -> Found<usize> {
       placements.keys().collect::<Vec<_>>().as_slice(),
       constant.as_slice(),
    ) {
+      (_, [flag]) if unset.contains(&(flag + 1)) => Ok(flag + 1),
       (_, [tooltip]) => Ok(*tooltip),
       ([flag], []) if unset.contains(&(**flag + 1)) => Ok(**flag + 1),
       ([tooltip], _) => Ok(**tooltip),
@@ -358,6 +379,38 @@ fn tooltip_of(ix: &Index<'_>, new: &Func<'_>, simd: bool) -> Found<usize> {
             new.start
          ))
       },
+   }
+}
+
+/// Where no caller sets the placement, as on macOS arm64 2.0.101989: the
+/// last unset byte just past the flag every caller copies the value up to
+/// and then sets, the second of the two `new` leaves unset there.
+fn past_flag(
+   isa: Isa,
+   new: &Func<'_>,
+   targets: &[usize],
+   unset: &[usize],
+   simd: bool,
+) -> Option<usize> {
+   const NEAR: usize = 4;
+   let callers = new.flat_callers();
+   let mut flags = callers.iter().filter_map(|caller| {
+      placement(isa, caller, simd)
+         .filter(|(calls, ..)| calls.iter().any(|called| targets.contains(called)))
+         .map(|(_, flag, _)| flag)
+   });
+   let flag = flags.next()?;
+   if flags.any(|other| other != flag) {
+      return None;
+   }
+   let past = unset
+      .iter()
+      .copied()
+      .filter(|byte| (flag + 1..=flag + NEAR).contains(byte))
+      .collect::<Vec<_>>();
+   match past[..] {
+      [first, second] if second == first + 1 => Some(second),
+      _ => None,
    }
 }
 

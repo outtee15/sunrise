@@ -1180,16 +1180,17 @@ fn added_style(ix: &Index<'_>, steps: &[Step], at: usize) -> Option<(u32, usize)
    let call = window
       .iter()
       .position(|step| matches!(step.op, Op::Call(_)))?;
-   window[..call]
-      .iter()
-      .any(|step| {
+   // macOS x86-64 2.0.101989 adds straight into `arg1`.
+   let kept = reg == arg1 && window[..call].iter().all(|step| step.writes & 1 << arg1 == 0);
+   (kept
+      || window[..call].iter().any(|step| {
          step.op
             == Op::Move {
                dst: arg1,
                src: reg,
             }
-      })
-      .then_some((style, at + 1 + call))
+      }))
+   .then_some((style, at + 1 + call))
 }
 
 /// macOS x86-64 2.0.101557 outlines the add into `style(bold) = bold +

@@ -769,7 +769,7 @@ pub fn window_validation(ix: &Index<'_>) -> Found<Option<usize>> {
    // The `bt` and the compare follow the bias within this many steps.
    const REACH: usize = 8;
    if ix.isa == Isa::Aarch64 && ix.image.format == Format::Pe {
-      return window_validation_arm64(ix).map(Some);
+      return window_validation_arm64(ix);
    }
    if ix.isa != (Isa::X86_64 { win64: true }) {
       return Err("GPUI's window procedure is Windows only".to_owned());
@@ -878,12 +878,14 @@ fn validation_offset(found: &[usize]) -> Found<usize> {
 
 /// [`window_validation`] on Windows arm64: `sub index, msg, #0x401`, the
 /// bound, `lsl bit, #1, index` tested against the mask, then `ldr field,
-/// [rc, #offset]` and `cmp wparam, field`.
-fn window_validation_arm64(ix: &Index<'_>) -> Found<usize> {
+/// [rc, #offset]` and `cmp wparam, field`. 2.0.101989 shifts a mask without
+/// the forced redraw (`lsrv mask, mask, index`), as on x86.
+fn window_validation_arm64(ix: &Index<'_>) -> Found<Option<usize>> {
    const FORCE_UPDATE: u64 = 0x405 - 0x401;
    const REACH: usize = 10;
    let steps = window_proc(ix)?.steps();
    let mut found = Vec::new();
+   let mut without = false;
    for (at, step) in steps.iter().enumerate() {
       let Native::Arm64(Insn::Other(word)) = step.native else {
          continue;
@@ -906,6 +908,21 @@ fn window_validation_arm64(ix: &Index<'_>) -> Found<usize> {
       }) else {
          continue;
       };
+      if let Native::Arm64(Insn::Other(word)) = near[shift].native
+         && (word >> 10) & 3 == 1
+      {
+         let mask = (word >> 5 & 0x1F) as Reg;
+         let held = near[..shift].iter().rev().find_map(|step| {
+            match step.op {
+               Op::Imm { reg, value } if reg == mask => Some(value),
+               _ => None,
+            }
+         });
+         if held.is_some_and(|mask| mask >> FORCE_UPDATE & 1 == 0) {
+            without = true;
+            continue;
+         }
+      }
       // 2.0.101056 schedules frame address arithmetic between the two.
       let after = &near[shift + 1..];
       let check = after.iter().enumerate().find_map(|(load, step)| {
@@ -935,7 +952,10 @@ fn window_validation_arm64(ix: &Index<'_>) -> Found<usize> {
          found.push(usize::try_from(offset).unwrap_or(usize::MAX));
       }
    }
-   validation_offset(&found)
+   if found.is_empty() && without {
+      return Ok(None);
+   }
+   validation_offset(&found).map(Some)
 }
 
 /// The window procedure in GPUI's `WNDCLASSW { lpfnWndProc, ..,

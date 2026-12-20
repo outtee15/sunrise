@@ -147,6 +147,9 @@ fn walk_from(
    regs[sp] = Val::Stack(0);
    let mut incoming = HashMap::<usize, Regs>::new();
    let mut ended = false;
+   // A block only a later jump reaches runs in the body's frame, not after
+   // the epilogue before it (Linux 2.0.101989's user menu builder).
+   let mut body_sp = None;
    for (index, step) in steps.iter().enumerate() {
       if let Some(joined) = incoming.remove(&step.at) {
          if ended {
@@ -154,6 +157,11 @@ fn walk_from(
          } else {
             meet(&mut regs, &joined);
          }
+      } else if ended && let Some(body) = body_sp {
+         regs[sp] = body;
+      }
+      if calls(step) {
+         body_sp.get_or_insert(regs[sp]);
       }
       ended = false;
       visit(index, step, &regs);
@@ -226,11 +234,41 @@ pub fn follow(
    isa: Isa,
    steps: &[Step],
    entry: Reg,
+   visit: impl FnMut(&Step, &dyn Fn(Reg) -> bool),
+) {
+   follow_from(isa, steps, entry, false, visit);
+}
+
+/// [`follow`], with copies joined at branch targets.
+///
+/// A branch target also takes the copies the branch to it carried, and the
+/// copies after a jump or return are only those, so a side block reusing a
+/// register does not end the copy the main path keeps.
+pub fn follow_joined(
+   isa: Isa,
+   steps: &[Step],
+   entry: Reg,
+   visit: impl FnMut(&Step, &dyn Fn(Reg) -> bool),
+) {
+   follow_from(isa, steps, entry, true, visit);
+}
+
+fn follow_from(
+   isa: Isa,
+   steps: &[Step],
+   entry: Reg,
+   joined: bool,
    mut visit: impl FnMut(&Step, &dyn Fn(Reg) -> bool),
 ) {
    let mut copies = 1_u32 << entry;
    let mut spills = Vec::<(Reg, isize)>::new();
+   let mut incoming = HashMap::<usize, u32>::new();
+   let mut ended = false;
    for (index, step) in steps.iter().enumerate() {
+      if joined && let Some(carried) = incoming.remove(&step.at) {
+         copies = if ended { carried } else { copies | carried };
+      }
+      ended = false;
       let holds = |reg: Reg| copies & 1 << reg != 0;
       visit(step, &holds);
       let (spill, alias) = match step.op {
@@ -292,10 +330,31 @@ pub fn follow(
       if calls(step) && !probes_stack(isa, steps, index) {
          copies &= !isa.caller_saved();
       }
+      // An epilogue's `add sp` moves the slots, so restoring callee-saved
+      // registers from them is no reload (macOS arm64 2.0.101989's settings
+      // setter).
+      if let Op::Offset { reg, base, offset } = step.op {
+         spills.retain_mut(|(at, slot)| {
+            if *at == reg && base == reg {
+               *slot -= offset;
+            }
+            *at != reg || base == reg
+         });
+      }
       spills.retain(|&(base, _)| step.writes & 1 << base == 0);
       spills.extend(spill);
       if let Some(dst) = alias {
          copies |= 1 << dst;
+      }
+      if joined {
+         match step.op {
+            Op::Branch(target) | Op::Jump(target) => {
+               *incoming.entry(target).or_default() |= copies;
+               ended = matches!(step.op, Op::Jump(_));
+            },
+            Op::Ret => ended = true,
+            _ => ended = jumps_away(step),
+         }
       }
    }
 }
