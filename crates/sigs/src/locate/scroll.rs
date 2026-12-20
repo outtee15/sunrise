@@ -46,6 +46,10 @@ const LISTENERS: std::ops::Range<isize> = 0x40..0x4000;
 /// A `RefCell` borrow taken this many steps after the load of its `Rc`.
 const BORROW_REACH: usize = 8;
 
+/// The borrow flag set this many steps after it is tested: 2.0.101989 writes
+/// the handle's bounds in between.
+const FLAG_REACH: usize = 16;
+
 /// `gpui::ScrollHandle`, an `Rc<RefCell<ScrollHandleState>>`, and where a
 /// `Div` keeps one. Offsets into the handle count from its `Rc` allocation.
 #[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
@@ -178,38 +182,51 @@ fn clamp_layout(ix: &Index<'_>, func: &Func<'_>) -> Option<Clamp> {
       })
       .collect::<Vec<_>>();
    let (handle_at, handle, tracked, borrow) = loads.iter().find_map(|&(at, reg, offset)| {
-      borrows_mut(&steps[at + 1..steps.len().min(at + 1 + BORROW_REACH)], reg)
+      borrows_mut(&steps[at + 1..], reg)
          .map(|flag| (at, reg, offset, flag))
    })?;
    let scroll_offset = loads
       .iter()
       .find(|&&(at, _, offset)| at < handle_at && offset != tracked)?
       .2;
-   let writes = biased_writes(ix, &steps[handle_at..], handle);
+   let mut writes = biased_writes(ix, &steps[handle_at..], handle);
+   // 2.0.101989 writes the scroll range as two floats.
+   let pairs = writes
+      .iter()
+      .filter(|&&(at, size)| size == 4 && writes.contains(&(at + 4, 4)))
+      .map(|&(at, _)| (at, 8))
+      .collect::<Vec<_>>();
+   writes.extend(pairs);
    let sized = |size: usize| {
-      let found = writes
+      writes
          .iter()
          .filter(|&&(at, len)| len == size && at != borrow)
          .map(|&(at, _)| at)
-         .collect::<Vec<isize>>();
-      match found[..] {
-         [only] => usize::try_from(only).ok(),
-         _ => None,
-      }
+         .collect::<Vec<isize>>()
+   };
+   let [bounds] = sized(16)[..] else {
+      return None;
+   };
+   // It also keeps the index of the item scrolled to, so there the range is
+   // the field after the bounds.
+   let max_offset = match sized(8)[..] {
+      [only] => only,
+      ref several => several.iter().copied().find(|&at| at == bounds + 16)?,
    };
    Some(Clamp {
       tracked:       usize::try_from(tracked).ok()?,
       scroll_offset: usize::try_from(scroll_offset).ok()?,
       borrow:        usize::try_from(borrow).ok()?,
-      bounds:        sized(16)?,
-      max_offset:    sized(8)?,
+      bounds:        usize::try_from(bounds).ok()?,
+      max_offset:    usize::try_from(max_offset).ok()?,
    })
 }
 
 /// The borrow flag of `RefCell::borrow_mut` on what `reg` points at: `cmp
-/// qword [reg + flag], 0`, then `-1` stored there.
+/// qword [reg + flag], 0` within [`BORROW_REACH`] steps, then `-1` stored
+/// there.
 fn borrows_mut(steps: &[Step], reg: Reg) -> Option<isize> {
-   steps.iter().enumerate().find_map(|(at, step)| {
+   steps.iter().take(BORROW_REACH).enumerate().find_map(|(at, step)| {
       let Op::CmpMem {
          base,
          offset,
@@ -220,7 +237,7 @@ fn borrows_mut(steps: &[Step], reg: Reg) -> Option<isize> {
          return None;
       };
       (base == reg
-         && steps[at + 1..].iter().any(|next| {
+         && steps[at + 1..].iter().take(FLAG_REACH).any(|next| {
             next.op
                == Op::Store {
                   value: Value::Imm(u64::MAX),
@@ -273,7 +290,8 @@ fn biased_writes(ix: &Index<'_>, steps: &[Step], base: Reg) -> Vec<(isize, usize
             reg,
             base: from,
             offset,
-         } if reg != from => {
+         } => {
+            // 2.0.101989 moves its handle pointer onto the state in place.
             if let Some(&at) = bias.get(&from) {
                bias.insert(reg, at + offset);
             }
