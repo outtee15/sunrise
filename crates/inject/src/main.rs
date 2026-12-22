@@ -292,15 +292,15 @@ mod windows {
 
    /// Every running process of `exe`, opened to end it: Discord's main
    /// process and its helpers. In a channel install that includes an older
-   /// build still running, which a second start would hand off to.
+   /// build still running, which a second start would hand off to, and Electron
+   /// Discord (`app-<version>`), which would stay open beside Phoenix.
    fn running(exe: &Path) -> Vec<(Handle, u32)> {
       let name = exe.file_name().unwrap_or_default();
       let want = exe.as_os_str().to_string_lossy().to_lowercase();
-      let channel = |exe: &Path| {
-         let root = crate::channel::root(exe.parent()?)?;
-         Some(root.as_os_str().to_string_lossy().to_lowercase())
-      };
-      let want_channel = channel(exe);
+      let want_channel = exe
+         .parent()
+         .and_then(crate::channel::root)
+         .map(|root| PathBuf::from(root.as_os_str().to_string_lossy().to_lowercase()));
       // SAFETY: a process snapshot of the whole system.
       let snapshot = unsafe { CreateToolhelp32Snapshot(SNAPSHOT_PROCESSES, 0) };
       if snapshot as isize == -1 {
@@ -327,7 +327,9 @@ mod windows {
                } != 0;
                let path = String::from_utf16_lossy(&path[..len as usize]).to_lowercase();
                let same = path == want
-                  || want_channel.is_some() && channel(Path::new(&path)) == want_channel;
+                  || want_channel
+                     .as_deref()
+                     .is_some_and(|root| Path::new(&path).ancestors().nth(2) == Some(root));
                if named && same {
                   found.push((process, pid));
                } else {
@@ -540,6 +542,20 @@ mod windows {
          .iter()
          .take_while(|arg| *arg != "--")
          .any(|arg| is_dll(arg))
+   }
+
+   /// `args` without `--processStart <exe>`, which Discord's shortcuts pass to
+   /// its starter and keep once they start Sunrise.
+   fn without_process_start(mut args: impl Iterator<Item = OsString>) -> Vec<OsString> {
+      let mut kept = Vec::new();
+      while let Some(arg) = args.next() {
+         if arg == "--processStart" {
+            args.next();
+         } else {
+            kept.push(arg);
+         }
+      }
+      kept
    }
 
    fn is_dll(arg: &OsStr) -> bool {
@@ -1064,7 +1080,7 @@ mod windows {
       if args.peek().is_some_and(|arg| arg == "--install-discord") {
          return reinstall_discord(&local, &home, asked);
       }
-      let args: Vec<OsString> = args.collect();
+      let args = without_process_start(args);
       let installing =
          !dev_run(&args) && !same_file(&env::current_exe()?, &home.join("sunrise.exe"));
       let mut args = args.into_iter().peekable();
@@ -1859,6 +1875,20 @@ mod windows {
             let mut command = Vec::new();
             super::append_quoted(&mut command, arg.as_ref());
             assert_eq!(String::from_utf16(&command).unwrap(), quoted);
+         }
+      }
+
+      #[test]
+      fn drops_what_discords_shortcuts_pass_their_starter() {
+         let kept = |given: &[&str]| {
+            super::without_process_start(given.iter().map(std::ffi::OsString::from))
+         };
+         for (given, left) in [
+            (&["--processStart", "Discord.exe"][..], &[][..]),
+            (&["--processStart"], &[]),
+            (&["--no-runtime", "--", "x"], &["--no-runtime", "--", "x"]),
+         ] {
+            assert_eq!(kept(given), left);
          }
       }
 

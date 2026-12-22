@@ -27,7 +27,9 @@ const CLIENTS: [&str; 4] = [
    "DiscordPTB.exe",
 ];
 
-/// Whether `path` is Phoenix's executable in `app`, by any of its names.
+/// Whether `path` is Phoenix's executable in `app`, by any of its names, or
+/// the starter of its channel install, which Discord's own shortcuts open
+/// (`<root>\Discord.exe`, or `Update.exe` in older ones).
 pub fn is_client(app: &Path, path: &Path) -> bool {
    let named = path.file_name().is_some_and(|name| {
       CLIENTS.iter().any(|client| name.eq_ignore_ascii_case(client))
@@ -35,10 +37,26 @@ pub fn is_client(app: &Path, path: &Path) -> bool {
             .and_then(|exe| exe.file_name().map(|exe| exe.eq_ignore_ascii_case(name)))
             .unwrap_or(false)
    });
-   named
-      && path
+   let within = |dir: &Path| {
+      path
          .parent()
-         .is_some_and(|dir| dir.as_os_str().eq_ignore_ascii_case(app.as_os_str()))
+         .is_some_and(|parent| parent.as_os_str().eq_ignore_ascii_case(dir.as_os_str()))
+   };
+   let updater = path
+      .file_name()
+      .is_some_and(|name| name.eq_ignore_ascii_case("Update.exe"));
+   named && within(app)
+      || crate::channel::root(app).is_some_and(|root| (named || updater) && within(root))
+}
+
+/// The starter beside `app` in a channel install, `<root>\Discord.exe`. It
+/// opens Electron Discord or Phoenix, whichever Discord's updater last picked.
+pub fn starter(app: &Path) -> Option<PathBuf> {
+   let root = crate::channel::root(app)?;
+   CLIENTS
+      .iter()
+      .map(|name| root.join(name))
+      .find(|exe| exe.is_file())
 }
 
 /// Directory name for a developer-picked manifest build that bypasses the
@@ -534,6 +552,20 @@ mod tests {
       assert_eq!(app_in(&new), Some(new.clone()));
       assert_eq!(crate::channel::root(&new), Some(canary.as_path()));
       assert_eq!(saved_path(&new), canary);
+      // Discord's shortcuts open the starter beside the builds.
+      assert_eq!(starter(&new), None);
+      fs::write(canary.join("DiscordCanary.exe"), "").unwrap();
+      assert_eq!(starter(&new), Some(canary.join("DiscordCanary.exe")));
+      for (exe, routed) in [
+         (canary.join("discordcanary.exe"), true),
+         (canary.join("Update.exe"), true),
+         (new.join("DiscordCanary.exe"), true),
+         (electron.join("DiscordCanary.exe"), false),
+         (canary.join("other.exe"), false),
+         (ptb.join("Update.exe"), false),
+      ] {
+         assert_eq!(is_client(&new, &exe), routed, "{}", exe.display());
+      }
       assert_eq!(data_dir(&local, &new), canary.join("phoenix"));
       let moved = local.join("DiscordCanary-PhoenixData");
       fs::create_dir_all(&moved).unwrap();

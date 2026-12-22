@@ -239,8 +239,9 @@ pub fn sync(app: &Path, launcher: &Path, remove: bool) -> misstep::Result<()> {
       }
       init_com()?;
       // Back to Discord, since the launcher they start is about to go.
+      let discord = crate::discord::starter(app).unwrap_or(icon);
       for lnk in discord_links()? {
-         let _ = retarget(&lnk, |path| same_path(path, launcher), &icon);
+         let _ = retarget(&lnk, |path| same_path(path, launcher), &discord);
       }
       return Ok(());
    }
@@ -284,8 +285,11 @@ fn init_com() -> misstep::Result<()> {
 
 /// Every shortcut in the Start Menu, on the Desktop and pinned to the taskbar.
 fn links() -> misstep::Result<Vec<PathBuf>> {
+   let programs = known_folder(&FOLDER_PROGRAMS)?;
    let folders = [
-      known_folder(&FOLDER_PROGRAMS)?,
+      // Where Discord's setup puts its Start Menu shortcut.
+      programs.join("Discord Inc"),
+      programs,
       known_folder(&FOLDER_DESKTOP)?,
       known_folder(&FOLDER_USER_PINNED)?.join("TaskBar"),
    ];
