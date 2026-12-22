@@ -10,7 +10,8 @@
 //!
 //! Without a DLL argument it installs itself to `%LOCALAPPDATA%\Sunrise` with
 //! Start Menu and Desktop shortcuts, unpacks the loader and plugins it carries
-//! when it is the installer (`payload.rs`), and fetches the site's newest
+//! when it is the installer (`payload.rs`), offers Sunrise's newest GitHub
+//! release before starting Discord (`release.rs`), and fetches the site's newest
 //! `sunrise.dll` there before each launch, replacing itself first when the
 //! site ships a newer launcher. Discord's own files stay untouched, so its
 //! updates never undo Sunrise. `--uninstall` removes both.
@@ -33,7 +34,6 @@
 
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
-mod blocked;
 #[cfg(windows)] mod channel;
 #[cfg(windows)] mod discord;
 #[cfg(windows)] mod distro;
@@ -41,6 +41,7 @@ mod blocked;
 #[cfg(windows)] mod install;
 #[cfg(any(windows, test))] mod loaders;
 #[cfg(windows)] mod payload;
+#[cfg(any(windows, test))] mod release;
 #[cfg(windows)] mod shortcuts;
 #[cfg(any(windows, test))] mod version_info;
 
@@ -107,14 +108,6 @@ mod windows {
    } else {
       "sunrise-windows-x86_64.exe"
    };
-   const SITE: &str = "https://assets.sunbird.tools";
-   /// The released launchers. Google Safe Browsing flagged the whole site for
-   /// serving them unsigned, so GitHub serves them until they are signed. A
-   /// release also carries `version.json` and the Windows loaders, for a
-   /// network whose DNS or web filter answers in the site's place.
-   const RELEASES: &str = "https://github.com/sunbird-tools/sunrise/releases/latest/download";
-   /// Every release's assets, in a folder named after its tag.
-   const TAGGED: &str = "https://github.com/sunbird-tools/sunrise/releases/download";
    const LOADER_ASSET: &str = if cfg!(target_arch = "aarch64") {
       "sunrise-windows-aarch64.dll"
    } else {
@@ -196,15 +189,12 @@ mod windows {
    /// points it at a local server for testing; anything else must be https,
    /// since what it serves is loaded into Discord.
    fn site() -> misstep::Result<String> {
-      // No default: Sunbird's site would replace Sunrise with upstream's
-      // loader, so updates come only from a site of your own.
+      // No default: updates come from GitHub releases (`offer_update`), and
+      // only a site of your own is read here.
       let site = env::var("SUNRISE_SITE")
          .ok()
          .filter(|site| !site.trim().is_empty())
          .context("no update site is set (SUNRISE_SITE), so the installed loader is used")?;
-      if crate::blocked::is_sunbird(&site) {
-         misstep::bail!("SUNRISE_SITE points at Sunbird's servers, which Sunrise never uses");
-      }
       if !site_allowed(&site) {
          misstep::bail!("SUNRISE_SITE must be https:// or a localhost server, not {site}");
       }
@@ -1104,6 +1094,12 @@ mod windows {
       {
          no_runtime = true;
       }
+      if explicit.is_none() && !installing && !self_updated {
+         let left: Vec<OsString> = args.clone().collect();
+         if offer_update(&local, &home, &app, &exe, no_runtime, &left) {
+            return Ok(());
+         }
+      }
       let launcher = if explicit.is_some() {
          env::current_exe()?
       } else {
@@ -1541,17 +1537,7 @@ mod windows {
          };
          update(&source, home, &dll).map(|()| true)
       };
-      let updated = site().and_then(|root| {
-         refresh(&Origin::site(&root, channel)).or_else(|err| {
-            // A filter that answers for the site usually lets GitHub through.
-            // The site's own error is the one worth showing.
-            if root == SITE && channel == Channel::Stable && !CANCELED.load(Ordering::Relaxed) {
-               refresh(&Origin::releases()).map_err(|_| err)
-            } else {
-               Err(err)
-            }
-         })
-      });
+      let updated = site().and_then(|root| refresh(&Origin::site(&root, channel)));
       match updated {
          Ok(false) => Ok(None),
          Err(err) if !dll.is_file() => {
@@ -1564,6 +1550,102 @@ mod windows {
          },
          _ => Ok(Some(dll)),
       }
+   }
+
+   /// Asks GitHub for a newer Sunrise and, once the user agrees, downloads its
+   /// installer and hands this start over to it: true then. Whatever goes
+   /// wrong, Discord still starts with the Sunrise that is here. Skipped with
+   /// updates turned off, and while Discord already runs with Sunrise, since
+   /// this start then only brings it forward.
+   fn offer_update(
+      local: &Path,
+      home: &Path,
+      app: &Path,
+      exe: &Path,
+      no_runtime: bool,
+      args: &[OsString],
+   ) -> bool {
+      use crate::release;
+
+      let folder = home.join("update");
+      // The installer the last update ran from, which has exited by now.
+      let _ = fs::remove_dir_all(&folder);
+      if !auto_update(local, app) || with_sunrise(exe) {
+         return false;
+      }
+      let Ok(answer) = crate::http::text(release::LATEST, Duration::from_secs(4)) else {
+         return false;
+      };
+      let running = env!("CARGO_PKG_VERSION");
+      let Some(found) = release::newer(&answer, running) else {
+         return false;
+      };
+      let skipped = home.join(release::SKIPPED);
+      if fs::read_to_string(&skipped).is_ok_and(|version| version.trim() == found.version) {
+         return false;
+      }
+      let version = found.version;
+      let picked = command_links(
+         &format!("Sunrise {version} is available"),
+         &format!(
+            "You have Sunrise {running}. The update comes from Sunrise's GitHub page, and your \
+             plugins and settings stay."
+         ),
+         &[
+            "Update now\nDownloads and installs it, then starts Discord".to_owned(),
+            "Not now\nStarts Discord and asks again next time".to_owned(),
+            "Skip this version\nAsks again when a newer one is out".to_owned(),
+         ],
+      );
+      match picked {
+         Choice::Picked(0) => {},
+         Choice::NoDialog if ask(&format!("Sunrise {version} is available. Install it now?")) => {},
+         Choice::Picked(2) => {
+            let _ = fs::write(&skipped, version);
+            return false;
+         },
+         _ => return false,
+      }
+      let setup = folder.join("sunrise-setup.exe");
+      let started = (|| -> misstep::Result<()> {
+         fs::create_dir_all(&folder)?;
+         let label = format!("Downloading Sunrise {version}");
+         download(found.url, &setup, &label, 2)?;
+         if !crate::install::has_sha256(&fs::read(&setup)?, found.sha256) {
+            misstep::bail!("the download doesn't match the SHA-256 GitHub lists for it");
+         }
+         let mut command = Command::new(&setup);
+         command
+            .arg("--wait-pid")
+            .arg(std::process::id().to_string())
+            .arg("--discord")
+            .arg(crate::discord::saved_path(app));
+         if no_runtime {
+            command.arg("--no-runtime");
+         }
+         command.args(args).spawn()?;
+         Ok(())
+      })();
+      if let Err(err) = &started
+         && !CANCELED.load(Ordering::Relaxed)
+      {
+         alert(&format!(
+            "Sunrise {version} couldn't be installed, so Discord starts with Sunrise \
+             {running}.\n\nDetails: {err:#}"
+         ));
+      }
+      started.is_ok()
+   }
+
+   /// Whether the Discord at `exe` is open with Sunrise loaded.
+   fn with_sunrise(exe: &Path) -> bool {
+      let mut found = false;
+      for (process, pid) in running(exe) {
+         found |= has_module(pid, OsStr::new("sunrise.dll"));
+         // SAFETY: opened by `running`, closed once.
+         unsafe { CloseHandle(process) };
+      }
+      found
    }
 
    /// Copies the launcher at `me` to `launcher`, and installs what it carries:
@@ -1753,29 +1835,11 @@ mod windows {
          let site = channel.base(root);
          Self {
             manifest: format!("{site}/version.json"),
-            // A local test site serves its own launcher.
-            launcher: if site == SITE {
-               format!("{RELEASES}/{LAUNCHER_ASSET}")
-            } else {
-               format!("{site}/plugins/{LAUNCHER_ASSET}")
-            },
+            launcher: format!("{site}/plugins/{LAUNCHER_ASSET}"),
             loader:   format!("{site}/plugins/{LOADER_ASSET}"),
             // Both channels' site keeps them at its root.
             kept:     format!("{root}/loaders"),
             site:     Some(site),
-         }
-      }
-
-      /// Stable's files as the latest release carries them. Prerelease builds
-      /// are never the latest release, and a release from before it carried
-      /// loaders has none for an older Discord build.
-      fn releases() -> Self {
-         Self {
-            manifest: format!("{RELEASES}/version.json"),
-            launcher: format!("{RELEASES}/{LAUNCHER_ASSET}"),
-            loader:   format!("{RELEASES}/{LOADER_ASSET}"),
-            kept:     TAGGED.to_owned(),
-            site:     None,
          }
       }
    }
@@ -1945,43 +2009,20 @@ mod windows {
       }
 
       #[test]
-      fn releases_carry_what_the_site_serves() {
+      fn each_channel_reads_its_own_part_of_the_site() {
          use super::{
             Channel,
             Origin,
          };
 
-         const DLL: &str = super::LOADER_ASSET;
-         const EXE: &str = super::LAUNCHER_ASSET;
-         const LATEST: &str = "https://github.com/sunbird-tools/sunrise/releases/latest/download";
-
-         let stable = Origin::site(super::SITE, Channel::Stable);
-         assert_eq!(stable.manifest, "https://assets.sunbird.tools/version.json");
-         assert_eq!(stable.launcher, format!("{LATEST}/{EXE}"));
-         assert_eq!(stable.loader, format!("https://assets.sunbird.tools/plugins/{DLL}"));
-         assert_eq!(stable.kept, "https://assets.sunbird.tools/loaders");
-         assert_eq!(stable.site.as_deref(), Some(super::SITE));
-
-         let pre = Origin::site(super::SITE, Channel::Prerelease);
-         assert_eq!(pre.manifest, "https://assets.sunbird.tools/prerelease/version.json");
-         assert_eq!(
-            pre.launcher,
-            format!("https://assets.sunbird.tools/prerelease/plugins/{EXE}")
-         );
+         const SITE: &str = "https://updates.example.com";
+         let stable = Origin::site(SITE, Channel::Stable);
+         assert_eq!(stable.manifest, format!("{SITE}/version.json"));
+         assert_eq!(stable.launcher, format!("{SITE}/plugins/{}", super::LAUNCHER_ASSET));
+         assert_eq!(stable.loader, format!("{SITE}/plugins/{}", super::LOADER_ASSET));
+         let pre = Origin::site(SITE, Channel::Prerelease);
+         assert_eq!(pre.manifest, format!("{SITE}/prerelease/version.json"));
          assert_eq!(pre.kept, stable.kept);
-
-         let local = Origin::site("http://127.0.0.1:8080", Channel::Stable);
-         assert_eq!(local.launcher, format!("http://127.0.0.1:8080/plugins/{EXE}"));
-
-         let releases = Origin::releases();
-         assert_eq!(releases.manifest, format!("{LATEST}/version.json"));
-         assert_eq!(releases.launcher, stable.launcher);
-         assert_eq!(releases.loader, format!("{LATEST}/{DLL}"));
-         assert_eq!(
-            format!("{}/v0.8.1/{DLL}", releases.kept),
-            format!("https://github.com/sunbird-tools/sunrise/releases/download/v0.8.1/{DLL}")
-         );
-         assert_eq!(releases.site, None);
       }
 
       #[test]
@@ -2159,7 +2200,7 @@ mod windows {
       #[test]
       fn allows_https_or_localhost_sites() {
          for ok in [
-            "https://assets.sunbird.tools",
+            "https://updates.example.com",
             "http://127.0.0.1:8765",
             "http://localhost",
             "http://localhost/x",
@@ -2167,7 +2208,7 @@ mod windows {
             assert!(super::site_allowed(ok), "{ok}");
          }
          for bad in [
-            "http://assets.sunbird.tools",
+            "http://updates.example.com",
             "http://localhost.evil.com",
             "http://127.0.0.1.evil.com",
             "ftp://x",

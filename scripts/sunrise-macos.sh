@@ -4,10 +4,10 @@
 # loader inserted. Discord's own app stays untouched, so its updates never undo
 # Sunrise, and the copy is rebuilt whenever Discord changes.
 #
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunrise-macos.sh | sh
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunrise-macos.sh | sh -s -- "/path/to/Discord Development.app"
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunrise-macos.sh | sh -s -- --uninstall
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunrise-macos.sh | sh -s -- --channel prerelease
+#   curl -fsSL $SUNRISE_SITE/plugins/sunrise-macos.sh | sh
+#   curl -fsSL $SUNRISE_SITE/plugins/sunrise-macos.sh | sh -s -- "/path/to/Discord Development.app"
+#   curl -fsSL $SUNRISE_SITE/plugins/sunrise-macos.sh | sh -s -- --uninstall
+#   curl -fsSL $SUNRISE_SITE/plugins/sunrise-macos.sh | sh -s -- --channel prerelease
 #
 # The launcher runs a newer copy of this with --launcher-only, which rewrites
 # Sunrise.app where it is and keeps the loader it has.
@@ -27,7 +27,7 @@
 # groups) can't come along, so the copy may ask you to log in once.
 set -eu
 
-site=${SUNRISE_SITE:?set SUNRISE_SITE to your own update site (Sunrise never uses Sunbird servers)}
+site=${SUNRISE_SITE:?set SUNRISE_SITE to your own update site}
 home="$HOME/Library/Application Support/Sunrise"
 launcher_only=
 channel=${SUNRISE_CHANNEL:-}

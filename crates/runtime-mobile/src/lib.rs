@@ -465,7 +465,7 @@ impl Platform for Mobile {
 
    #[cfg(target_os = "ios")]
    fn loader_update_hint(&self) -> &'static str {
-      "patch a new IPA on sunbird.tools and install it over this one"
+      "patch a new IPA and install it over this one"
    }
 
    #[cfg(target_os = "android")]

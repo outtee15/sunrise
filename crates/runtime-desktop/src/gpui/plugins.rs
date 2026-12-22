@@ -72,7 +72,7 @@ pub(super) fn render_tab(
       .map(|plugin| card(b, plugin))
       .collect();
    let empty = if plugins.is_empty() {
-      "Open Plugin Catalog to install plugins."
+      "Install a plugin from a link or a file with the buttons above."
    } else {
       "No plugins match the current filters."
    };

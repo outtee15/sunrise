@@ -266,8 +266,8 @@ struct Group {
    after:     usize,
    kind:      usize,
    separator: u32,
-   icons:     [u16; 5],
-   clicks:    [RcFnVtbl; 5],
+   icons:     [u16; 4],
+   clicks:    [RcFnVtbl; 4],
    /// The inlined push and the `Vec`'s offset from the category entry, where
    /// the sidebar has no push to hook.
    inline:    Option<(VecPusher, isize)>,
@@ -510,14 +510,15 @@ fn sidebar_group(
       page_clicked::<1> as *const c_void,
       page_clicked::<2> as *const c_void,
       page_clicked::<3> as *const c_void,
-      page_clicked::<4> as *const c_void,
    ];
+   // The fourth was the plugin catalog's.
+   let [general, plugins, themes, _, updater] = group.icons;
    Some(Group {
       heading,
       after: group.after,
       kind: group.kind,
       separator: group.separator,
-      icons: group.icons,
+      icons: [general, plugins, themes, updater],
       clicks: callbacks.map(|callback| RcFnVtbl::sized(callback, size, align)),
       // SAFETY: the push the locator decoded in this image.
       inline: group.list.map(|list| (unsafe { VecPusher::new(rows.push) }, list)),

@@ -409,9 +409,6 @@ struct Target<'url> {
 
 impl<'url> Target<'url> {
    fn parse(url: &'url str) -> misstep::Result<Self> {
-      if crate::blocked::is_sunbird(url) {
-         misstep::bail!("{url} is one of Sunbird's servers, which Sunrise never fetches from");
-      }
       let (secure, rest) = match url.split_once("://") {
          Some(("https", rest)) => (true, rest),
          Some(("http", rest)) => (false, rest),
@@ -870,7 +867,6 @@ mod tests {
          Target::parse("https://updates.example.com/plugins/sunrise-windows-x86_64.dll").unwrap();
       assert!(loader.secure);
       assert_eq!(loader.host, "updates.example.com");
-      assert!(Target::parse("https://assets.sunbird.tools/version.json").is_err());
       assert_eq!(loader.port, 443);
       assert_eq!(loader.path, "/plugins/sunrise-windows-x86_64.dll");
 

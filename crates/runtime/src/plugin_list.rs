@@ -188,7 +188,7 @@ impl fmt::Display for Imported {
          write!(f, ", installed {}", self.installed.join(", "))?;
       }
       if !self.missing.is_empty() {
-         write!(f, ". Not in the catalog: {}", self.missing.join(", "))?;
+         write!(f, ". Not installed here: {}", self.missing.join(", "))?;
       }
       if !self.failed.is_empty() {
          write!(f, ". Could not install {}", self.failed.join(", "))?;

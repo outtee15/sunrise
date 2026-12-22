@@ -87,6 +87,7 @@ mod reactions;
 mod read_state;
 mod ready;
 mod recovery;
+#[cfg(windows)] mod releases;
 #[cfg(any(x86_desktop, target_os = "macos"))]
 mod redraw;
 #[cfg(windows)]
@@ -1536,7 +1537,7 @@ impl Platform for Desktop {
          devtools_url:     Arc::new(start_shell),
          plugins_dir:      state.plugins_dir(),
          on_reload_all:    Some(Arc::new(sunrise_runtime::reload_all)),
-         on_check_updates: Some(Arc::new(sunrise_runtime::update::check_now)),
+         on_check_updates: Some(Arc::new(crate::check_updates)),
          on_safe_restart:  Some(Arc::new(safe_mode::restart_without_plugins)),
       });
       if let Some(reason) = safe_mode::reason() {
@@ -1571,6 +1572,8 @@ impl Platform for Desktop {
       // Read before an update this start installs replaces what it compares.
       let _ = managed::applied();
       let config = config::load();
+      // On Windows the launcher already asked GitHub, before Discord started.
+      #[cfg(not(windows))]
       if config.auto_update {
          std::thread::spawn(|| {
             sunrise_runtime::update::check_and_notify();
@@ -2335,6 +2338,14 @@ fn update_is_staged(update: &sunrise_runtime::update::Update) -> bool {
       .unwrap_or_else(PoisonError::into_inner)
       .as_ref()
       .is_some_and(|installed| installed.ready_for(update))
+}
+
+/// The tray's Check for Updates.
+fn check_updates() {
+   #[cfg(windows)]
+   releases::check_and_tell();
+   #[cfg(not(windows))]
+   sunrise_runtime::update::check_now();
 }
 
 fn restart_after_update() {

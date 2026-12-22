@@ -388,9 +388,9 @@ mod tests {
    #[test]
    fn keeps_other_links_as_they_are() {
       assert_eq!(
-         file("https://assets.sunbird.tools/plugins/translate.js?v=2#top"),
+         file("https://updates.example.com/plugins/translate.js?v=2#top"),
          (
-            "https://assets.sunbird.tools/plugins/translate.js?v=2".to_owned(),
+            "https://updates.example.com/plugins/translate.js?v=2".to_owned(),
             "translate".to_owned()
          )
       );

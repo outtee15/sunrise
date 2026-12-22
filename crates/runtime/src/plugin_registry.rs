@@ -18,10 +18,7 @@ use crate::{
    },
 };
 
-const ORIGINS: [&str; 2] = [
-   "https://plugins.sunbird.tools",
-   "https://sunbird-tools.github.io/plugins",
-];
+const ORIGINS: [&str; 1] = ["https://github.com/outtee15/sunrise/releases/latest/download"];
 
 #[derive(Deserialize)]
 struct Index {

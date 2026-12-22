@@ -25,10 +25,7 @@ use std::{
    },
 };
 
-use sunrise_runtime::update::{
-   self,
-   Listed,
-};
+#[cfg(not(windows))] use sunrise_runtime::update;
 use sunrise_sigs::{
    layout,
    locate::{
@@ -49,7 +46,6 @@ use sunrise_sigs::{
    },
 };
 
-mod catalog;
 mod chrome;
 mod general;
 pub mod hosted;
@@ -539,17 +535,15 @@ static SYMBOLS: OnceLock<GpuiSymbols> = OnceLock::new();
 pub enum Tab {
    Plugins,
    Themes,
-   Catalog,
    General,
    Updater,
 }
 
 impl Tab {
-   pub(crate) const ALL: [Self; 5] = [
+   pub(crate) const ALL: [Self; 4] = [
       Self::General,
       Self::Plugins,
       Self::Themes,
-      Self::Catalog,
       Self::Updater,
    ];
 
@@ -558,7 +552,6 @@ impl Tab {
          Self::General => "Sunrise",
          Self::Plugins => "Plugins",
          Self::Themes => "Themes",
-         Self::Catalog => "Plugin Catalog",
          Self::Updater => "Updater",
       }
    }
@@ -578,7 +571,6 @@ impl Tab {
          Self::General => "sunrise-settings",
          Self::Plugins => "sunrise-plugins",
          Self::Themes => "sunrise-themes",
-         Self::Catalog => "sunrise-catalog",
          Self::Updater => "sunrise-updater",
       }
    }
@@ -605,46 +597,25 @@ enum PluginFilter {
 
 #[derive(Clone)]
 struct UiState {
-   tab:                 Tab,
-   filter:              PluginFilter,
-   filter_open:         bool,
-   catalog_filter:      Option<CatalogGroup>,
-   catalog_filter_open: bool,
-   catalog_installed:   Installed,
+   tab:           Tab,
+   filter:        PluginFilter,
+   filter_open:   bool,
    #[cfg(any(windows, target_os = "linux"))]
-   manifest_open:       bool,
+   manifest_open: bool,
 }
 
 /// The release this build belongs to. `update::VERSION` is the build stamp
 /// the site compares, which reads as noise in the header.
 const RELEASE: &str = env!("CARGO_PKG_VERSION");
 
-/// Whether the catalog lists the plugins that are already installed.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Installed {
-   Shown,
-   Hidden,
-}
-
-/// The catalog's plugins by desktop support.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum CatalogGroup {
-   Desktop,
-   Partial,
-   Other,
-}
-
 impl Default for UiState {
    fn default() -> Self {
       Self {
-         tab:                 Tab::General,
-         filter:              PluginFilter::All,
-         filter_open:         false,
-         catalog_filter:      None,
-         catalog_filter_open: false,
-         catalog_installed:   Installed::Shown,
+         tab: Tab::General,
+         filter: PluginFilter::All,
+         filter_open: false,
          #[cfg(any(windows, target_os = "linux"))]
-         manifest_open:       false,
+         manifest_open: false,
       }
    }
 }
@@ -666,10 +637,6 @@ enum Action {
    SetTab(Tab),
    SetFilter(PluginFilter),
    ToggleFilterMenu,
-   SetCatalogFilter(Option<CatalogGroup>),
-   ToggleCatalogFilterMenu,
-   /// The catalog's Hide Installed tick box, with what a press sets.
-   SetCatalogInstalled(Installed),
    OpenPlugin(String),
    ToggleStaff,
    ToggleDeveloperMode,
@@ -680,25 +647,21 @@ enum Action {
    ReloadAll,
    SetAllPlugins(bool),
    OpenDevTools,
-   JoinServer,
    CheckUpdates,
+   #[cfg(windows)]
+   InstallRelease,
+   #[cfg(not(windows))]
    ApplyUpdates,
    RestartSunrise,
    RestartWithoutPlugins,
    #[cfg(any(windows, target_os = "linux"))]
    DiscordUpdate(DiscordStep),
-   RefreshCatalog,
    TogglePlugin(String),
    EditPluginCode(String),
    OpenInstallUrl,
    InstallFromFile,
    ExportPlugins,
    ImportPlugins,
-   InstallCatalog(String),
-   /// A plugin a repository lists: the repository's index URL and the name.
-   InstallFromRepo(String, String),
-   AddRepository,
-   RemoveRepository(String),
    ToggleTheme(String),
    ImportThemeFile,
    ImportThemeUrl,
@@ -801,17 +764,6 @@ unsafe fn switch_callback(
          },
          Action::TogglePlugin(name) => sunrise_runtime::set_enabled(&name, on),
          Action::ToggleTheme(file) => themes::toggle(file, on),
-         Action::SetCatalogInstalled(_) => {
-            UI_STATE
-               .lock()
-               .unwrap_or_else(PoisonError::into_inner)
-               .catalog_installed = if on {
-               Installed::Hidden
-            } else {
-               Installed::Shown
-            };
-            crate::settings::refresh();
-         },
          _ => {},
       }
    });
@@ -863,7 +815,6 @@ unsafe extern "C" fn button_callback(
 /// Runs a pressed button's or element's action. `window` and `app` are the
 /// live GPUI handles from the callback; actions that do not open a page or
 /// touch GPUI pass null for both.
-#[expect(clippy::too_many_lines, reason = "one arm per action")]
 fn run(action: Action, window: *mut c_void, app: *mut c_void) {
    let _ = std::panic::catch_unwind(move || {
       match action {
@@ -879,33 +830,19 @@ fn run(action: Action, window: *mut c_void, app: *mut c_void) {
             let mut ui = UI_STATE.lock().unwrap_or_else(PoisonError::into_inner);
             ui.filter_open = !ui.filter_open;
          },
-         Action::SetCatalogFilter(group) => {
-            let mut ui = UI_STATE.lock().unwrap_or_else(PoisonError::into_inner);
-            ui.catalog_filter = group;
-            ui.catalog_filter_open = false;
-         },
-         Action::ToggleCatalogFilterMenu => {
-            let mut ui = UI_STATE.lock().unwrap_or_else(PoisonError::into_inner);
-            ui.catalog_filter_open = !ui.catalog_filter_open;
-         },
-         Action::SetCatalogInstalled(installed) => {
-            UI_STATE
-               .lock()
-               .unwrap_or_else(PoisonError::into_inner)
-               .catalog_installed = installed;
-         },
          Action::OpenPlugin(name) => plugin_page::open(&name, window, app),
          Action::ReloadAll => sunrise_runtime::reload_all(),
          Action::SetAllPlugins(on) => set_all_plugins(on),
          Action::OpenDevTools => sunrise_ui_desktop::open_devtools(),
-         Action::JoinServer => {
-            if let Err(err) = sunrise_ui_desktop::open_url(general::SERVER_INVITE) {
-               log::warn!("sunrise: open invite: {err}");
-            }
-         },
          Action::ChannelStep(ChannelStep::Download) => crate::channel_gate::download(),
          Action::ChannelStep(ChannelStep::Cancel) => crate::channel_gate::cancel(),
+         #[cfg(windows)]
+         Action::CheckUpdates => crate::releases::check(),
+         #[cfg(windows)]
+         Action::InstallRelease => crate::releases::install(),
+         #[cfg(not(windows))]
          Action::CheckUpdates => update::check_now(),
+         #[cfg(not(windows))]
          Action::ApplyUpdates => update::apply(),
          Action::RestartSunrise => crate::restart_after_update(),
          // Restarting exits the process, so it runs off Discord's UI thread.
@@ -914,17 +851,6 @@ fn run(action: Action, window: *mut c_void, app: *mut c_void) {
          },
          #[cfg(any(windows, target_os = "linux"))]
          Action::DiscordUpdate(step) => general::run_discord_step(step),
-         Action::RefreshCatalog => {
-            update::fetch_catalog();
-            sunrise_runtime::repos::fetch_all(true);
-         },
-         Action::AddRepository => open_add_repository(),
-         Action::RemoveRepository(url) => {
-            if let Err(err) = sunrise_runtime::repos::remove(&url) {
-               log::warn!("sunrise settings: remove repository {url}: {err}");
-               sunrise_ui_desktop::toast(&format!("Could not remove repository: {err}"));
-            }
-         },
          Action::EditPluginCode(name) => {
             let Some(source) = sunrise_runtime::source(&name) else {
                sunrise_ui_desktop::toast(&format!("Could not read source for {name}"));
@@ -964,103 +890,9 @@ fn run(action: Action, window: *mut c_void, app: *mut c_void) {
          Action::ThemeSettings(file) => themes::open_settings(file),
          Action::OpenThemesFolder => themes::open_folder(),
          Action::OpenPluginsFolder => plugins::open_folder(),
-         Action::InstallCatalog(name) => {
-            std::thread::spawn(move || announce_install(&name, update::install_listed(&name)));
-         },
-         Action::InstallFromRepo(repo, name) => {
-            std::thread::spawn(move || install_from_repo(&repo, &name));
-         },
          _ => {},
       }
    });
-}
-
-/// Asks for a plugin repository to add to the catalog.
-fn open_add_repository() {
-   crate::modal::open_prompt(crate::modal::Prompt {
-      title:     "Plugin repository: an https:// index URL or a GitHub owner/repo".to_owned(),
-      on_submit: Arc::new(confirm_repository),
-   });
-}
-
-/// Asks before adding repository `text`, since its plugins run with the
-/// user's Discord session and nobody has checked them.
-fn confirm_repository(text: String) {
-   use crate::modal::{
-      ModalButton,
-      ModalSection,
-      PageModalSpec,
-   };
-
-   let page_id = Arc::new(OnceLock::<u64>::new());
-   let close_id = Arc::clone(&page_id);
-   let body = format!(
-      "Plugins from {text} run inside Discord as you: they can read your messages, send messages \
-       and change your account. Sunrise does not review them.\n\nAdd it only if you trust whoever \
-       runs it."
-   );
-   let id = crate::modal::open_page(PageModalSpec {
-      title:    "Add this repository?".to_owned(),
-      sections: vec![
-         ModalSection::Text {
-            title: Some("Unreviewed plugins".to_owned()),
-            text:  body,
-         },
-         ModalSection::Footer(vec![ModalButton {
-            label:    "Add Repository".to_owned(),
-            icon:     None,
-            size:     None,
-            danger:   true,
-            primary:  false,
-            on_press: Arc::new(move || {
-               if let Some(&id) = close_id.get() {
-                  crate::modal::close_page(id);
-               }
-               let text = text.clone();
-               std::thread::spawn(move || {
-                  match sunrise_runtime::repos::add(&text) {
-                     Ok(url) => {
-                        let label = sunrise_runtime::repos::label(&url);
-                        sunrise_ui_desktop::toast(&format!("Added repository {label}"));
-                     },
-                     Err(err) => {
-                        log::warn!("sunrise settings: add repository: {err}");
-                        sunrise_ui_desktop::toast(&format!("Could not add repository: {err}"));
-                     },
-                  }
-               });
-            }),
-         }]),
-      ],
-      frames:   Vec::new(),
-   });
-   let _ = page_id.set(id);
-}
-
-/// Installs plugin `name` as repository `repo` last listed it.
-fn install_from_repo(repo: &str, name: &str) {
-   let Some(item) = sunrise_runtime::repos::find(repo, name) else {
-      sunrise_ui_desktop::toast(&format!("{name} is no longer in that repository"));
-      return;
-   };
-   announce_install(name, update::install_item(&item));
-}
-
-/// Logs and toasts how a catalog install of `name` went.
-fn announce_install(
-   name: &str,
-   result: Result<sunrise_runtime::installer::Installed, sunrise_runtime::Error>,
-) {
-   match result {
-      Ok(installed) => {
-         log::info!("sunrise settings: {installed}");
-         sunrise_ui_desktop::toast(&installed.to_string());
-      },
-      Err(err) => {
-         log::warn!("sunrise settings: install {name}: {err}");
-         sunrise_ui_desktop::toast(&format!("Install failed: {err}"));
-      },
-   }
 }
 
 /// Whether [`locate()`] resolved the builders.
@@ -3044,25 +2876,6 @@ impl PluginFilter {
          Self::All => true,
          Self::Enabled => plugin.state.is_on(),
          Self::Disabled => !plugin.state.is_on(),
-      }
-   }
-}
-
-impl CatalogGroup {
-   const fn label(group: Option<Self>) -> &'static str {
-      match group {
-         None => "Show All",
-         Some(Self::Desktop) => "Desktop Ready",
-         Some(Self::Partial) => "Partial Desktop Support",
-         Some(Self::Other) => "Unsupported",
-      }
-   }
-
-   fn of(item: &Listed) -> Self {
-      match DesktopCompat::of(&item.name, &item.platform) {
-         DesktopCompat::Full => Self::Desktop,
-         DesktopCompat::Partial => Self::Partial,
-         DesktopCompat::Unsupported => Self::Other,
       }
    }
 }

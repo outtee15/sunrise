@@ -20,7 +20,7 @@ set -eu
 
 out=${1:?usage: $0 <out> [<release>...]}
 shift
-repo=${GITHUB_REPOSITORY:-sunbird-tools/sunrise}
+repo=${GITHUB_REPOSITORY:-outtee15/sunrise}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 for release in "$@"; do

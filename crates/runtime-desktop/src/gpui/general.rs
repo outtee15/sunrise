@@ -31,8 +31,6 @@ use super::{
    register_action,
 };
 
-pub(super) const SERVER_INVITE: &str = "https://discord.gg/HuJbSbZctZ";
-
 pub(super) fn render_tab(b: &Builder, mut root: RawDiv) -> RawDiv {
    root = heading(b, root, "Developer");
    root = b.push_div(root, developer_card(b));
@@ -156,8 +154,11 @@ fn startup_card(b: &Builder) -> RawDiv {
       start_card,
       b.switch_row(
          "sunrise-auto-update",
-         "Auto-update Sunrise on launch",
-         Some("Download the newest Sunrise loader each time the launcher starts Discord."),
+         "Check for Updates at Start",
+         Some(
+            "Check GitHub for a newer Sunrise each time Discord starts, and ask before \
+             installing it.",
+         ),
          config.auto_update,
          Action::SetStartupSetting(|config, on| config.auto_update = on),
       ),
@@ -216,7 +217,6 @@ pub(super) fn updater_card(b: &Builder) -> RawDiv {
    if let Some(row) = discord_info_row(b) {
       card = b.push_div(b.push_div(card, b.divider()), row);
    }
-   card = b.push_div(b.push_div(card, b.divider()), server_row(b));
    card
 }
 
@@ -644,18 +644,32 @@ fn discord_info_row(b: &Builder) -> Option<RawDiv> {
    (!line.is_empty()).then(|| b.text_block("Discord", &line))
 }
 
-fn server_row(b: &Builder) -> RawDiv {
-   b.action_row(
-      "sunrise-join-server",
-      "Sunrise Discord Server",
-      "Get help, report bugs, and follow new releases.",
-      "Join Server",
-      BtnVariant::Secondary,
-      BtnSize::Medium,
-      Action::JoinServer,
-   )
+#[cfg(windows)]
+fn update_state() -> (String, &'static str, BtnVariant, Action) {
+   use crate::releases::{
+      self,
+      State,
+   };
+
+   const CHECK: &str = "Check for Updates";
+   let (desc, button) = match releases::state() {
+      State::Newer(version) => {
+         return (
+            format!("Sunrise {version} is available. You have {RELEASE}."),
+            "Restart and Update",
+            BtnVariant::Primary,
+            Action::InstallRelease,
+         );
+      },
+      State::Checking => ("Checking GitHub...".to_owned(), "Working..."),
+      State::Current => (format!("Sunrise {RELEASE} is up to date."), CHECK),
+      State::Failed(err) => (format!("Update check failed: {err}"), CHECK),
+      State::Unchecked => (format!("You have Sunrise {RELEASE}."), CHECK),
+   };
+   (desc, button, BtnVariant::Secondary, Action::CheckUpdates)
 }
 
+#[cfg(not(windows))]
 fn update_state() -> (String, &'static str, BtnVariant, Action) {
    let status = update::status();
    if update::busy() {
@@ -755,6 +769,7 @@ fn update_state() -> (String, &'static str, BtnVariant, Action) {
    )
 }
 
+#[cfg(not(windows))]
 /// The update page's line for a development build, which never takes the
 /// site's loader.
 fn development_note() -> Option<String> {

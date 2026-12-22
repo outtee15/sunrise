@@ -481,8 +481,7 @@ mod windows {
    }
 
    /// One-time move of plugins and settings out of the old homes inside
-   /// Discord's data folder (`sunrise`, the old Sunbird `sunbird`, and copies Discord
-   /// set aside). Copies only what `home` lacks, so nothing already here is
+   /// Discord's data folder (`sunrise`, and copies Discord set aside). Copies only what `home` lacks, so nothing already here is
    /// overwritten and a plugin removed later can't come back.
    pub fn adopt_old_home(home: &Path) {
       let marker = home.join(".adopted");
@@ -491,22 +490,16 @@ mod windows {
       }
       let data = discord_data();
       let mut done = true;
-      for name in ["sunrise", "sunbird"] {
-         let old = data.join(name);
-         if old == home {
-            continue;
-         }
+      let old = data.join("sunrise");
+      if old != home {
          // Merge set-aside copies into `old` first; this also picks up a home
          // Discord moved away even when `old` itself is gone.
          restore_set_aside(&old);
-         if !old.is_dir() {
-            continue;
-         }
          match KEPT
             .iter()
             .try_for_each(|kept| copy_missing(&old.join(kept), &home.join(kept)))
          {
-            Ok(()) => log::info!("moved plugins and settings from {}", old.display()),
+            Ok(()) => {},
             Err(err) => {
                log::warn!("couldn't move {}: {err}", old.display());
                done = false;

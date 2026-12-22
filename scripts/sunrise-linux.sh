@@ -3,11 +3,11 @@
 # loader into Discord, and a desktop entry for it. Discord's own files stay
 # untouched apart from its desktop entry, so its updates never undo Sunrise.
 #
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunrise-linux.sh | sh
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunrise-linux.sh | sh -s -- /path/to/Discord.AppImage
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunrise-linux.sh | sh -s -- --no-runtime
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunrise-linux.sh | sh -s -- --uninstall
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunrise-linux.sh | sh -s -- --channel prerelease
+#   curl -fsSL $SUNRISE_SITE/plugins/sunrise-linux.sh | sh
+#   curl -fsSL $SUNRISE_SITE/plugins/sunrise-linux.sh | sh -s -- /path/to/Discord.AppImage
+#   curl -fsSL $SUNRISE_SITE/plugins/sunrise-linux.sh | sh -s -- --no-runtime
+#   curl -fsSL $SUNRISE_SITE/plugins/sunrise-linux.sh | sh -s -- --uninstall
+#   curl -fsSL $SUNRISE_SITE/plugins/sunrise-linux.sh | sh -s -- --channel prerelease
 #
 # The launcher runs a newer copy of this with --launcher-only, which rewrites
 # the launcher and the desktop entries and keeps the loader it has.
@@ -20,7 +20,7 @@
 # SUNRISE_SITE points it at a local server for testing.
 set -eu
 
-site=${SUNRISE_SITE:?set SUNRISE_SITE to your own update site (Sunrise never uses Sunbird servers)}
+site=${SUNRISE_SITE:?set SUNRISE_SITE to your own update site}
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 home=$data/sunrise
 terminal_entry=$HOME/.local/bin/sunrise
