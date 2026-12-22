@@ -51,6 +51,9 @@ const ARCH: &str = if cfg!(target_arch = "aarch64") {
 };
 /// Discord's own release channels, kept apart from Sunrise's.
 const CHANNELS: [&str; 4] = ["development", "canary", "ptb", "stable"];
+/// The builds this launcher was released with, for when no site lists newer
+/// ones.
+const PINS: &str = include_str!("../../../web/discord.json");
 const CHUNK: u64 = 4 << 20;
 const TRIES: u32 = 3;
 
@@ -103,14 +106,15 @@ impl Progress {
    }
 }
 
-/// The build the channel's `discord.json` at `pins` pins for `platform`, then
+/// The build the channel's `discord.json` at `pins` (or this launcher's own
+/// [`PINS`]) pins for `platform`, then
 /// the newest on each of Discord's channels whose version isn't listed yet.
 /// Only Discord's own packages for this computer with a SHA-256 are listed.
 pub fn builds(pins: Option<&str>, platform: &str) -> Vec<Build> {
    let (pinned, latest) = thread::scope(|scope| {
       let pinned = scope.spawn(|| {
-         let pins = crate::http::text(pins?, Duration::from_secs(10)).ok()?;
-         crate::loaders::pin(&pins, platform)
+         let pins = pins.and_then(|url| crate::http::text(url, Duration::from_secs(10)).ok());
+         crate::loaders::pin(pins.as_deref().unwrap_or(PINS), platform)
       });
       let latest = CHANNELS.map(|channel| {
          scope.spawn(move || {
