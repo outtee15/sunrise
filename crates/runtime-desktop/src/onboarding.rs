@@ -106,8 +106,8 @@ fn spec() -> PageModalSpec {
          ),
          switch(
             "sunrise-onboard-auto-update",
-            "Auto-update Sunrise on launch",
-            "Download the newest Sunrise loader each time the launcher starts Discord.",
+            "Check for updates at start",
+            "Check GitHub for a newer Sunrise each time Discord starts, and ask before installing it.",
             config.auto_update,
             |config, on| config.auto_update = on,
          ),

@@ -35,7 +35,7 @@ let
   scripts = lib.fileset.fileFilter (
     file: file.hasExt "ts" || file.name == "tsconfig.json"
   ) ../plugins;
-  # The in-tree plugins, or with `repo` (a sunbird-tools/plugins checkout) that repo's plugins,
+  # The in-tree plugins, or with `repo` (a plugins-repository checkout) that repo's plugins,
   # built in this workspace against this checkout's SDK so an SDK change that breaks them fails too.
   pack =
     repo:

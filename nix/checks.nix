@@ -2,7 +2,7 @@
   pkgs,
   crane,
   fenix,
-  # A sunbird-tools/plugins checkout, whose plugins the plugin checks start and test too.
+  # A plugins-repository checkout, whose plugins the plugin checks start and test too.
   pluginsRepo,
 }:
 

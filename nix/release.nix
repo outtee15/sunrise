@@ -189,7 +189,7 @@ let
   steppingStone =
     abi: hash:
     pkgs.fetchurl {
-      url = "https://github.com/sunbird-tools/sunrise/releases/download/v0.5.1/libsunrise-${abi}.so";
+      url = "https://github.com/outtee15/sunrise/releases/download/v0.5.1/libsunrise-${abi}.so";
       inherit hash;
     };
 
@@ -233,7 +233,7 @@ let
         release: entries:
         let
           archive = pkgs.fetchurl {
-            url = "https://github.com/sunbird-tools/sunrise/releases/download/${release}/site.tar.gz";
+            url = "https://github.com/outtee15/sunrise/releases/download/${release}/site.tar.gz";
             inherit (lib.head entries) sha256;
           };
         in

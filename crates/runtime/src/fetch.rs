@@ -1,9 +1,6 @@
 //! HTTP through the platform's own stack, so requests follow the system's
 //! certificates, proxy and VPN, and phoenix ships no TLS code.
 
-#[path = "../../inject/src/blocked.rs"]
-mod blocked;
-
 /// Loaders run 11 to 25 MB, so anything far larger is a wrong URL.
 pub const LIMIT: usize = 64 << 20;
 pub const TIMEOUT_MS: i32 = 15_000;
@@ -20,8 +17,6 @@ pub enum FetchError {
    NotHttp { url: String },
    #[error("{url}: phoenix has not started")]
    NotStarted { url: String },
-   #[error("{url}: one of Sunbird's servers, which Sunrise never fetches from")]
-   Sunbird { url: String },
    #[error("{url}: redirected to {to}, which the plugin may not reach")]
    Redirected { url: String, to: String },
    #[error(transparent)]
@@ -69,11 +64,6 @@ pub fn get_with(url: &str, headers: Vec<(String, String)>) -> Result<Vec<u8>, Fe
 
 /// Sends `request` through the platform's native HTTP stack.
 pub fn send(request: &Request) -> Result<Response, FetchError> {
-   if blocked::is_sunbird(&request.url) {
-      return Err(FetchError::Sunbird {
-         url: request.url.clone(),
-      });
-   }
    let platform = crate::platform().ok_or_else(|| {
       FetchError::NotStarted {
          url: request.url.clone(),

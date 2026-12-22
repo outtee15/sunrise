@@ -9,7 +9,7 @@
 
 A client modification and plugin platform for Discord Phoenix.
 
-[sunbird.tools](https://sunbird.tools/) · [Discord](https://discord.gg/HuJbSbZctZ) · [Plugin API](crates/runtime/sunrise.d.ts) · [License](LICENSE)
+[Download](https://github.com/outtee15/sunrise/releases/latest) · [Plugin API](crates/runtime/sunrise.d.ts) · [License](LICENSE)
 
 </div>
 
@@ -21,41 +21,19 @@ Phoenix is in early access, so today's installers also deal with its access gate
 
 ## Install
 
-Open [sunbird.tools](https://sunbird.tools/) and pick your platform. The install method differs because Phoenix is packaged differently on each one:
-
-- **Android (9+, arm64 and armv7):** the site builds a ready-to-install Sunrise APK in your browser, either as `com.discord` or side by side as `com.discord.phoenix`, with your catalog selections and an optional Frida gadget. To sign it with your own key instead, apply the Sunrise patch in [Morphe Manager](https://github.com/sunbird-tools/morphe-patches). On first launch, Sunrise downloads the selected plugins into app storage. Unfinished downloads retry on the next launch, and removed plugins stay removed across updates. Install custom plugins from a file in Sunrise settings.
-- **iOS:** the site patches a decrypted Discord IPA in your browser, either one you select or the one it fetches from a third-party mirror and checks against a known SHA-256. Sideload the result with a tool such as AltStore or Sideloadly, open Discord, switch it to the new native client, and relaunch it.
-- **Windows 10 or newer (x86-64):** download `sunrise-setup.exe` from this repository's [latest release](https://github.com/outtee15/sunrise/releases/latest) and run it once. It carries the loader and every bundled plugin (all turned off until you turn them on), installs to `%LOCALAPPDATA%\Sunrise`, adds Sunrise shortcuts to the Start Menu and Desktop, plus a **Sunrise (access gate only)** shortcut that starts Discord without plugins, and points Discord's own shortcuts at Sunrise. If Discord Phoenix isn't installed, it offers to download the build Sunrise is tested with from Discord's servers. SmartScreen may ask about the unsigned installer, where "More info" then "Run anyway" starts it. To update, run a newer `sunrise-setup.exe`; your plugin choices stay. Build one with `cargo build --release -p sunrise-inject -p sunrise-loader` and `node web/tools/pack-windows.ts`.
-- **Linux (x86-64 and arm64):** run the command below. It lists Discord Phoenix builds with the one Sunrise supports first, checks the download's SHA-256, installs Discord into `~/.local/opt/discord-phoenix`, and adds **Sunrise** and **Sunrise (access gate only)** to your app menu. For terminal use, the installer prints the launcher path and adds `~/.local/bin/sunrise` if that name is available. Unpacking needs `brotli` or `node`. Run it again to switch builds.
-
-  ```sh
-  curl -fsSL https://assets.sunbird.tools/plugins/install-discord.sh | sh
-  ```
-
-- **macOS (Apple silicon and Intel):** quit Discord Phoenix and Sunrise, then run the same command in Terminal with `brotli` or `node` installed. Pick the recommended build and leave "Install Sunrise for it" selected. Discord Phoenix goes in `~/Applications/Discord Phoenix`, and Sunrise is a separate app that starts a re-signed copy of it with the mod loaded, keeps the copy and loader up to date, and leaves Discord's own app untouched. Open Sunrise from the path the installer prints. The copy may ask you to sign in once. If banners or Dock badges are missing, open **System Settings → Notifications**, select **Discord Phoenix** (or **Sunrise** if listed), and turn on **Allow Notifications** and **Badge application icon**.
-
-  ```sh
-  curl -fsSL https://assets.sunbird.tools/plugins/install-discord.sh | sh
-  ```
+On 64-bit Windows 10 or newer, download `sunrise-setup.exe` from this repository's [latest release](https://github.com/outtee15/sunrise/releases/latest) and run it once. It carries the loader and every bundled plugin (all turned off until you turn them on), installs to `%LOCALAPPDATA%\Sunrise`, adds Sunrise shortcuts to the Start Menu and Desktop, plus a **Sunrise (access gate only)** shortcut that starts Discord without plugins, and points Discord's own shortcuts at Sunrise. If Discord Phoenix isn't installed, it offers to download the build Sunrise is tested with from Discord's servers. SmartScreen may ask about the unsigned installer, where "More info" then "Run anyway" starts it. At each start Sunrise checks GitHub for a newer release and asks before installing it; your plugin choices stay. Build one with `cargo build --release -p sunrise-inject -p sunrise-loader` and `node web/tools/pack-windows.ts`.
 
 After installing, open Discord through Sunrise and go to Settings → Sunrise. There you can toggle plugins, change their settings, install plugins from a URL or a file, edit their code, and open the JavaScript console. On desktop, `Ctrl+Shift+X` opens DevTools (`Cmd+Shift+X` on macOS).
 
 Like other client mods, Sunrise hooks client internals, and Phoenix is moving quickly while it is in alpha. If a new Discord build misbehaves, turn plugins off. On Windows and Linux, **Sunrise (access gate only)** starts Phoenix without the runtime until Sunrise catches up. When a Discord update gets ahead of Sunrise, the next start lists the patches that failed and offers to install a newer Sunrise. If none has shipped yet, use the access gate only shortcut in the meantime.
 
-Desktop launchers check for a newer loader before they start Discord, and plugin updates are handled in Settings. To remove Sunrise on Windows, run `%LOCALAPPDATA%\Sunrise\sunrise.exe --uninstall`. On Linux or macOS, end the install command with `sh -s -- --uninstall`. That removes Discord Phoenix's folder and keeps your login, then prints the command that removes Sunrise too:
-
-```sh
-curl -fsSL https://assets.sunbird.tools/plugins/sunrise-linux.sh | sh -s -- --uninstall
-curl -fsSL https://assets.sunbird.tools/plugins/sunrise-macos.sh | sh -s -- --uninstall
-```
-
-On mobile, remove the Sunrise app as you would any other app.
+To remove Sunrise, run `%LOCALAPPDATA%\Sunrise\sunrise.exe --uninstall`.
 
 ## Plugins
 
 Plugins are how Sunrise changes Discord. Bundled plugins are Rust compiled to WebAssembly against `sunrise-sdk`, and custom plugins can also be JavaScript bundles that Sunrise runs in QuickJS with a typed `phoenix` object. A plugin can watch or change events as Discord handles them, add UI inside Discord, keep its own settings and data, and, only with permission, talk to Discord or the web.
 
-Manage plugins in Settings → Sunrise. You can turn a plugin on or off, open its page to change settings and see what it can reach, edit its code, apply updates, or uninstall it. The catalog installs bundled plugins from [assets.sunbird.tools](https://assets.sunbird.tools/). You can also install a plugin from a local `.js` or `.wasm` file, or an HTTPS link to one, including a GitHub file or a gist (gists support JavaScript plugins only). TypeScript sources need to be bundled to JavaScript first.
+Manage plugins in Settings → Sunrise. You can turn a plugin on or off, open its page to change settings and see what it can reach, edit its code, apply updates, or uninstall it. On Windows the installer brings the bundled plugins. You can also install a plugin from a local `.js` or `.wasm` file, or an HTTPS link to one, including a GitHub file or a gist (gists support JavaScript plugins only). TypeScript sources need to be bundled to JavaScript first.
 
 The bundled plugins live in [`plugins/`](plugins/). CI packs the Rust plugins into WebAssembly with `plugin-pack` ([`web/tools/bundle-plugins.ts`](web/tools/bundle-plugins.ts) drives the build) and publishes them to the same site, so installed copies can update in place.
 
@@ -69,11 +47,8 @@ The bundled plugins live in [`plugins/`](plugins/). CI packs the Rust plugins in
 | [`bigger-stream-preview`](plugins/bigger-stream-preview) | Opens the preview of someone's stream full size from the menu on them (Desktop) |
 | [`clear-urls`](plugins/clear-urls) | Removes tracking parameters from links you send and receive |
 | [`dearrow`](plugins/dearrow) | Replaces YouTube titles and thumbnails in embeds using DeArrow |
-| [`fakenitro`](https://github.com/sunbird-tools/plugins/tree/main/fakenitro) | Sends custom and animated emojis as links, and renders fake emojis, stickers, and GIFs as real ones |
 | [`fix-embeds`](plugins/fix-embeds) | Rewrites X/Twitter, Instagram, TikTok, and custom links for working embeds |
-| [`keyword-notify`](https://github.com/sunbird-tools/plugins/tree/main/keyword-notify) | Notifies you when someone says one of your keywords or regexes in the servers you pick |
 | [`message-latency`](plugins/message-latency) | Marks messages that took long to send with a clock in their header |
-| [`message-logger`](https://github.com/sunbird-tools/plugins/tree/main/message-logger) | Keeps deleted messages and edit history |
 | [`no-reply-mention`](plugins/no-reply-mention) | Stops your replies from pinging the person you reply to |
 | [`quick-delete`](plugins/quick-delete) | Adds a message action that deletes your message without asking to confirm |
 | [`send-timestamps`](plugins/send-timestamps) | Turns a time you send in backticks into a Discord timestamp |
@@ -91,11 +66,8 @@ The bundled plugins live in [`plugins/`](plugins/). CI packs the Rust plugins in
 |---|---|
 | [`global-badges`](plugins/global-badges) | Shows user badges from other Discord client mods on profiles |
 | [`member-count`](plugins/member-count) | Shows how many members a server has, and how many are online, in its tooltip in the server list (Desktop) |
-| [`permissions-viewer`](https://github.com/sunbird-tools/plugins/tree/main/permissions-viewer) | Shows someone's roles and permissions on a server and in a channel |
-| [`platform-indicators`](https://github.com/sunbird-tools/plugins/tree/main/platform-indicators) | Shows which devices people are online from: desktop, mobile, web or console |
 | [`questify`](plugins/questify) | Notifies you of new and finished quests, and hides the ones you don't want |
 | [`read-all`](plugins/read-all) | Adds a button under Home in the server list that marks every server as read (Desktop) |
-| [`reviewdb`](https://github.com/sunbird-tools/plugins/tree/main/reviewdb) | Adds a ReviewDB tab to user profiles |
 | [`server-list-indicators`](plugins/server-list-indicators) | Shows online friend and server counts under Home in the desktop server list |
 | [`session-notifier`](plugins/session-notifier) | Notifies you when your account signs in on a new device |
 | [`show-timeout-duration`](plugins/show-timeout-duration) | Shows remaining timeout duration beside usernames |
@@ -332,10 +304,10 @@ The repository's bundler also builds a JavaScript plugin from TypeScript: `plugi
 
 - **Loader:** [`crates/loader`](crates/loader) builds the native library that starts Sunrise inside Discord: `libplm.so` in the Android APK through a renamed `DT_NEEDED`, a dylib in the iOS app, `sunrise.dll` loaded into the suspended Discord process by the Windows launcher, `libsunrise.so` through `LD_PRELOAD` on Linux, and `libsunrise.dylib` through `DYLD_INSERT_LIBRARIES` in the signed macOS copy.
 - **Runtime:** [`crates/runtime`](crates/runtime) starts QuickJS, gives each plugin its permission-scoped `phoenix` object, and evaluates the bundled and installed plugin files. The mobile and desktop runtime crates provide the platform settings, UI, and transport pieces behind that API.
-- **Hooks:** gateway events are hooked by walking Phoenix's event registry by name and swapping handler pointers. On mobile, Sunrise works through Phoenix's UI-op bridge, with [sunhook](https://github.com/sunbird-tools/sunhook) inline hooks on Android and vtable swaps on iOS. On desktop it hooks GPUI builders, `libdiscord/crates/http` vtables, and native settings directly.
+- **Hooks:** gateway events are hooked by walking Phoenix's event registry by name and swapping handler pointers. On mobile, Sunrise works through Phoenix's UI-op bridge, with sunhook inline hooks on Android and vtable swaps on iOS. On desktop it hooks GPUI builders, `libdiscord/crates/http` vtables, and native settings directly.
 - **Pre-release builds:** Phoenix is currently gated and changes often. Sunrise finds the gate and its other targets from strings and code shape rather than fixed offsets, patches the gate in current builds, and ships no-plugin desktop fallbacks for builds it has not caught up with yet.
 - **Signing:** Android builds are signed with the key in [`crates/patcher/keys/`](crates/patcher/keys/) using APK Signature Scheme v3, so updates install over each other and you stay signed in.
-- **Updates:** CI publishes loaders and plugin bundles to assets.sunbird.tools with their checksums. Desktop launchers fetch the current loader before launch, and Settings applies plugin updates in place.
+- **Updates:** CI publishes loaders and plugin bundles to the update site with their checksums. Desktop launchers fetch the current loader before launch, and Settings applies plugin updates in place.
 
 ## Building from source
 
@@ -361,7 +333,7 @@ Most people only need the site above. To build Sunrise itself, start with the la
 | `crates/sdk`, `crates/plugin-pack` | `sunrise-sdk`, the one dependency a wasm plugin needs, and `plugin-pack`, which builds the plugins into components. |
 | `wit/` | The `sunrise:plugin` WIT interface; each grant is an import a plugin opts into. |
 | `scripts/` | Desktop installers and dev build helpers. |
-| `web/` | Assets CI deploys to assets.sunbird.tools. |
+| `web/` | Assets CI deploys to the update site. |
 | `frida/` | Frida gadget bootstrap. |
 
 </details>
@@ -390,20 +362,18 @@ Use `nix run .#patcher` or `nix run .#sigscan` to run either CLI.
 - **iOS:** built on macOS with Xcode for `aarch64-apple-ios` (see [`nix/darwin-checks.nix`](nix/darwin-checks.nix)).
 - **Plugins and site assets:** `node web/tools/bundle-plugins.ts` and `nu scripts/site.nu web`.
 
-The site itself lives in [sunbird-tools/site](https://github.com/sunbird-tools/site).
-
 </details>
 
 ## Help and contributing
 
-Questions and bug reports are welcome in [Discord](https://discord.gg/HuJbSbZctZ) and [GitHub Issues](https://github.com/sunbird-tools/sunrise/issues). For a bug report, include your platform, the Sunrise version shown in Settings, the plugin involved if there is one, and what you did before it happened. Logs help, but remove tokens, message content, and anything private first.
+Questions and bug reports are welcome in [GitHub Issues](https://github.com/outtee15/sunrise/issues). For a bug report, include your platform, the Sunrise version shown in Settings, the plugin involved if there is one, and what you did before it happened. Logs help, but remove tokens, message content, and anything private first.
 
 If you are changing code, read [CONTRIBUTING.md](CONTRIBUTING.md) for how changes are reviewed, and [AGENTS.md](AGENTS.md) before touching code. AGENTS.md is the detailed map of the crates, build and debug workflows, signing and privacy rules, and code style. For Phoenix internals, start with the generated schema in [`docs/phoenix-356207.md`](docs/phoenix-356207.md) before decompiling anything again.
 
 ## Contributors
 
-<a href="https://github.com/sunbird-tools/sunrise/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=sunbird-tools/sunrise" alt="Contributors" />
+<a href="https://github.com/outtee15/sunrise/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=outtee15/sunrise" alt="Contributors" />
 </a>
 
-<sub>Licensed under [EUPL-1.2](LICENSE). Not affiliated with Discord.</sub>
+<sub>Licensed under [EUPL-1.2](LICENSE), see [NOTICE](NOTICE). Not affiliated with Discord.</sub>

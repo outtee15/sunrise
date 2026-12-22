@@ -162,38 +162,6 @@
           ;
       };
 
-      # Circus's jobsets on GitHub: main tags each new workspace version, the tag's push releases
-      # it, and every prerelease push replaces the rolling prerelease build.
-      herculesCI =
-        {
-          branch,
-          tag,
-          rev,
-          ...
-        }:
-        let
-          version = "v" + (nixpkgs.lib.importTOML ./Cargo.toml).workspace.package.version;
-          effects = import ./nix/publish.nix {
-            pkgs = nixpkgs.legacyPackages.x86_64-linux;
-            inherit rev version;
-            sites = {
-              stable = self.packages.x86_64-linux.site;
-              prerelease = self.packages.x86_64-linux.site-prerelease;
-            };
-          };
-        in
-        {
-          onPush.publish.outputs.effects =
-            if tag == version then
-              { inherit (effects) release; }
-            else if branch == "main" then
-              { inherit (effects) tag; }
-            else if branch == "prerelease" then
-              { inherit (effects) prerelease; }
-            else
-              { };
-        };
-
       formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt);
     };
 }

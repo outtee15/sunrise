@@ -6,14 +6,14 @@
 #
 # Each flag names a Discord binary of that client, whose gateway events the tests run with, and the
 # tests run once as every client given. The rest is passed to the test binary, so a module name runs
-# one plugin's tests. Tests of sunbird-tools/plugins' plugins need its checkout in --plugins-repo.
+# one plugin's tests. Tests of another repository's plugins need its checkout in --plugins-repo.
 def main [
    --android: path # libapp.so, or liblibdiscord_wasm_host.so before 358207
    --ios: path # PhoenixFatClient
    --linux: path # discord-phoenix
    --macos: path # Discord
    --windows: path # Discord.exe
-   --plugins-repo: path # a sunbird-tools/plugins checkout
+   --plugins-repo: path # a plugins-repository checkout
    ...filter: string
 ] {
    let root = $env.FILE_PWD | path dirname

@@ -253,6 +253,11 @@ fn download(package: &Package, to: &Path, progress: &Progress) -> misstep::Resul
    Ok(())
 }
 
+/// Whether `bytes` have the SHA-256 `expected`, in hex.
+pub fn has_sha256(bytes: &[u8], expected: &str) -> bool {
+   crate::distro::hex(&Sha256::digest(bytes)).eq_ignore_ascii_case(expected)
+}
+
 /// A reader that fails once the install is canceled, so unpacking stops too.
 struct Cancelable<'a, R>(R, &'a AtomicBool);
 

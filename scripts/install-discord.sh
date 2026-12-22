@@ -4,10 +4,10 @@
 # recommends (web/discord.json's `distros`) first, then the latest build on
 # each of Discord's channels. Running it again replaces the build it installed.
 #
-#   curl -fsSL https://assets.sunbird.tools/plugins/install-discord.sh | sh
-#   curl -fsSL https://assets.sunbird.tools/plugins/install-discord.sh | sh -s -- [--update] [--no-sunrise] [dir]
-#   curl -fsSL https://assets.sunbird.tools/plugins/install-discord.sh | sh -s -- --uninstall [dir]
-#   curl -fsSL https://assets.sunbird.tools/plugins/install-discord.sh | sh -s -- --channel prerelease
+#   curl -fsSL $SUNRISE_SITE/plugins/install-discord.sh | sh
+#   curl -fsSL $SUNRISE_SITE/plugins/install-discord.sh | sh -s -- [--update] [--no-sunrise] [dir]
+#   curl -fsSL $SUNRISE_SITE/plugins/install-discord.sh | sh -s -- --uninstall [dir]
+#   curl -fsSL $SUNRISE_SITE/plugins/install-discord.sh | sh -s -- --channel prerelease
 #
 # --update skips the menu and installs the recommended build when it differs
 # from the installed one, leaving Sunrise as it is. --uninstall removes the
@@ -22,7 +22,7 @@
 set -eu
 
 main() {
-   site=${SUNRISE_SITE:?set SUNRISE_SITE to your own update site (Sunrise never uses Sunbird servers)}
+   site=${SUNRISE_SITE:?set SUNRISE_SITE to your own update site}
    sunrise=1
    update=
    uninstall=

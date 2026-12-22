@@ -1,15 +1,10 @@
 //! The Sunrise page shell: the content column, the hero card, the tab bar,
-//! and the toolbar shared by the plugins and catalog tabs.
+//! and the plugins tab's toolbar.
 
-use std::{
-   collections::HashSet,
-   ffi::c_void,
-};
+use std::ffi::c_void;
 
-use sunrise_runtime::{
-   PluginInfo,
-   update,
-};
+use sunrise_runtime::PluginInfo;
+#[cfg(not(windows))] use sunrise_runtime::update;
 
 use super::{
    Action,
@@ -23,7 +18,6 @@ use super::{
    Tab,
    UiState,
    W_FULL,
-   catalog,
    chrome,
    general,
    gpui_px,
@@ -65,11 +59,6 @@ pub(super) fn render(
       Tab::Plugins => {
          let search = crate::modal::search_field(app, window);
          plugins::render_tab(b, column, all, ui, search)
-      },
-      Tab::Catalog => {
-         let search = crate::modal::search_field(app, window);
-         let installed: HashSet<String> = all.iter().map(|plugin| plugin.name.clone()).collect();
-         catalog::render_tab(b, column, &installed, ui, search)
       },
       Tab::Themes => themes::render_tab(b, column),
       Tab::General => general::render_tab(b, column),
@@ -146,6 +135,14 @@ fn hero(b: &Builder, all: &[PluginInfo]) -> RawDiv {
       chips = b.push_div(chips, chip);
       shown = true;
    }
+   #[cfg(windows)]
+   if matches!(crate::releases::state(), crate::releases::State::Newer(_))
+      && let Some(chip) = b.chip("Update available", b.theme.positive, 0.16)
+   {
+      chips = b.push_div(chips, chip);
+      shown = true;
+   }
+   #[cfg(not(windows))]
    if let Some(found) = update::found()
       && let Some(chip) = b.chip(
          if crate::update_is_staged(&found) {
@@ -228,12 +225,14 @@ pub(super) fn toolbar(
          .map(|(.., action)| action.clone())
          .collect(),
    ));
-   let id = match dropdown.toggle {
-      Action::ToggleCatalogFilterMenu => "sunrise-catalog-filter",
-      _ => "sunrise-plugin-filter",
-   };
    if b.sym.div_push_any.is_some()
-      && let Some(mut select) = native_select(id, &names, chosen, &raw const SELECT_FN_VTBL, choose)
+      && let Some(mut select) = native_select(
+         "sunrise-plugin-filter",
+         &names,
+         chosen,
+         &raw const SELECT_FN_VTBL,
+         choose,
+      )
    {
       let mut wrap = b.raw_div();
       b.style_div(&mut wrap, |s| s.length(s.at.size[0], gpui_px(190.0)));
