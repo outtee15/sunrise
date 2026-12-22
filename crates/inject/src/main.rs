@@ -9,7 +9,8 @@
 //! and exits.
 //!
 //! Without a DLL argument it installs itself to `%LOCALAPPDATA%\Sunrise` with
-//! Start Menu and Desktop shortcuts, and fetches the site's newest
+//! Start Menu and Desktop shortcuts, unpacks the loader and plugins it carries
+//! when it is the installer (`payload.rs`), and fetches the site's newest
 //! `sunrise.dll` there before each launch, replacing itself first when the
 //! site ships a newer launcher. Discord's own files stay untouched, so its
 //! updates never undo Sunrise. `--uninstall` removes both.
@@ -39,6 +40,7 @@ mod blocked;
 #[cfg(windows)] mod http;
 #[cfg(windows)] mod install;
 #[cfg(any(windows, test))] mod loaders;
+#[cfg(windows)] mod payload;
 #[cfg(windows)] mod shortcuts;
 #[cfg(any(windows, test))] mod version_info;
 
@@ -1470,7 +1472,8 @@ mod windows {
       let me = env::current_exe()?;
       let copied = !same_file(&me, &launcher);
       if copied {
-         fs::copy(&me, &launcher).with_context(|| {
+         let data = conf_path(local, app);
+         install_self(&me, &launcher, data.parent().unwrap_or(home)).with_context(|| {
             format!("Sunrise couldn't install itself into {}.", home.display())
          })?;
          // Missing shortcuts never stop Discord from starting, and a shortcut
@@ -1561,6 +1564,31 @@ mod windows {
          },
          _ => Ok(Some(dll)),
       }
+   }
+
+   /// Copies the launcher at `me` to `launcher`, and installs what it carries:
+   /// the loader beside it and the plugins into `data`, Sunrise's home.
+   fn install_self(me: &Path, launcher: &Path, data: &Path) -> misstep::Result<()> {
+      let bytes = fs::read(me)?;
+      let (bare, payload) = crate::payload::split(&bytes);
+      let pid = std::process::id();
+      let fresh = launcher.with_file_name(format!("sunrise.exe.{pid}.new"));
+      fs::write(&fresh, bare).and_then(|()| replace(launcher, &fresh))?;
+      let Some(payload) = payload else { return Ok(()) };
+      let work = launcher.with_file_name(format!("setup.{pid}"));
+      let installed = (|| {
+         crate::distro::unpack(payload, &work)?;
+         let version = fs::read_to_string(work.join("version.txt"))?;
+         crate::payload::add_plugins(&work.join("plugins"), data)?;
+         place(
+            &launcher.with_file_name("sunrise.dll"),
+            &work.join("sunrise.dll"),
+            &launcher.with_file_name("version.txt"),
+            &version,
+         )
+      })();
+      let _ = fs::remove_dir_all(&work);
+      installed
    }
 
    /// The Discord build `site`'s newest loader is released with, when
