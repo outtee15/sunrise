@@ -8,8 +8,14 @@
 //! A `WH_GETMESSAGE` hook on the window's thread sees each key as it leaves
 //! the queue. Subclassing the window would need a call on that thread, and
 //! `SetWindowSubclass` from any other fails, which left the shortcut unattached.
+//!
+//! The same thread's `WH_CALLWNDPROCRET` hook works around a GPUI bug: a
+//! window coming back from minimized never resizes its renderer, so one that
+//! was minimized at its opening size and returns maximized draws only that
+//! corner. A second `WM_SIZE` resizes it, and does nothing when it fits.
 
 use std::{
+   cell::RefCell,
    ffi::c_void,
    ptr,
    sync::atomic::{
@@ -22,12 +28,18 @@ use std::{
 };
 
 const WM_NULL: u32 = 0x0000;
+const WM_SIZE: u32 = 0x0005;
 const WM_KEYDOWN: u32 = 0x0100;
 const WM_SYSKEYDOWN: u32 = 0x0104;
 const WH_GETMESSAGE: i32 = 3;
+const WH_CALLWNDPROCRET: i32 = 12;
 const HC_ACTION: i32 = 0;
 /// The message is leaving the queue, so each key press is seen once.
 const PM_REMOVE: usize = 1;
+
+const SIZE_RESTORED: usize = 0;
+const SIZE_MINIMIZED: usize = 1;
+const SIZE_MAXIMIZED: usize = 2;
 
 const VK_CONTROL: i32 = 0x11;
 const VK_SHIFT: i32 = 0x10;
@@ -39,6 +51,12 @@ const VK_RMENU: i32 = 0xA5;
 const VK_F1: usize = 0x70;
 
 static WATCHER_STARTED: AtomicBool = AtomicBool::new(false);
+
+thread_local! {
+   /// The windows of Discord's window thread that were given a size since they
+   /// were last minimized.
+   static SIZED: RefCell<Vec<isize>> = const { RefCell::new(Vec::new()) };
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -58,6 +76,16 @@ struct Msg {
    lparam:  isize,
 }
 
+/// A Win32 `CWPRETSTRUCT`: a sent message its window has handled.
+#[repr(C)]
+struct Handled {
+   result:  isize,
+   lparam:  isize,
+   wparam:  usize,
+   message: u32,
+   hwnd:    *mut c_void,
+}
+
 type HookProc = unsafe extern "system" fn(i32, usize, isize) -> isize;
 
 #[link(name = "user32")]
@@ -68,6 +96,9 @@ unsafe extern "system" {
    fn GetClassNameW(hwnd: *mut c_void, buf: *mut u16, max: i32) -> i32;
    fn GetClientRect(hwnd: *mut c_void, rect: *mut Rect) -> i32;
    fn IsWindow(hwnd: *mut c_void) -> i32;
+   fn IsIconic(hwnd: *mut c_void) -> i32;
+   fn IsZoomed(hwnd: *mut c_void) -> i32;
+   fn PostMessageW(hwnd: *mut c_void, message: u32, wparam: usize, lparam: isize) -> i32;
    fn GetDpiForWindow(hwnd: *mut c_void) -> u32;
    fn GetKeyState(vk: i32) -> i16;
    fn SetWindowsHookExW(id: i32, proc: HookProc, module: *mut c_void, thread: u32) -> *mut c_void;
@@ -89,9 +120,80 @@ unsafe extern "system" fn key_hook(code: i32, wparam: usize, lparam: isize) -> i
          // Taken: Discord gets nothing to dispatch.
          msg.message = WM_NULL;
       }
+      // Windows only ever sends this one, so a queued one is `size_again`'s.
+      if msg.message == WM_SIZE {
+         match current_size(msg.hwnd) {
+            Some((state, size)) => (msg.wparam, msg.lparam) = (state, size),
+            None => msg.message = WM_NULL,
+         }
+      }
    }
    // SAFETY: passes the message on to the rest of the thread's hooks.
    unsafe { CallNextHookEx(ptr::null_mut(), code, wparam, lparam) }
+}
+
+/// Runs on Discord's UI thread after a window handled a sent message.
+unsafe extern "system" fn size_hook(code: i32, wparam: usize, lparam: isize) -> isize {
+   if code == HC_ACTION && lparam != 0 {
+      // SAFETY: for `WH_CALLWNDPROCRET`, `lparam` is the `CWPRETSTRUCT` of the
+      // message just handled, live for this call.
+      let handled = unsafe { &*(lparam as *const Handled) };
+      if handled.message == WM_SIZE {
+         let window = handled.hwnd as isize;
+         let restored = SIZED.with_borrow_mut(|sized| {
+            if handled.wparam == SIZE_MINIMIZED {
+               sized.retain(|&other| other != window);
+               return false;
+            }
+            let first = !sized.contains(&window);
+            if first {
+               sized.push(window);
+            }
+            first
+         });
+         if restored && class_name(handled.hwnd) == "Zed::Window" {
+            size_again(handled.hwnd);
+         }
+      }
+   }
+   // SAFETY: passes the message on to the rest of the thread's hooks.
+   unsafe { CallNextHookEx(ptr::null_mut(), code, wparam, lparam) }
+}
+
+/// Queues another `WM_SIZE` for a window. `key_hook` fills in the size it has
+/// by then, so one resized in between keeps its new size.
+fn size_again(hwnd: *mut c_void) {
+   // SAFETY: posting takes any handle and fails on a dead one.
+   unsafe { PostMessageW(hwnd, WM_SIZE, SIZE_RESTORED, 0) };
+}
+
+/// A `WM_SIZE`'s parameters for the window as it is now, `None` while it is
+/// minimized.
+fn current_size(hwnd: *mut c_void) -> Option<(usize, isize)> {
+   let mut rect = Rect {
+      left:   0,
+      top:    0,
+      right:  0,
+      bottom: 0,
+   };
+   // SAFETY: Win32 queries that fail on a dead handle, writing only `rect`.
+   let (read, zoomed) = unsafe { (GetClientRect(hwnd, &raw mut rect), IsZoomed(hwnd)) };
+   let width = u16::try_from(rect.right).ok()?;
+   let height = u16::try_from(rect.bottom).ok()?;
+   if read == 0 || width == 0 || height == 0 {
+      return None;
+   }
+   let state = if zoomed == 0 { SIZE_RESTORED } else { SIZE_MAXIMIZED };
+   let size = isize::try_from(u32::from(height) << 16 | u32::from(width)).ok()?;
+   Some((state, size))
+}
+
+fn class_name(hwnd: *mut c_void) -> String {
+   let mut name = [0u16; 128];
+   // SAFETY: writes at most the 128 units `name` holds.
+   let len = unsafe { GetClassNameW(hwnd, name.as_mut_ptr(), 128) };
+   let len = usize::try_from(len).unwrap_or(0);
+   String::from_utf16_lossy(name.get(..len).unwrap_or_default())
 }
 
 /// Whether a key press is Sunrise's: `Ctrl+Shift+X`, a plugin's shortcut, or F1
@@ -150,14 +252,14 @@ unsafe extern "system" fn enum_discord_windows(hwnd: *mut c_void, lparam: isize)
       if pid != ctx.pid || IsWindowVisible(hwnd) == 0 {
          return 1;
       }
-      let mut cls = [0u16; 128];
-      let len = GetClassNameW(hwnd, cls.as_mut_ptr(), 128);
-      if len > 0 {
-         #[expect(clippy::cast_sign_loss, reason = "GetClassNameW length checked > 0")]
-         let name = String::from_utf16_lossy(&cls[..len as usize]);
-         if name == "SunriseTrayWindow" {
-            return 1;
-         }
+      let class = class_name(hwnd);
+      if class == "SunriseTrayWindow" {
+         return 1;
+      }
+      // Minimized, it has no size to go by.
+      if class == "Zed::Window" && IsIconic(hwnd) != 0 {
+         ctx.hwnd = hwnd;
+         return 0;
       }
       let mut rect = Rect {
          left:   0,
@@ -245,11 +347,22 @@ fn hook_window_thread() -> bool {
    }
    // SAFETY: `found` is a live window of this process, and a null module is
    // what a thread hook in this process's own code takes.
-   let hooked = unsafe {
+   let (hooked, sized) = unsafe {
       let thread = GetWindowThreadProcessId(found, ptr::null_mut());
-      thread != 0 && !SetWindowsHookExW(WH_GETMESSAGE, key_hook, ptr::null_mut(), thread).is_null()
+      let hook = |id, hook_proc| {
+         thread != 0 && !SetWindowsHookExW(id, hook_proc, ptr::null_mut(), thread).is_null()
+      };
+      (
+         hook(WH_GETMESSAGE, key_hook),
+         hook(WH_CALLWNDPROCRET, size_hook),
+      )
    };
+   if !sized {
+      log::warn!("desktop: a restored window may draw too small (no size hook)");
+   }
    if hooked {
+      // A window that opened minimized may have come back before this hook.
+      size_again(found);
       log::info!("devtools: Ctrl+Shift+X and plugin shortcuts hooked on Discord's window thread");
    }
    hooked
@@ -264,16 +377,14 @@ pub fn start_window_hook() {
    let _ = thread::Builder::new()
       .name("sunrise-hwnd".to_owned())
       .spawn(|| {
-         for _ in 0..240 {
-            if hook_window_thread() {
-               // Windows drops a hook when the thread that set it exits, so
-               // this one stays, asleep, for as long as Discord runs.
-               loop {
-                  thread::park();
-               }
-            }
+         // Started in the tray, Discord shows no window until it is opened.
+         while !hook_window_thread() {
             thread::sleep(Duration::from_millis(250));
          }
-         log::warn!("devtools: Discord's window never appeared, Ctrl+Shift+X stays off");
+         // Windows drops a hook when the thread that set it exits, so this one
+         // stays, asleep, for as long as Discord runs.
+         loop {
+            thread::park();
+         }
       });
 }
