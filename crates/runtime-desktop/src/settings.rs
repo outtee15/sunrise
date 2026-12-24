@@ -973,6 +973,8 @@ fn select_phoenix(state: *mut c_void, cx: *mut c_void) {
 }
 
 /// Every sidebar row's select: closes Sunrise, then selects as Discord would.
+/// Since 2.0.101989 the page setter runs it too, so Sunrise's own switch to
+/// page 24 has to leave it open.
 unsafe extern "C" fn select_detour(
    state: *mut c_void,
    page: usize,
@@ -980,7 +982,7 @@ unsafe extern "C" fn select_detour(
    spare: usize,
 ) -> usize {
    PENDING.store(false, Ordering::Release);
-   if OPEN.swap(false, Ordering::AcqRel) {
+   if !SELECTING.get() && OPEN.swap(false, Ordering::AcqRel) {
       refresh();
       sunrise_runtime::offer_pending_restart();
    }
