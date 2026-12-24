@@ -51,7 +51,17 @@ Start-Process -FilePath $exePath @opts
 
 /// Build 2498's Ctrl+R starts `Discord.exe --phoenix-relaunch <pid>`, which
 /// waits for this process and starts Discord without Sunrise.
-const RELAUNCH_FLAG: &[u8] = b"--phoenix-relaunch";
+const RELAUNCH_FLAG: &str = "--phoenix-relaunch";
+
+/// Discord's updater restarts into a new build with `<root>\Discord.exe
+/// --processStartAndWait Discord.exe --process-start-args
+/// "--distribution=phoenix ..."`. Handing the launch to the Electron client
+/// goes through the same root launcher without a distribution, and has to
+/// reach it.
+const UPDATE_FLAGS: [&str; 2] = ["--processStart", "--distribution=phoenix"];
+
+/// Passed on, so a Discord restarted from the tray stays there.
+const MINIMIZED_FLAG: &str = "--start-minimized";
 
 type CreateProcessW = unsafe extern "system" fn(
    app: *const u16,
@@ -137,9 +147,9 @@ unsafe extern "system" fn create_process_detour(
       std::mem::transmute::<*mut c_void, CreateProcessW>(CREATE_PROCESS.load(Ordering::Acquire))
    };
    // SAFETY: CreateProcessW takes a NUL-terminated command line or null.
-   let mut relaunch = unsafe { is_relaunch(command) }
-      .then(relaunch_command)
-      .flatten();
+   let mut relaunch = unsafe { command_text(command) }
+      .filter(|text| is_relaunch(text))
+      .and_then(|text| relaunch_command(&text));
    let (app, command) = match &mut relaunch {
       Some((launcher, line)) => (launcher.as_ptr(), line.as_mut_ptr()),
       None => (app, command),
@@ -165,9 +175,9 @@ unsafe extern "system" fn create_process_detour(
 /// # Safety
 ///
 /// `command` is null or NUL-terminated.
-unsafe fn is_relaunch(command: *const u16) -> bool {
+unsafe fn command_text(command: *const u16) -> Option<String> {
    if command.is_null() {
-      return false;
+      return None;
    }
    let mut len = 0;
    // SAFETY: NUL-terminated per the caller.
@@ -176,17 +186,16 @@ unsafe fn is_relaunch(command: *const u16) -> bool {
    }
    // SAFETY: `len` units were just read.
    let units = unsafe { std::slice::from_raw_parts(command, len) };
-   units.windows(RELAUNCH_FLAG.len()).any(|window| {
-      window
-         .iter()
-         .zip(RELAUNCH_FLAG)
-         .all(|(&unit, &byte)| unit == u16::from(byte))
-   })
+   Some(String::from_utf16_lossy(units))
+}
+
+fn is_relaunch(command: &str) -> bool {
+   command.contains(RELAUNCH_FLAG) || UPDATE_FLAGS.iter().all(|flag| command.contains(flag))
 }
 
 /// The launcher and its command line, waiting for this process to exit,
 /// both NUL-terminated.
-fn relaunch_command() -> Option<(Vec<u16>, Vec<u16>)> {
+fn relaunch_command(discord: &str) -> Option<(Vec<u16>, Vec<u16>)> {
    let started = std::env::var_os("SUNRISE_RESTART_EXE")
       .map(PathBuf::from)
       .filter(|path| path.is_file());
@@ -197,11 +206,39 @@ fn relaunch_command() -> Option<(Vec<u16>, Vec<u16>)> {
    let mut line = OsString::from("\"");
    line.push(&launcher);
    line.push(format!("\" --wait-pid {} ", std::process::id()));
-   line.push(std::env::var_os("SUNRISE_RESTART_ARGS").unwrap_or_default());
+   line.push(std::env::var_os("SUNRISE_RESTART_ARGS").unwrap_or_else(|| "--".into()));
+   if discord.contains(MINIMIZED_FLAG) {
+      line.push(format!(" {MINIMIZED_FLAG}"));
+   }
    log::info!("Discord relaunch goes through {}", launcher.display());
    Some((wide(launcher.as_os_str()), wide(&line)))
 }
 
 fn wide(text: &OsStr) -> Vec<u16> {
    text.encode_wide().chain([0]).collect()
+}
+
+#[cfg(test)]
+mod tests {
+   use super::is_relaunch;
+
+   #[test]
+   fn only_restarts_of_phoenix_go_through_sunrise() {
+      let root = r#""C:\Discord\Discord.exe""#;
+      for restart in [
+         "--phoenix-relaunch 42",
+         r#"--processStartAndWait Discord.exe --process-start-args "--distribution=phoenix --start-minimized""#,
+         "--processStart Discord.exe --process-start-args --distribution=phoenix",
+      ] {
+         assert!(is_relaunch(&format!("{root} {restart}")), "{restart}");
+      }
+      for other in [
+         "",
+         "--processStartAndWait Discord.exe",
+         "--processStart Discord.exe --process-start-args --distribution=app",
+         "--type=renderer --distribution=phoenix",
+      ] {
+         assert!(!is_relaunch(&format!("{root} {other}")), "{other}");
+      }
+   }
 }
